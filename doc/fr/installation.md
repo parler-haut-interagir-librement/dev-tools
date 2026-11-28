@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e090c9479ecc0e98735eec224c3366e9fd6029f1afc388cc2aacd6276a522456 -->
+<!-- phil-dev source-sha256=f27bba0df487ed4159b3e06d5a6a4cbb08d445ee5d01276b0f506c6feb725391 -->
 # Installation et utilisation
 
 ## Dans un paquet ou à la racine d'un monodépôt
@@ -52,23 +52,6 @@ vendor/bin/phil-dev new tilttek/example --bundle
 ```
 
 [Le squelette d'un paquet](skeleton.md) décrit ce qui est écrit.
-
-## Symfony 8.2 avant sa sortie
-
-Tant que Symfony 8.2 est en BETA, un projet dont les paquets exigent `^8.2` ne l'installe que si le `composer.json`
-de sa racine laisse entrer les versions bêta, et préfère encore une version stable partout où il en existe une :
-
-```json
-{
-    "minimum-stability": "beta",
-    "prefer-stable": true
-}
-```
-
-`prefer-stable` garde chaque autre dépendance sur sa version stable ; seuls les paquets sans version stable qui
-convienne, Symfony 8.2 et ce qui l'exige, entrent en bêta. Les deux lignes sont retirées dès que Symfony 8.2.0 est
-sorti. `phil-dev check-packages --symfony=next` installe chaque copie avec les versions candidates permises par
-elle-même : voir [La matrice des versions](version-matrix.md).
 
 ## Prérequis
 
