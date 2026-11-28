@@ -72,8 +72,9 @@ composer gates
 
 ## Requirements
 
-PHP 8.5 or later; the Symfony CLI for the `lsp` gate; Docker for the real servers, FrankenPHP and the next PHP of the matrix; git for the split; cspell,
-markdownlint-cli2 and Vale, or Node.js for the first two, to lint the prose of the documentation.
+PHP 8.5 or later; the Symfony CLI for the `lsp` gate; Docker for the real servers, FrankenPHP and the next PHP of the
+matrix; git for the split; cspell, markdownlint-cli2 and Vale, or Node.js for the first two, to lint the prose of the
+documentation.
 
 ## Contributing
 

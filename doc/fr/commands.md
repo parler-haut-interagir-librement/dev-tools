@@ -1,0 +1,294 @@
+<!-- phil-dev source-sha256=3eeed9b203aa0f75b9e8817f819add3cf27991684d5dc269410034a888971795 -->
+# Les commandes
+
+`phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
+commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme le fait `PHIL_DEV_SKIP_PLANNED=1` ; voir
+[Configuration](configuration.md#les-paquets-prévus).
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `init [--force] [--monorepo\|--package]` | Écrit les minces fichiers de configuration et les scripts Composer. |
+| `new <vendor/name> [--bundle] [--planned] [--requires=…] [--title=…] [--description=…] [--description-fr=…] [--dir=…] [--year=…]` | Écrit le squelette d'un nouveau paquet. |
+| `check-docs [packages…] [--forbid=REGEX…]` | Vérifie la documentation de chaque paquet. |
+| `check-translations [packages…]` | Compare la documentation anglaise de chaque paquet à son miroir français. |
+| `stamp-translations <packages>… [--file=PATH…]` | Consigne, dans chaque miroir français, le document anglais qu'il suit désormais. |
+| `check-packages [packages…] [--symfony=VERSION] [--keep]` | Installe chaque paquet seul, puis exécute son analyse des dépendances et ses tests. |
+| `check-config [packages…] [--strict]` | Avertit d'une configuration de bundle qui s'écarte des conventions. |
+| `infection [--changed[=REF]] [-- arguments]` | Les tests de mutation, de tout le code ou des fichiers changés depuis une référence, avec les tests de leurs paquets. |
+| `deptrac` | Génère la configuration de Deptrac et vérifie les couches. |
+| `witnesses` | Vérifie que PHPStan signale encore chaque appel interdit dans son témoin. |
+| `generate` | Écrit sous `var/phil-dev/` les configurations générées de Deptrac, d'Infection, de Psalm, de Biome et de churn-php. |
+| `test [--suite=NAME] [-- arguments]` | Exécute les tests avec ParaTest, ou PHPUnit quand ParaTest manque. |
+| `staged <php-cs-fixer\|phpstan\|twig-cs-fixer> [--in-dir=DIR…]` | Exécute une porte rapide sur les fichiers indexés, pour le hook de pré-commit. |
+| `hooks [--check]` | Installe les hooks git de `captainhook.json` dans le dossier git que partagent les *worktrees*, ou vérifie que la copie de travail a les outils qu'ils appellent. |
+| `audit` | Compare les paquets installés aux avis de sécurité. |
+| `unused` | Trouve les paquets exigés que le code n'utilise jamais. |
+| `normalize [--fix]` | Vérifie, ou corrige, que chaque `composer.json` est normalisé. |
+| `twig [--fix]` | Vérifie, ou corrige, le style de code des gabarits Twig. |
+| `twigstan [--strict]` | Analyse les gabarits Twig avec TwigStan, à titre indicatif sauf avec `--strict`. |
+| `js [--fix]` | Vérifie, ou corrige, les contrôleurs Stimulus et les autres scripts avec Biome, puis exécute leurs tests avec Node.js. |
+| `taint [-- arguments]` | Exécute l'analyse de propagation de Psalm sur le code de production. |
+| `fuzz [targets…] [--budget=SECONDS] [--max-runs=N]` | Soumet au fuzzing les analyseurs que déclarent les paquets. |
+| `sbom [packages…]` | Écrit la nomenclature logicielle CycloneDX de chaque paquet. |
+| `bc [-- arguments]` | Compare l'API publique à la dernière étiquette. |
+| `bench [--baseline\|--compare] [--threshold=PERCENT] [-- arguments]` | Exécute les bancs d'essai, conserve la référence, ou compare à celle-ci. |
+| `bench:worker [package] [--ext] [--build]` | Mesure une page servie par FrankenPHP en mode *worker*, ou sur l'image dotée d'extensions PHP. |
+| `split [packages…] [--push] [--branch=NAME] [--tag=TAG] [--security-files]` | Scinde les paquets finis vers leurs dépôts publics, avec leurs fichiers de sécurité ; `--security-files` ajoute plutôt aux membres le `SECURITY.md` et le badge qui manquent. |
+| `merge-lot <branch> [--main=NAME] [--lot=NAME]` | Fusionne la branche d'un lot dans main : verrou, rebase, portes, fusion, puis retrait de son *worktree* et de sa branche, avec arrêt au premier échec. |
+| `lint-docs [packages…]` | Vérifie la prose de la documentation avec cspell, markdownlint et Vale. |
+| `lint-apps [packages…]` | Vérifie le conteneur, les expressions et le YAML de chaque application de test fonctionnel. |
+| `lsp [-- arguments]` | Vérifie chaque application Symfony avec les diagnostics de Symfony Language Tools, chaque code bloquant. |
+| `hotspots` | Liste les fichiers qui changent le plus et qui sont les plus complexes. |
+| `services up\|down\|env\|test\|record [-- arguments]` | Démarre et arrête MySQL, PostgreSQL et Gotenberg, et y fait pointer les tests. |
+| `php <version> [--build] [-- command]` | Exécute une commande sur une version de PHP de la matrice, dans son image Docker. |
+| `matrix` | Liste les versions de PHP et de Symfony sur lesquelles les paquets sont testés. |
+
+## init
+
+Écrit, s'ils manquent : `phil-dev.php`, `.php-cs-fixer.dist.php`, `rector.php`, `arkitect.php`, `phpstan.neon`,
+`phpunit.dist.xml`, `phpbench.json`, `captainhook.json`, `composer-dependency-analyser.php` (pour un paquet) et
+`vendor-bin/<tool>/composer.json` pour chaque outil : PHP-CS-Fixer, PHPStan, Rector, Deptrac, Arkitect, Infection,
+PHPBench, Psalm, php-fuzzer, le module d'extension CycloneDX, le vérificateur de compatibilité ascendante, TwigStan et
+Twig-CS-Fixer, Biome, composer-unused, composer-normalize, CaptainHook et churn-php. Chaque mince fichier appelle celui
+de ce paquet avec son propre dossier ; voir [Configuration](configuration.md).
+
+Il ajoute à `composer.json` les scripts, leurs descriptions, `bamarni/composer-bin-plugin`, `brianium/paratest`,
+`ergebnis/phpunit-slow-test-detector`, `phpunit/phpunit` et `shipmonk/composer-dependency-analyser` dans `require-dev`,
+les réglages du module d'extension, `config.policy.advisories.block: true` et `config.process-timeout: 0`. Les scripts
+qu'il ajoute vont à la fin de `scripts` : lancez ensuite `composer deps:normalize:fix`, puisque la porte
+`deps:normalize` les trie. Un fichier ou une valeur déjà identique est laissé tel quel ; celui qui diffère est gardé et
+signalé, et `--force` le remplace. Le `phpunit.dist.xml` liste les dossiers de tests qui existent au moment où il est
+écrit, et les motifs `packages/*` dans un monodépôt ; il exige les métadonnées de couverture de chaque test, enregistre
+le détecteur de tests lents, et la `SymfonyExtension` de `symfony/phpunit-bridge` quand le pont est installé.
+
+## new
+
+`new phil/example` écrit `packages/example` dans un monodépôt, ou `example` ailleurs ; `new tilttek/example` écrit
+`packages/tilttek-example`. `--bundle` écrit un bundle et ajoute `-bundle` au nom quand il manque ; un nom qui finit
+par `-bundle` est un bundle sans l'option. Seuls les éditeurs `phil` et `tilttek` sont acceptés : la formulation de
+chacun est dans les gabarits. Un dossier qui existe et n'est pas vide est refusé.
+
+| Option | Effet |
+|---|---|
+| `--description` | Ce que fait le paquet : la description de `composer.json` et du README. |
+| `--description-fr` | La description française, pour `README.fr.md` ; l'anglaise par défaut. |
+| `--title` | Le titre du README et de son miroir ; le nom du paquet par défaut. |
+| `--planned` | Un paquet en cours d'écriture : `'status' => 'planned'`, un README qui décrit ce qu'il fera, et un test de fumée. La première phrase de la description en est le résumé. |
+| `--requires` | Les paquets qu'il exige, séparés par des virgules : `--requires=phil/geo,tilttek/dice`, chacun en `^0.1@dev` à moins qu'une contrainte suive un deux-points, comme dans `symfony/uid:^8.2`. |
+
+```sh
+vendor/bin/phil-dev new tilttek/cards --planned --requires=tilttek/dice --title="Cards" \
+    --description="Decks of cards. Shuffled, dealt and drawn, with the history of each draw." \
+    --description-fr="Des paquets de cartes. Mêlés, distribués et piochés, avec l'historique de chaque pioche."
+```
+
+## check-docs
+
+Exécute les vérifications du [squelette d'un paquet](skeleton.md#les-vérifications-de-la-documentation) sur chaque
+membre d'un monodépôt, ou sur le paquet à la racine ; `PHIL_DEV_PACKAGES` ou les arguments restreignent les membres.
+Les termes qu'aucun paquet ne nomme sont les expressions régulières du `docs.forbidden` de la racine et de chaque
+`--forbid`.
+
+## check-translations, stamp-translations
+
+`check-translations` compare `README.md` et `doc/**/*.md` à `README.fr.md` et à `doc/fr/**` : un document sans son
+miroir, un miroir sans son document, le nombre de titres de chaque niveau et les blocs de code font échouer ; une
+traduction en retard sur son anglais est signalée. Chaque autre document à la racine d'un paquet (`CHANGELOG.md`,
+`CONTRIBUTING.md`, `SECURITY.md`…, `AGENTS.md` et `LICENSE.md` laissés de côté) est comparé de la même façon à son
+jumeau français, `CHANGELOG.fr.md`, tout comme les documents à la racine d'un monodépôt, `README.md` compris, quand
+aucun membre n'est désigné. Un jumeau encore à écrire est signalé comme manquant, sur une ligne par paquet, et
+n'échoue que là où `docs.twins` vaut `blocking` ou avec `--require-twins`. Un paquet dont le `docs.translations`, sinon
+celui de la racine, vaut `advisory` n'échoue jamais, et est résumé sur une ligne ; `-v` liste ses constats.
+`stamp-translations` écrit le SHA-256 de l'anglais sur la première ligne de chaque miroir et de chaque jumeau des
+paquets qu'il nomme, `.` nommant la racine d'un monodépôt ; `--file` le restreint aux documents donnés par leur chemin
+anglais ou français. Voir [Les portes de qualité](quality-gates.md#le-miroir-français-de-la-documentation).
+
+## check-packages
+
+Les portes d'un monodépôt couvrent le code de ses paquets, pas leur `composer.json` : les dépendances de la racine
+cachent un `require` qu'un paquet a oublié. Cette commande copie chaque paquet dans un dossier temporaire, en laissant
+de côté `vendor/`, `var/` et `composer.lock`, donne à la copie un dépôt de chemin sur chaque motif du `packages` de la
+racine et sur chaque autre dépôt de chemin du `composer.json` de la racine — un monodépôt voisin dont les membres
+exigent les paquets —, son URL rendue absolue, tous copiés, pas liés ; l'installe, exécute
+`composer-dependency-analyser` avec la propre configuration du paquet, puis PHPUnit avec la propre configuration du
+paquet quand il en a une, sinon `phpunit --no-configuration tests`. Un échec est signalé et le paquet suivant est
+vérifié. `--keep` garde les copies.
+
+Les polyfills de la version de PHP en cours et des précédentes — `symfony/polyfill-php86` sur PHP 8.6 — n'y
+remplacent rien, si bien que l'analyse les trouverait inutilisés, alors que le paquet les exige pour les versions
+antérieures. Quand le `require` du paquet en nomme un, la copie reçoit `var/phil-dev/composer-dependency-analyser.php`,
+qui charge la propre configuration du paquet, ou celle par défaut, et ignore cette erreur pour ces polyfills ;
+l'analyse s'exécute avec elle.
+
+Avant d'installer un paquet, elle vérifie ce que garde l'archive Composer du paquet — l'archive de son dépôt scindé :
+les chemins que nomment son `autoload` et son `autoload-dev`, pour que les tests vers lesquels pointe `autoload-dev`
+soient livrés avec le code, ainsi que son `LICENSE` et son `README.md`. Un chemin que son `.gitattributes` marque
+`export-ignore`, ou que nomme son `archive.exclude`, fait échouer le paquet, avec la règle qui le laisse de côté :
+
+```text
+phil/example: the archive leaves out tests/ (autoload-dev psr-4), through "/tests" in .gitattributes
+```
+
+Les motifs sont lus comme git les lit : un motif qui contient une barre oblique autre que finale est ancré au paquet,
+tout autre motif trouve à toutes les profondeurs ; une barre oblique finale ne trouve qu'un dossier ; `*` et `?`
+s'arrêtent à une barre oblique, `**` la franchit, `[a-z]` et `[!a-z]` sont des classes ; un `!` dans `archive.exclude`
+reprend un chemin, et le dernier motif qui trouve décide. Un dossier laissé de côté emporte tout son contenu.
+
+Elle avertit aussi, sans échouer, quand le paquet n'a pas de `SECURITY.md` ou que son README n'affiche aucun badge de
+sécurité — ce qui manquerait à son dépôt scindé ; `phil-dev split --security-files` ajoute les deux. Voir
+[Le travail dans un monodépôt](workflow.md#le-badge-et-les-fichiers-des-membres-existants).
+
+Un mapping Doctrine que le paquet livre dans un fichier — `*.orm.xml`, `*.orm.yml`, `*.orm.yaml` ou `*.dcm.xml`,
+n'importe où sauf dans `vendor/`, `var/` et les dossiers qui commencent par un point — est aussi un avertissement : les
+entités et les classes intégrables sont mappées par des attributs PHP (`#[ORM\Entity]`, `#[ORM\Embeddable]`), à côté du
+code qu'elles décrivent. `--strict-mapping` fait de chaque fichier un échec :
+
+```text
+phil/example: config/doctrine/Slug.orm.xml maps entities in a file: map them by PHP attributes (#[ORM\Entity], #[ORM\Embeddable]).
+```
+
+Les dépôts de chemin installent chaque membre à la branche que nomme son alias de branche (`dev-main`, avec l'alias
+`0.1.x-dev`), quelle que soit la branche de la copie de travail : depuis un *worktree* sur `b/topic`, Composer lirait
+sinon `dev-b/topic`, qu'aucun alias ne couvre et qu'aucun `^0.1@dev` d'un paquet frère n'accepte. Chaque étape
+s'exécute avec `TMPDIR` dans la copie, pour que ses noyaux de test ne partagent jamais de cache avec ceux d'une autre
+copie de travail.
+
+`--symfony=VERSION` (une version de la matrice, `floor` ou `next`) épingle, dans la copie, chaque exigence
+`symfony/*` écrite au plancher (`^8.2`) à `VERSION.*` et laisse entrer les versions candidates : le paquet est testé
+sur ce Symfony sans toucher à son `composer.json`. Voir [La matrice des versions](version-matrix.md).
+
+## check-config
+
+Lit l'arbre de configuration de chaque bundle dans sa source, sans le charger, et avertit quand :
+
+- sa clé racine n'est pas `<vendor>_<name>` : `phil_rate_limit` pour `phil/rate-limit-bundle`, `tilttek_dice` pour
+  `tilttek/dice-bundle`. La clé est lue dans le `$extensionAlias` du bundle, dans le `getAlias()` de son extension, ou
+  dérivée du nom de classe du bundle comme le fait Symfony ;
+- une option — un nœud scalaire, booléen, entier, flottant, enum ou chaîne hors d'un prototype — n'a pas de valeur par
+  défaut et n'est pas déclarée `isRequired()` ;
+- une option n'est pas nommée dans la documentation anglaise, `doc/*.md` ou `README.md`, entre accents graves ou comme
+  clé YAML ;
+- la dernière recette, `recipe/<version>/config/packages/<root key>.yaml`, fixe une option à la valeur de sa valeur par
+  défaut : une recette n'écrit que ce qui diffère des valeurs par défaut, pour qu'une application voie ce qu'elle a
+  choisi, et qu'une valeur par défaut qui change l'atteigne.
+
+L'arbre est lu dans les chaînes de `->xxxNode('name')`, de `->children()`, des prototypes, de `->validate()` et de
+`->beforeNormalization()` jusqu'à leur `->end()`, dans chaque fichier sous les dossiers sources qui nomme
+`DefinitionConfigurator` ou `TreeBuilder`. Un nœud construit dans un assistant qui reçoit un constructeur est lu au
+niveau de ce constructeur. Les avertissements ne font rien échouer ; `--strict` leur fait faire échouer la commande.
+`check-packages` les affiche aussi.
+
+```text
+== phil/example-bundle
+   warning: option "timeout" has no default: give it one, or declare it isRequired().
+   warning: the recipe recipe/0.1/config/packages/phil_example.yaml sets "connection" to its default, default: leave it out.
+2 warnings on the configuration conventions.
+```
+
+## infection
+
+Génère `var/phil-dev/infection.json` — voir [Les portes de qualité](quality-gates.md#infection) — et exécute
+Infection sur la suite Unit avec `--threads=max`, un processus par cœur moins un, sous la limite de mémoire du
+`infection.memoryLimit` de la racine, `4G` par défaut. `--changed` ne mute que les fichiers PHP ajoutés, modifiés ou
+renommés depuis le point où la branche a quitté la référence de base, validés ou non, et les fichiers non suivis que
+git n'ignore pas : la référence donnée, sinon `PHIL_DEV_BASE_REF`, sinon celle de `origin/main` et de `main` que la
+branche a quittée en dernier, sinon `main`. Rien de changé passe ; une commande git qui échoue l'arrête plutôt avec une
+erreur. Dans un monodépôt, `--changed` n'exécute aussi que les tests des paquets qui contiennent les fichiers changés,
+et ne couvre que leur code ; il les nomme sur une ligne à part. Infection reçoit chaque fichier changé comme un chemin
+absolu distinct, et seulement ceux qui sont dans les dossiers sources qu'il mute. Les arguments après `--` vont à
+Infection, avant les chemins, qui suivent un `--` qui leur est propre : une option dont la valeur est facultative,
+comme `--ignore-msi-with-no-mutations`, prendrait sinon le premier chemin pour sa valeur. Un argument qui n'est pas un
+chemin lisible, comme `Differ::diff`, est un sélecteur de symbole source d'Infection : il restreint les mutants à
+cette classe ou à cette méthode.
+
+Lancée depuis le dossier d'un membre d'un monodépôt, `php ../../vendor/bin/phil-dev infection`, elle se déplace vers
+le plus proche parent dont l'espace de travail compte ce dossier parmi ses membres et ne mute que ce membre, comme le
+restreindrait `PHIL_DEV_PACKAGES` : un membre n'a ni Infection sous `vendor-bin/` ni la configuration PHPUnit de la
+racine. Un membre qui a son propre `vendor-bin/infection` est exécuté là où il est.
+
+La configuration PHPUnit générée sous `var/phil-dev/phpunit/` garde son schéma comme un chemin relatif à elle-même, ou
+comme l'URL qu'a écrite la racine : Infection résout un chemin de schéma qui n'est pas une URL par rapport au dossier
+de la configuration, même un chemin absolu, et s'arrêtait sur `Invalid schema path found` avant de muter quoi que ce
+soit.
+
+## deptrac, witnesses, generate
+
+`deptrac` écrit `var/phil-dev/deptrac.yaml` (voir [Les dépendances](dependencies.md)), y exécute Deptrac avec
+`--fail-on-uncovered --report-uncovered`, puis sur chaque fichier du `deptrac.configs` de la racine. `witnesses`
+exécute PHPStan sur chaque dossier `tests/Witnesses/PhpStan` avec les appels interdits et les règles de ce paquet
+seulement ; voir [Les portes de qualité](quality-gates.md#les-appels-interdits-et-leurs-témoins). `generate` ne fait
+qu'écrire les configurations générées, pour les lire.
+
+## test
+
+Exécute les suites de `phpunit.dist.xml` avec ParaTest, un processus par cœur, quand `vendor/bin/paratest` existe ;
+sinon avec PHPUnit. Le `'phpunit' => ['parallel' => false]` de la racine garde PHPUnit, pour des tests qui partagent
+une ressource qu'ils ne peuvent pas partager en même temps. `--suite` exécute une suite ; les arguments après `--` vont
+à l'exécuteur. Infection rejoue toujours la suite Unit avec PHPUnit. Quand la configuration de la racine contient un
+motif, comme le `packages/*/src` d'un monodépôt, ou pendant que les paquets prévus sont sautés, `test` et `infection`
+lisent `var/phil-dev/phpunit/phpunit.xml` : la configuration de la racine avec chaque motif remplacé par les dossiers
+qu'il trouve, triés, et sans les paquets sautés.
+
+`test`, `infection` et `services test|record` s'exécutent avec `TMPDIR` sous le `var/tmp/` de la racine, à moins
+qu'il pointe déjà dans la racine : les noyaux de test qui gardent leur cache sous le dossier temporaire du système en
+reçoivent un par copie de travail, et un clone et ses *worktrees* peuvent exécuter leurs tests en même temps.
+
+## staged
+
+Les portes du hook de pré-commit sur les fichiers de l'index : `staged php-cs-fixer` et `staged phpstan` sur les
+fichiers PHP ajoutés, copiés, modifiés ou renommés, `staged twig-cs-fixer` sur les gabarits Twig ;
+`--in-dir=packages/`, répétable, garde ceux qui sont sous un dossier. Aucun fichier indexé du type passe. Les noms
+sont lus dans `git diff --cached -z` et remis à l'outil comme arguments distincts, après `--`, jamais par un shell :
+voir [Le travail dans un monodépôt](workflow.md#les-hooks). PHPStan à qui on ne donne que des fichiers que sa
+configuration exclut dit `No files found to analyse.` et échoue ; `staged phpstan` passe alors.
+
+## hooks
+
+`hooks` installe les hooks git de `captainhook.json` avec l'`install --force` de CaptainHook, son `--git-directory`
+fixé au dossier que nomme `git rev-parse --git-common-dir` : les hooks arrivent dans le dépôt que partagent le clone
+et ses *worktrees*, depuis n'importe lequel d'entre eux. Il vérifie d'abord que la copie de travail a CaptainHook — au
+`config.run.path`, par défaut `vendor-bin/captainhook/vendor/bin/captainhook` — et l'outil sous `vendor-bin/` de
+chaque action qui lance `staged <tool>`, et échoue en nommant le `composer bin <tool> install` de chacun qui manque.
+`--check` s'arrête après cette vérification. Un `captainhook.json` manquant ou mal formé fait échouer. Voir
+[Le travail dans un monodépôt](workflow.md#les-hooks-et-les-worktrees).
+
+## audit, unused, normalize, twig, js
+
+Les portes ajoutées à `composer gates`, chacune désactivée par `'gates' => ['<name>' => false]` dans le
+`phil-dev.php` de la racine : voir [Les portes de qualité](quality-gates.md). `normalize --fix`, `twig --fix` et
+`js --fix` appliquent les corrections. `js` exécute aussi les tests de scripts de chaque paquet qui a un dossier
+`tests/js`, avec Node.js ; `js --fix` les laisse tels quels.
+
+## taint, fuzz, sbom
+
+Voir [Les vérifications de sécurité](security.md).
+
+## twigstan, bc
+
+`twigstan` écrit `var/phil-dev/twigstan.php` et sa configuration PHPStan, puis exécute TwigStan, à titre indicatif :
+il passe quoi que trouve TwigStan, sauf avec `--strict`. Voir
+[Les portes de qualité](quality-gates.md#les-gabarits-twig). `bc` compare l'API publique à la dernière étiquette du
+motif `bc.tags` de la racine, chaque étiquette par défaut ; un dépôt sans étiquette passe, et un monodépôt laisse la
+vérification aux dépôts scindés de ses membres, où sont leurs étiquettes.
+
+## bench, bench:worker
+
+Voir [Les bancs d'essai](benchmarks.md).
+
+## split, merge-lot, lint-docs, hotspots
+
+Voir [Le travail dans un monodépôt](workflow.md).
+
+## lint-apps, lsp
+
+Voir [Les portes de qualité](quality-gates.md#les-applications-de-test-fonctionnel) et
+[Les portes de qualité](quality-gates.md#les-diagnostics-de-symfony-language-tools).
+
+## services, php, matrix
+
+Voir [Vrais serveurs](services.md), [Les enregistrements HTTP](http-recordings.md) et
+[La matrice des versions](version-matrix.md). `php` exécute une commande dans l'image Docker d'une version de PHP de
+la matrice, avec le projet à `/app`, les voisins que nomment ses dépôts de chemin montés en lecture seule, et, depuis
+un *worktree* git, le dépôt du *worktree* monté en lecture seule au chemin que nomme son fichier `.git` et `/app`
+déclaré sûr pour git : `phil-dev php floor -- php vendor/bin/phil-dev infection --changed` s'exécute depuis un
+*worktree* comme depuis la copie de travail principale.

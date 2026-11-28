@@ -46,6 +46,7 @@ du Québec, neutre et technique : on le lit sans accent de région et sans jargo
 | *claim check* | Le motif d'architecture. |
 | *commit* | Masculin. Le verbe : « valider » un changement, ou « faire un commit ». |
 | *handler* | Le *handler* d'un message de Messenger. |
+| *hook* | Masculin : « les hooks » git, ceux de CaptainHook, le hook `set` d'une propriété ; jamais « crochet ». |
 | *linter* | Masculin. |
 | *middleware* | Masculin. |
 | *mock*, *stub* | Les doublures d'un test. |
@@ -132,8 +133,6 @@ du Québec, neutre et technique : on le lit sans accent de région et sans jargo
 | floor | plancher | La plus basse version prise en charge. |
 | fork | fourche | |
 | gate | porte | Une porte de qualité. |
-| git hook | crochet git | |
-| hook | crochet | |
 | hotspot | point chaud | |
 | integration test | test d'intégration | |
 | issue | ticket | |

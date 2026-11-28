@@ -254,9 +254,9 @@ See [Security checks](security.md).
 ## twigstan, bc
 
 `twigstan` writes `var/phil-dev/twigstan.php` and its PHPStan configuration, then runs TwigStan, advisory: it passes
-whatever TwigStan finds, unless `--strict`. See [Quality gates](quality-gates.md#twig-templates). `bc` compares the public API with the latest tag of the root's
-`bc.tags` glob, every tag by default; a repository without a tag passes, and a monorepo leaves the check to the split
-repositories of its members, where their tags are.
+whatever TwigStan finds, unless `--strict`. See [Quality gates](quality-gates.md#twig-templates). `bc` compares the
+public API with the latest tag of the root's `bc.tags` glob, every tag by default; a repository without a tag passes,
+and a monorepo leaves the check to the split repositories of its members, where their tags are.
 
 ## bench, bench:worker
 
