@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=4ba7458b50e68f686622880b109efceca4b4606bca7b7133c215dcbbb7b552ce -->
+<!-- phil-dev source-sha256=c0eaef370bd4459564ee7e37418eab841bb7babf76b9997377cec960f92b485d -->
 # phil/dev-tools
 
 **Shared development tooling for PHIL and Tilttek packages: quality-tool configurations, Composer scripts,
@@ -10,7 +10,7 @@ et de PHPBench, les portes des dépendances, des gabarits Twig et des scripts, l
 de propagation (*taint*), le *fuzzing*, les avis de sécurité et la nomenclature logicielle —, la vérification de la
 compatibilité ascendante, les scripts Composer qui les lancent, les vérifications de la documentation, la vérification
 autonome de chaque paquet, les vrais serveurs des tests d'intégration, les enregistrements HTTP qui les rejouent hors
-ligne, les bancs d'essai, les crochets et la scission d'un monodépôt, la matrice des versions de PHP et de Symfony, et
+ligne, les bancs d'essai, les hooks et la scission d'un monodépôt, la matrice des versions de PHP et de Symfony, et
 le squelette d'un nouveau paquet.
 
 Un paquet l'installe dans `require-dev` et lance `vendor/bin/phil-dev init`, qui écrit de minces fichiers de
@@ -43,24 +43,24 @@ dans son *worktree*.
 
 | Document | Contenu |
 |---|---|
-| [Installation and usage](doc/installation.md) | L'installation, `init`, les scripts Composer, un nouveau paquet. |
-| [Commands](doc/commands.md) | Chaque commande et chaque option de `phil-dev`. |
-| [Configuration](doc/configuration.md) | L'empilement des configurations, et chaque section de `phil-dev.php`. |
-| [Quality gates](doc/quality-gates.md) | Ce que vérifie chaque porte, les vérifications qui ont leur propre script, les témoins de PHPStan, les modes d'Infection, le miroir français. |
-| [Security checks](doc/security.md) | Les avis de sécurité, l'analyse de propagation de Psalm, le *fuzzing*, la nomenclature logicielle. |
-| [Benchmarks](doc/benchmarks.md) | PHPBench, les régressions par rapport à une référence, le mode *worker* de FrankenPHP. |
-| [The monorepo workflow](doc/workflow.md) | Les crochets, la fusion d'un lot, la scission des paquets finis et leurs fichiers de sécurité, ceux d'un monodépôt, la prose de la documentation, les points chauds. |
-| [Dependencies](doc/dependencies.md) | Ce que chaque librairie peut utiliser par défaut, et ce qui est permis à chaque paquet. |
-| [Real servers](doc/services.md) | MySQL, PostgreSQL et Gotenberg dans Docker, et leurs variables. |
-| [HTTP recordings](doc/http-recordings.md) | L'enregistrement et la relecture des services HTTP avec l'enregistreur de Symfony 8.2. |
-| [The version matrix](doc/version-matrix.md) | Les versions de PHP et de Symfony, ajoutées à la RC1 et exigées au x.y.1 (mineure de Symfony) ou au x.y.3. |
-| [The package skeleton](doc/skeleton.md) | Ce qu'écrit `new`, la formulation, la règle du CHANGELOG, les vérifications de la documentation. |
+| [Installation et utilisation](doc/fr/installation.md) | L'installation, `init`, les scripts Composer, un nouveau paquet. |
+| [Les commandes](doc/fr/commands.md) | Chaque commande et chaque option de `phil-dev`. |
+| [Configuration](doc/fr/configuration.md) | L'empilement des configurations, et chaque section de `phil-dev.php`. |
+| [Les portes de qualité](doc/fr/quality-gates.md) | Ce que vérifie chaque porte, les vérifications qui ont leur propre script, les témoins de PHPStan, les modes d'Infection, le miroir français. |
+| [Les vérifications de sécurité](doc/fr/security.md) | Les avis de sécurité, l'analyse de propagation de Psalm, le *fuzzing*, la nomenclature logicielle. |
+| [Les bancs d'essai](doc/fr/benchmarks.md) | PHPBench, les régressions par rapport à une référence, le mode *worker* de FrankenPHP. |
+| [Le travail dans un monodépôt](doc/fr/workflow.md) | Les hooks, la fusion d'un lot, la scission des paquets finis et leurs fichiers de sécurité, ceux d'un monodépôt, la prose de la documentation, les points chauds. |
+| [Les dépendances](doc/fr/dependencies.md) | Ce que chaque bibliothèque peut utiliser par défaut, et ce qui est permis à chaque paquet. |
+| [Vrais serveurs](doc/fr/services.md) | MySQL, PostgreSQL et Gotenberg dans Docker, et leurs variables. |
+| [Les enregistrements HTTP](doc/fr/http-recordings.md) | L'enregistrement et la relecture des services HTTP avec l'enregistreur de Symfony 8.2. |
+| [La matrice des versions](doc/fr/version-matrix.md) | Les versions de PHP et de Symfony, ajoutées à la RC1 et exigées au x.y.1 (mineure de Symfony) ou au x.y.3. |
+| [Le squelette d'un paquet](doc/fr/skeleton.md) | Ce qu'écrit `new`, la formulation, la règle du CHANGELOG, les vérifications de la documentation. |
 | [Le glossaire français](doc/fr-glossary.md) | Les mots et le ton de la documentation française, en français. |
-| [The add-on convention](doc/add-ons.md) | Les services étiquetés, les points d'extension et le moment où ils sont stables. |
-| [Extension points](doc/extension-points.md) | Ce qu'un projet peut changer dans ce paquet. |
-| [Testing](doc/testing.md) | Les tests de ce paquet, et les outils d'aide aux tests, le test de fumée des routes inclus. |
-| [Castor tasks](doc/castor.md) | Les tâches Castor communes d'une application : tests, couverture, linters, correcteurs, CI. |
-| [Reference](doc/reference.md) | Chaque classe et chaque fichier du paquet. |
+| [La convention des modules complémentaires](doc/fr/add-ons.md) | Les services étiquetés, les points d'extension et le moment où ils sont stables. |
+| [Points d'extension](doc/fr/extension-points.md) | Ce qu'un projet peut changer dans ce paquet. |
+| [Les tests](doc/fr/testing.md) | Les tests de ce paquet, et les outils d'aide aux tests, le test de fumée des routes inclus. |
+| [Les tâches Castor](doc/fr/castor.md) | Les tâches Castor communes d'une application : tests, couverture, linters, correcteurs, CI. |
+| [Référence](doc/fr/reference.md) | Chaque classe et chaque fichier du paquet. |
 
 ## Démarrage rapide
 
@@ -75,15 +75,15 @@ composer gates
 
 ## Prérequis
 
-PHP 8.5 ou une version plus récente ; la CLI de Symfony pour la porte `lsp` ; Docker pour les vrais serveurs, FrankenPHP et la prochaine version de PHP de la
-matrice ; git pour la scission ; cspell, markdownlint-cli2 et Vale, ou Node.js pour les deux premiers, pour vérifier la
-prose de la documentation.
+PHP 8.5 ou une version plus récente ; la CLI de Symfony pour la porte `lsp` ; Docker pour les vrais serveurs, FrankenPHP
+et la prochaine version de PHP de la matrice ; git pour la scission ; cspell, markdownlint-cli2 et Vale, ou Node.js pour
+les deux premiers, pour vérifier la prose de la documentation.
 
 ## Contribuer
 
-Les contributions sont les bienvenues : lisez le [guide de contribution](CONTRIBUTING.md) et le
-[code de conduite](CODE_OF_CONDUCT.md), en anglais. Signalez une vulnérabilité en privé, comme l'explique la
-[politique de sécurité](SECURITY.md), jamais dans un ticket public.
+Les contributions sont les bienvenues : lisez le [guide de contribution](CONTRIBUTING.fr.md) et le
+[code de conduite](CODE_OF_CONDUCT.fr.md). Signalez une vulnérabilité en privé, comme l'explique la
+[politique de sécurité](SECURITY.fr.md), jamais dans un ticket public.
 
 ## Licence
 

@@ -1,5 +1,7 @@
 # Changelog
 
+[Français](CHANGELOG.fr.md)
+
 All notable changes to `phil/dev-tools` will be documented in this file.
 
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
@@ -19,10 +21,15 @@ The next version is 0.3.0-alpha.
 - `phil-dev new` writes the French twins `CHANGELOG.fr.md`, `CODE_OF_CONDUCT.fr.md`, `CONTRIBUTING.fr.md` and
   `SECURITY.fr.md` beside the English documents, each stamped with its English source; the English and French
   documents link to each other. See `doc/skeleton.md`.
+- The French documentation of this package: `doc/fr/`, the mirror of every page of `doc/`, and the twins
+  `CHANGELOG.fr.md`, `CONTRIBUTING.fr.md`, `SECURITY.fr.md` and `CODE_OF_CONDUCT.fr.md`, each stamped with its
+  English source; `README.fr.md` indexes `doc/fr/`. Its `phil-dev.php` makes the translation checks block, the twins
+  at the root included.
 
 ### Changed
 
 - `lint-docs` leaves out `CODE_OF_CONDUCT.fr.md` as it leaves out `CODE_OF_CONDUCT.md`: `DocsLintConfig::UNLINTED`.
+- `doc/fr-glossary.md` keeps "hooks" in English, with the words that are not translated.
 
 ## 0.2.2-alpha - 2026-11-27
 
@@ -142,7 +149,7 @@ Its new rules fail the packages that break them.
   message when `ps` finds its process gone or when it has not moved for 30 minutes; checks that no tracked file is
   modified in the checkout of main or in the worktree; rebases the branch onto main in its worktree, then runs
   `composer install` there when a `composer.lock` changed; runs each script of the worktree's `gates` script but
-  Infection, the full PHPStan among them; merges with `git merge --no-ff` and the message « Fusion du lot <lot> », one
+  Infection, the full PHPStan among them; merges with `git merge --no-ff` and the message « Fusion du lot `<lot>` », one
   bullet per commit; checks the merge commit's parents and subject; runs `composer install` in the checkout of main
   when the merge changed a `composer.lock`; and only then removes the worktree and deletes the branch with
   `git branch -d`. A failed rebase or merge is aborted, nothing is removed, and the lock is released. A merge of the

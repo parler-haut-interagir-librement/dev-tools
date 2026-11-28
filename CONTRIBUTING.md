@@ -1,5 +1,7 @@
 # Contributing
 
+[Français](CONTRIBUTING.fr.md)
+
 This package is the shared development tooling of the open packages of
 [Parler Haut Interagir Librement](https://github.com/parler-haut-interagir-librement) (PHIL) and of Tilttek. Open
 issues and pull requests on its repository.

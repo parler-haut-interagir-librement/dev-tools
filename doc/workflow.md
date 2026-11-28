@@ -91,7 +91,7 @@ run from the checkout of main, merges it in one go and stops at the first step t
 | Rebase | `git rebase <main>` in the worktree, then `composer install` there when a `composer.lock` changed. | 5, 6 |
 | Gates | Each script of the worktree's `gates` script, in order, Infection left out; the full PHPStan is among them, or runs last when the gates do not name it. | 7 |
 | Merge | `git merge --no-ff` of the rebased tip, with the message below. | 8 |
-| Check | The merge commit: its parents are main before the merge and the tip of the branch, its subject is « Fusion du lot <lot> ». | 9 |
+| Check | The merge commit: its parents are main before the merge and the tip of the branch, its subject is « Fusion du lot `<lot>` ». | 9 |
 | Install | `composer install` in the checkout of main when the merge changed `composer.lock` or a `vendor-bin/*/composer.lock`. | 6 |
 | Cleanup | `git worktree remove`, then `git branch -d`. | 10 |
 
