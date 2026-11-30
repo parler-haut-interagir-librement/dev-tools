@@ -6,6 +6,7 @@ namespace Phil\DevTools\Tests\Unit\Workspace;
 
 use Phil\DevTools\Exception\WorkspaceNotFound;
 use Phil\DevTools\Tests\Unit\Support\TemporaryDirectory;
+use Phil\DevTools\Workspace\Manifest;
 use Phil\DevTools\Workspace\Package;
 use Phil\DevTools\Workspace\PackageRole;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -95,6 +96,15 @@ final class PackageTest extends TestCase
         yield 'classmap' => [', "autoload": {"classmap": ["src/"]}', true];
         yield 'files' => [', "autoload": {"files": ["src/functions.php"]}', true];
         yield 'an empty kind before a full one' => [', "autoload": {"psr-4": {}, "files": ["src/functions.php"]}', true];
+    }
+
+    public function testAPackageBuiltByHandAutoloadsUnlessToldOtherwise(): void
+    {
+        $dir = $this->temporaryDirectory();
+        $manifest = new Manifest();
+
+        self::assertTrue(new Package($dir, '', 'phil/x', 'library', $manifest, [], [], [], PackageRole::Root)->autoloads);
+        self::assertFalse(new Package($dir, '', 'phil/x', 'library', $manifest, [], [], [], PackageRole::Root, [], false)->autoloads);
     }
 
     #[DataProvider('autoloadSections')]

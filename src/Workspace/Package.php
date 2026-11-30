@@ -253,11 +253,7 @@ final readonly class Package
      */
     private static function autoloads(mixed $autoload): bool
     {
-        if (!\is_array($autoload)) {
-            return false;
-        }
-
-        return array_any(self::AUTOLOAD_KINDS, static fn (string $kind): bool => \is_array($autoload[$kind] ?? null) && [] !== $autoload[$kind]);
+        return \is_array($autoload) && array_any(self::AUTOLOAD_KINDS, static fn (string $kind): bool => \is_array($autoload[$kind] ?? null) && [] !== $autoload[$kind]);
     }
 
     /**
