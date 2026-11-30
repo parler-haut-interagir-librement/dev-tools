@@ -36,7 +36,12 @@ final readonly class DocsChecker
      *
      * @var list<string>
      */
-    public const array REQUIRED_DIRECTORIES = ['doc', 'src', 'tests'];
+    public const array REQUIRED_DIRECTORIES = ['doc', 'tests'];
+
+    /**
+     * The directory of the code, which a package whose `autoload` declares none, such as a data package, goes without.
+     */
+    public const string CODE_DIRECTORY = 'src';
 
     /**
      * The wording of the licence holder, by vendor.
@@ -87,6 +92,10 @@ final readonly class DocsChecker
             if (!is_dir($package->path($directory))) {
                 $findings[] = new Finding('missing-file', $directory.'/', null, 'every package has it');
             }
+        }
+
+        if ($package->autoloads && !is_dir($package->path(self::CODE_DIRECTORY))) {
+            $findings[] = new Finding('missing-file', self::CODE_DIRECTORY.'/', null, 'its autoload declares code');
         }
 
         foreach ($this->markdownFiles($package) as $file) {

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=b797ff7eb2319e440327b9bfe6a6031b0a6c99b516aa876537cf6bc86c0e5ad3 -->
+<!-- phil-dev source-sha256=3a1b8a038f4917f133e2a5475370dfdbf4c0ad1250e055b3d30e765536e3e9f1 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -10,7 +10,17 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ## Non publié
 
-La prochaine version est la 0.3.0-alpha.
+La prochaine version est la 0.3.1-alpha.
+
+### Modifié
+
+- `check-docs` ne demande `src/` qu'à un paquet dont l'`autoload` déclare du code — un espace de noms PSR-4 ou PSR-0,
+  une `classmap` ou un fichier : un paquet de données, dont l'`autoload` n'en déclare aucun, s'en passe ; `doc/` et
+  `tests/` restent exigés de chaque paquet. `DocsChecker::REQUIRED_DIRECTORIES` contient `doc` et `tests`,
+  `DocsChecker::CODE_DIRECTORY` contient `src`, et `Package::$autoloads` dit si l'`autoload` déclare du code. Voir
+  `doc/skeleton.md`.
+
+## 0.3.0-alpha - 2026-11-29
 
 ### Ajouté
 

@@ -9,6 +9,7 @@ use Phil\DevTools\Tests\Unit\Support\TemporaryDirectory;
 use Phil\DevTools\Workspace\Package;
 use Phil\DevTools\Workspace\PackageRole;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Package::class)]
@@ -75,6 +76,34 @@ final class PackageTest extends TestCase
         self::assertSame($dir.'/a/b', $package->path('/a/b'));
         self::assertSame($dir.'/src', $package->directory('src'));
         self::assertNull($package->directory('tests'));
+        self::assertTrue($package->autoloads);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function autoloadSections(): iterable
+    {
+        yield 'none' => ['', false];
+        yield 'not an object' => [', "autoload": "src/"', false];
+        yield 'empty' => [', "autoload": {}', false];
+        yield 'an empty psr-4' => [', "autoload": {"psr-4": {}}', false];
+        yield 'a psr-4 that is no object' => [', "autoload": {"psr-4": "src/"}', false];
+        yield 'only exclusions' => [', "autoload": {"exclude-from-classmap": ["src/Old"]}', false];
+        yield 'psr-4' => [', "autoload": {"psr-4": {"Phil\\\\X\\\\": "src/"}}', true];
+        yield 'psr-0' => [', "autoload": {"psr-0": {"Phil_X_": "src/"}}', true];
+        yield 'classmap' => [', "autoload": {"classmap": ["src/"]}', true];
+        yield 'files' => [', "autoload": {"files": ["src/functions.php"]}', true];
+        yield 'an empty kind before a full one' => [', "autoload": {"psr-4": {}, "files": ["src/functions.php"]}', true];
+    }
+
+    #[DataProvider('autoloadSections')]
+    public function testWhetherItsAutoloadDeclaresCode(string $autoload, bool $autoloads): void
+    {
+        $dir = $this->temporaryDirectory();
+        $this->put($dir.'/composer.json', '{"name": "tilttek/rpg-data-x", "type": "tilttek-rpg-data"'.$autoload.'}');
+
+        self::assertSame($autoloads, Package::fromDirectory($dir, '', PackageRole::Root)->autoloads);
     }
 
     public function testDefaultsWhenComposerJsonIsSparse(): void
