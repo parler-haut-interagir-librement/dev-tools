@@ -21,6 +21,13 @@ use SplFileInfo;
 final readonly class Package
 {
     /**
+     * The keys of `autoload` that declare code.
+     *
+     * @var list<string>
+     */
+    private const array AUTOLOAD_KINDS = ['psr-4', 'psr-0', 'classmap', 'files'];
+
+    /**
      * @param string                      $dir         the absolute directory, without a trailing slash
      * @param string                      $relative    the directory relative to the workspace root, '' for the root
      * @param array<string, list<string>> $namespaces  the PSR-4 namespaces of `autoload`, without a trailing
@@ -28,6 +35,8 @@ final readonly class Package
      * @param list<string>                $requires    the packages `require` names
      * @param list<string>                $devRequires the packages `require-dev` names
      * @param list<string>                $suggests    the packages `suggest` names
+     * @param bool                        $autoloads   whether `autoload` declares code: a PSR-4 or PSR-0 namespace, a
+     *                                                 classmap or a file
      */
     public function __construct(
         public string $dir,
@@ -40,6 +49,7 @@ final readonly class Package
         public array $devRequires,
         public PackageRole $role,
         public array $suggests = [],
+        public bool $autoloads = true,
     ) {
     }
 
@@ -77,6 +87,7 @@ final readonly class Package
             self::names($composer['require-dev'] ?? null),
             $role,
             self::names($composer['suggest'] ?? null),
+            self::autoloads($composer['autoload'] ?? null),
         );
     }
 
@@ -235,6 +246,14 @@ final readonly class Package
         }
 
         return $namespaces;
+    }
+
+    /**
+     * Whether an `autoload` section declares code: a data package declares none.
+     */
+    private static function autoloads(mixed $autoload): bool
+    {
+        return \is_array($autoload) && array_any(self::AUTOLOAD_KINDS, static fn (string $kind): bool => \is_array($autoload[$kind] ?? null) && [] !== $autoload[$kind]);
     }
 
     /**

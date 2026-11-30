@@ -7,6 +7,18 @@ All notable changes to `phil/dev-tools` will be documented in this file.
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+The next version is 0.3.1-alpha.
+
+### Changed
+
+- `check-docs` asks for `src/` only of a package whose `autoload` declares code — a PSR-4 or PSR-0 namespace, a
+  `classmap` or a file: a data package, whose `autoload` declares none, goes without it; `doc/` and `tests/` stay
+  required of every package. `DocsChecker::REQUIRED_DIRECTORIES` holds `doc` and `tests`,
+  `DocsChecker::CODE_DIRECTORY` holds `src`, and `Package::$autoloads` tells whether the `autoload` declares code. See
+  `doc/skeleton.md`.
+
 ## 0.3.0-alpha - 2026-11-29
 
 ### Added

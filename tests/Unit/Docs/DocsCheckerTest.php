@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Phil\DevTools\Tests\Unit\Docs;
 
+use FilesystemIterator;
 use Phil\DevTools\Docs\DocsChecker;
 use Phil\DevTools\Docs\Finding;
 use Phil\DevTools\Skeleton\PackageName;
@@ -13,6 +14,9 @@ use Phil\DevTools\Workspace\Package;
 use Phil\DevTools\Workspace\PackageRole;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
 #[CoversClass(DocsChecker::class)]
 #[CoversClass(Finding::class)]
@@ -36,9 +40,35 @@ final class DocsCheckerTest extends TestCase
             '[missing-file] composer-dependency-analyser.php: every package has it',
             '[missing-file] doc/extension-points.md: every package has it',
             '[missing-file] doc/: every package has it',
-            '[missing-file] src/: every package has it',
             '[missing-file] tests/: every package has it',
         ], $this->check($dir));
+    }
+
+    public function testAPackageWhoseAutoloadDeclaresCodeHasItsSourceDirectory(): void
+    {
+        $dir = $this->package();
+        $this->removeDirectory($dir.'/src');
+
+        self::assertSame(['[missing-file] src/: its autoload declares code'], $this->check($dir));
+
+        $this->put($dir.'/src', '');
+
+        self::assertSame(['[missing-file] src/: its autoload declares code'], $this->check($dir));
+    }
+
+    public function testADataPackageGoesWithoutASourceDirectory(): void
+    {
+        $dir = $this->package('tilttek/rpg-data-x');
+        $this->removeDirectory($dir.'/src');
+        $this->put($dir.'/composer.json', '{"name": "tilttek/rpg-data-x", "type": "tilttek-rpg-data"}');
+        $this->put($dir.'/data/x.json', '[]');
+
+        self::assertSame([], $this->check($dir));
+
+        unlink($dir.'/composer-dependency-analyser.php');
+        $this->removeDirectory($dir.'/tests');
+
+        self::assertSame(['[missing-file] composer-dependency-analyser.php: every package has it', '[missing-file] tests/: every package has it'], $this->check($dir));
     }
 
     public function testADirectoryIsNotAFile(): void
@@ -374,6 +404,18 @@ final class DocsCheckerTest extends TestCase
         self::assertSame('[code] file:3: detail', (string) new Finding('code', 'file', 3, 'detail'));
         self::assertSame('[code] file:0: detail', (string) new Finding('code', 'file', 0, 'detail'));
         self::assertSame('[code] file: detail', (string) new Finding('code', 'file', null, 'detail'));
+    }
+
+    private function removeDirectory(string $dir): void
+    {
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+
+        /** @var SplFileInfo $info */
+        foreach ($iterator as $info) {
+            $info->isDir() ? rmdir($info->getPathname()) : unlink($info->getPathname());
+        }
+
+        rmdir($dir);
     }
 
     /**

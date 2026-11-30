@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=99a5bc3a833c3dc8e6028e5cff6b60c015358048d450bddf0bb0fce475f576b5 -->
+<!-- phil-dev source-sha256=598f1399b39309a30bbb585487825df1a3f23b24ec7338a93e1185ccd606b120 -->
 # Le squelette d'un paquet
 
 `phil-dev new <vendor/name> [--bundle] [--planned]` écrit l'ensemble de fichiers qu'a chaque paquet, à partir des
@@ -69,8 +69,9 @@ son `phil-dev.php` fixe `'docs' => ['public' => true]` et les sections habituell
 `phil-dev check-docs` vérifie, dans chaque paquet :
 
 - l'ensemble des fichiers : `README.md`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `LICENSE`,
-  `SECURITY.md`, `composer-dependency-analyser.php`, `doc/extension-points.md`, et les dossiers `doc/`, `src/` et
-  `tests/` ;
+  `SECURITY.md`, `composer-dependency-analyser.php`, `doc/extension-points.md`, les dossiers `doc/` et `tests/`, et
+  `src/` quand l'`autoload` de `composer.json` déclare du code — un espace de noms PSR-4 ou PSR-0, une `classmap` ou un
+  fichier : un paquet de données, dont l'`autoload` n'en déclare aucun, s'en passe ;
 - chaque lien relatif des fichiers Markdown, hors des blocs de code et des extraits de code ;
 - que chaque ligne de tableau a autant de cellules que son en-tête, une barre verticale échappée `\|` n'étant pas un
   séparateur, et que les paires de `**` s'équilibrent dans chaque paragraphe, extraits de code laissés de côté — une

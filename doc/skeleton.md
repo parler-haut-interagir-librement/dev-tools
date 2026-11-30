@@ -65,7 +65,9 @@ into the entry it changes, never written as "Changed" or "Fixed". Once a package
 `phil-dev check-docs` checks, in each package:
 
 - the file set: `README.md`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `LICENSE`, `SECURITY.md`,
-  `composer-dependency-analyser.php`, `doc/extension-points.md`, and the `doc/`, `src/` and `tests/` directories;
+  `composer-dependency-analyser.php`, `doc/extension-points.md`, the `doc/` and `tests/` directories, and `src/` when
+  the `autoload` of `composer.json` declares code — a PSR-4 or PSR-0 namespace, a `classmap` or a file: a data package,
+  whose `autoload` declares none, goes without it;
 - every relative link of the Markdown files, outside code blocks and code spans;
 - every table row has as many cells as its header, an escaped pipe `\|` not a separator, and `**` pairs balance in
   each paragraph, code spans left out — a run of backticks closes only on a run of as many, as in CommonMark;
