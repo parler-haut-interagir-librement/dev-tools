@@ -216,6 +216,15 @@ final class TestCommandTest extends CommandTestCase
         self::assertSame([$root.'/vendor/bin/phpunit --order-by=random --random-order-seed='.$seed[1]], $this->runner->commands());
     }
 
+    public function testTheSmallestSeedIsAccepted(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'test', [new ProcessResult(0)]);
+
+        self::assertSame(0, $tester->execute(['--random' => '1']));
+        self::assertSame([$root.'/vendor/bin/phpunit --order-by=random --random-order-seed=1'], $this->runner->commands());
+    }
+
     public function testTheLargestSeedIsAccepted(): void
     {
         $root = $this->package();

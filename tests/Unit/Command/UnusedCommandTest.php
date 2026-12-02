@@ -23,7 +23,7 @@ final class UnusedCommandTest extends CommandTestCase
 
     public function testARootWithoutCodeLeavesPhpOutAndEachPackageOnce(): void
     {
-        $root = $this->package(['packages' => ['packages/*'], 'unused' => ['ignore' => ['php', 'ext-intl']]], ['autoload' => [], 'autoload-dev' => ['files' => ['vendor/phil/dev-tools/resources/autoload-members.php']]]);
+        $root = $this->package(['packages' => ['packages/*'], 'unused' => ['ignore' => ['ext-intl']]], ['autoload' => [], 'autoload-dev' => ['files' => ['vendor/phil/dev-tools/resources/autoload-members.php']]]);
         $this->put($root.'/packages/a/composer.json', '{"name": "phil/a"}');
         $this->put($root.'/packages/a/phil-dev.php', "<?php return ['unused' => ['ignore' => ['ext-intl']]];");
         $tester = $this->tester($root, 'unused', [new ProcessResult(0)]);

@@ -103,7 +103,7 @@ final class QuietCommand extends WorkspaceCommand
             $line = \sprintf('%s %s: released %s, %d months ago', $name, $version, $time->format('Y-m-d'), $age->y * 12 + $age->m);
 
             if (isset($exceptions[$name])) {
-                $excused[$name] = true;
+                $excused[] = $name;
                 $output->writeln(\sprintf('[quiet, kept] %s. %s', $line, $exceptions[$name]));
 
                 continue;
@@ -113,7 +113,7 @@ final class QuietCommand extends WorkspaceCommand
             $output->writeln(\sprintf('[quiet] %s.', $line));
         }
 
-        foreach (array_keys(array_diff_key($exceptions, $excused)) as $name) {
+        foreach (array_diff(array_keys($exceptions), $excused) as $name) {
             $output->writeln(\sprintf('[stale exception] %s is kept in quiet.ignore, but no package of the lock by that name is quiet.', $name));
         }
 
@@ -133,13 +133,10 @@ final class QuietCommand extends WorkspaceCommand
             return new DateTimeImmutable('today', $utc);
         }
 
-        if (!\is_string($value) || 1 !== preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-            return null;
-        }
+        $day = \is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value, $utc) : null;
 
-        $day = DateTimeImmutable::createFromFormat('!Y-m-d', $value, $utc);
-
-        return false === $day || $day->format('Y-m-d') !== $value ? null : $day;
+        // A day that PHP reads loosely, such as 2026-2-3 or 2026-02-30, is not the day written: it must read back as given.
+        return !$day instanceof DateTimeImmutable || $day->format('Y-m-d') !== $value ? null : $day;
     }
 
     /**
@@ -218,7 +215,7 @@ final class QuietCommand extends WorkspaceCommand
             return true;
         }
 
-        $package = substr($name, (int) strpos($name, '/') + 1);
+        $package = array_last(explode('/', $name));
 
         return str_starts_with($package, 'polyfill') || str_ends_with($package, '-polyfill') || str_contains($package, 'polyfill-');
     }

@@ -26,7 +26,8 @@ final class FreePortTest extends TestCase
     {
         $port = FreePort::pick();
 
-        self::assertGreaterThan(0, $port);
+        // The system gives its ephemeral ports, which have five digits on Linux and macOS: a port read short of a digit is below.
+        self::assertGreaterThanOrEqual(10_000, $port);
         self::assertLessThanOrEqual(65_535, $port);
         $server = stream_socket_server('tcp://127.0.0.1:'.$port);
         self::assertNotFalse($server);
@@ -70,7 +71,7 @@ final class FreePortTest extends TestCase
     public function testAHostThatIsNotLocalIsRefused(): void
     {
         $this->expectException(InvalidPort::class);
-        $this->expectExceptionMessageIsOrContains('No free port on 192.0.2.1: ');
+        $this->expectExceptionMessageMatches('/^No free port on 192\.0\.2\.1: .+ \(error \d+\)$/');
 
         FreePort::pick('192.0.2.1');
     }

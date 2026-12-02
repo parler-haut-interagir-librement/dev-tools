@@ -74,13 +74,13 @@ final class FreePort
         $probe = @stream_socket_server('tcp://'.$address.':0', $code, $message);
 
         if (false === $probe) {
-            throw new InvalidPort(\sprintf('No free port on %s: %s', $host, '' === $message ? 'error '.$code : $message));
+            throw new InvalidPort(\sprintf('No free port on %s: %s (error %s)', $host, $message, $code));
         }
 
         $probes[] = $probe;
         $name = (string) stream_socket_get_name($probe, false);
 
-        return (int) substr($name, (int) strrpos($name, ':') + 1);
+        return (int) array_last(explode(':', $name));
     }
 
     /**

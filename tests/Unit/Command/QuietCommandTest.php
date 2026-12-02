@@ -105,6 +105,25 @@ final class QuietCommandTest extends CommandTestCase
         self::assertSame(1, $tester->execute(['--today' => '2026-12-02', '--months' => '12']));
         self::assertStringContainsString('[quiet] acme/year 1.0.0: released 2025-10-01, 14 months ago.', $tester->getDisplay());
         self::assertStringContainsString('quiet for more than 12 months', $tester->getDisplay());
+        self::assertSame(1, $tester->execute(['--today' => '2026-12-02', '--months' => '1']));
+        self::assertStringContainsString('quiet for more than 1 months', $tester->getDisplay());
+    }
+
+    public function testAnExceptionDoesNotStopTheReadingOfTheNextPackages(): void
+    {
+        $root = $this->package(['quiet' => ['ignore' => ['acme/a-kept' => 'Finished.', 'acme/b-gone' => 'Left the lock.']]]);
+        $this->lock($root, [
+            ['name' => 'acme/z-quiet', 'version' => '1.0.0', 'time' => '2020-03-14T10:00:00+00:00'],
+            ['name' => 'acme/a-kept', 'version' => '1.0.0', 'time' => '2020-03-14T10:00:00+00:00'],
+            ['name' => 'acme/m-quiet', 'version' => '1.0.0', 'time' => '2020-03-14T10:00:00+00:00'],
+        ]);
+        $tester = $this->tester($root, 'quiet');
+
+        self::assertSame(1, $tester->execute(['--today' => '2026-12-02']));
+        self::assertSame(
+            "[quiet, kept] acme/a-kept 1.0.0: released 2020-03-14, 80 months ago. Finished.\n[quiet] acme/m-quiet 1.0.0: released 2020-03-14, 80 months ago.\n[quiet] acme/z-quiet 1.0.0: released 2020-03-14, 80 months ago.\n[stale exception] acme/b-gone is kept in quiet.ignore, but no package of the lock by that name is quiet.\n3 locked packages read: 2 quiet for more than 24 months without an exception.\n",
+            $tester->getDisplay(),
+        );
     }
 
     public function testThePsrInterfacesThePolyfillsAndTheWorkspaceAreLeftOut(): void
@@ -112,6 +131,8 @@ final class QuietCommandTest extends CommandTestCase
         $root = $this->package();
         $old = '2019-01-01T00:00:00+00:00';
         $this->lock($root, [
+            ['version' => '1.0.0', 'time' => $old],
+            'not a package',
             ['name' => 'psr/container', 'version' => '2.0.2', 'time' => $old],
             ['name' => 'symfony/polyfill-php86', 'version' => '1.0.0', 'time' => $old],
             ['name' => 'acme/string-polyfill', 'version' => '1.0.0', 'time' => $old],
@@ -120,8 +141,6 @@ final class QuietCommandTest extends CommandTestCase
             ['name' => 'acme/path', 'version' => 'dev-main'],
             ['name' => 'acme/bad-time', 'version' => '1.0.0', 'time' => 'not a time'],
             ['name' => 'acme/empty-time', 'version' => '1.0.0', 'time' => ''],
-            ['version' => '1.0.0', 'time' => $old],
-            'not a package',
         ], [['name' => 'psrx/near', 'time' => $old]]);
         $tester = $this->tester($root, 'quiet');
 
@@ -206,6 +225,8 @@ final class QuietCommandTest extends CommandTestCase
         yield 'months as a word' => [['--months' => 'two'], "--months takes a whole number of months, 1 or more.\n"];
         yield 'a day that is no date' => [['--today' => 'yesterday'], "--today takes a day as YYYY-MM-DD.\n"];
         yield 'a day that does not exist' => [['--today' => '2026-02-30'], "--today takes a day as YYYY-MM-DD.\n"];
+        yield 'a day without its zeros' => [['--today' => '2026-2-3'], "--today takes a day as YYYY-MM-DD.\n"];
+        yield 'a day after a word' => [['--today' => 'on 2026-12-02'], "--today takes a day as YYYY-MM-DD.\n"];
         yield 'a day with a time' => [['--today' => '2026-12-02 10:00'], "--today takes a day as YYYY-MM-DD.\n"];
     }
 
