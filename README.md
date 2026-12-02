@@ -32,9 +32,10 @@ several batches can work at once in their own worktrees.
 | `split`, the CaptainHook configuration, `staged` and `hooks`, `lint-docs` and its French dictionary, `hotspots` | Implemented and tested |
 | `merge-lot`: the merge of a lot into main, its lock, its gates and its cleanup, stopping at the first failure | Implemented and tested |
 | The security files of a split repository (Dependabot, OpenSSF Scorecard, zizmor), its badge, `split --security-files`, the Dependabot and zizmor files of a monorepo, the Snyk policy of a public monorepo | Implemented and tested |
-| `lint-apps`: `lint:container`, `lint:expressions` and `lint:yaml` on each functional test application | Implemented and tested |
+| `lint-apps`: `lint:container`, `lint:expressions`, `lint:translations` and `lint:yaml` on each functional test application | Implemented and tested |
 | `lsp`: the diagnostics of Symfony Language Tools on each Symfony application, every code blocking | Implemented and tested |
 | `check-translations`, `stamp-translations`, the French mirror of `new` | Implemented and tested |
+| `check-catalogs`: the ICU messages, plural categories, pipe plurals and English and French keys of the translation catalogs | Implemented and tested |
 
 ## Documentation
 

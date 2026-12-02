@@ -7,6 +7,37 @@ All notable changes to `phil/dev-tools` will be documented in this file.
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+The next version is 0.4.0-alpha.
+
+### Added
+
+- `phil-dev check-catalogs` checks the translation catalogs under `translations/` of each package — PHP, YAML and JSON,
+  read by the loaders of Symfony — as a translator uses them: each ICU message compiles with the `MessageFormatter` of
+  intl (`catalog-icu`); each plural argument has the categories its locale needs for whole numbers, asked of ICU, `=0`
+  and `=1` never standing for one (`catalog-plural`); an ICU plural or select sits in a `+intl-icu` domain
+  (`catalog-icu-outside`); a message with a pipe formats with `%count%` set to 0, 1, 2, 1.5 and 1000000
+  (`catalog-choice`); the English and the French catalogs of a domain hold the same keys, an English sentence used as a
+  key aside (`catalog-keys`); a catalog that does not load is `catalog-unreadable`. Every finding fails. The
+  `catalogs` Composer script runs it, and `phil-dev init` writes it. `Translation\CatalogReader`,
+  `Translation\CatalogChecker`, `Translation\PluralCategories` and `Translation\IcuArguments`, the reader of ICU
+  arguments, with its fuzz target `icu-arguments`. See `doc/quality-gates.md`.
+- `lint-apps` runs `lint:translations` on each functional test application with a translator, in the locales it
+  enables, else in `en` and `fr`: a message the translator cannot translate fails the gate. See `doc/quality-gates.md`.
+
+### Changed
+
+- `phil.processState` forbids, besides `setlocale()`, `putenv()` and `date_default_timezone_set()`: `exit` and `die`,
+  since an exit stops the worker, not the request; `header()`, `setcookie()`, `http_response_code()` and
+  `session_start()`, which write around the Response; `ini_set()`; `register_shutdown_function()`, which runs when the
+  worker stops; and the superglobals `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, `$_SESSION`, `$_SERVER`
+  and `$_ENV`. The test suites allow them, and so do `tests/Browser`, `tests/Worker` and `tests/Conformance`, whose
+  front controllers serve the tests. A script under `bin/` may exit and read `$_SERVER` and `$_ENV`, and so may a
+  console command, a subclass of `Command` or a class with `#[AsCommand]`, read them. Each rule has its witness under
+  `tests/Witnesses/PhpStan`. See `doc/quality-gates.md`.
+- `phil/dev-tools` requires `ext-intl`, `symfony/translation` and `symfony/yaml`, for `check-catalogs`.
+
 ## 0.3.1-alpha - 2026-12-01
 
 ### Changed

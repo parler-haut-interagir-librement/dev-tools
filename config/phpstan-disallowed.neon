@@ -95,6 +95,129 @@ parameters:
                 - '*/tests/Support/*'
                 - '*/tests/Fixtures/*'
 
+        # A worker serves request after request in one process (FrankenPHP, a Messenger consumer): what ends the process,
+        # writes to its output around the Response or waits for its end acts on every request the worker serves, not
+        # on the one being served. A script under bin/ is a console entry point: its process is the command's. Besides
+        # the test suites, the tests that serve an application through a front controller of their own — a router of
+        # the built-in server under tests/Browser, a worker script under tests/Worker, a conformance server under
+        # tests/Conformance — are that front controller's process.
+        -
+            function:
+                - 'exit()'
+                - 'die()'
+            message: 'return the Response or the exit code, or throw: an exit stops the worker, not the request'
+            errorIdentifier: 'phil.processState'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+                - '*/bin/*'
+        -
+            function: 'session_start()'
+            message: 'use the session of the Request (Request::getSession()): session_start() sends its cookie around the Response, on the process a worker keeps'
+            errorIdentifier: 'phil.processState'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+        -
+            function:
+                - 'header()'
+                - 'setcookie()'
+                - 'http_response_code()'
+            message: 'set the header, the cookie or the status on the Response: these functions write around it, on the process a worker keeps, where listeners, tests and caches never see them'
+            errorIdentifier: 'phil.processState'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+        -
+            function: 'ini_set()'
+            message: 'set the directive in php.ini or the configuration of the runtime: ini_set() changes the whole process, and what it sets outlives the request in a worker'
+            errorIdentifier: 'phil.processState'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+        -
+            function: 'register_shutdown_function()'
+            message: 'clean up in a finally block, or reset the service (ResetInterface, kernel.reset): a shutdown function runs when the worker stops, not after the request, and each request adds one more'
+            errorIdentifier: 'phil.processState'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+
+    # The superglobals belong to the process: a worker or a consumer reads there what its runtime last put, not the
+    # request it serves. The request comes from the Request Symfony passes; the configuration, from the container. A
+    # console command reads the environment of its own process, and a front controller of the tests, see above, its
+    # request.
+    disallowedSuperglobals:
+        -
+            superglobal:
+                - '$_GET'
+                - '$_POST'
+                - '$_COOKIE'
+                - '$_FILES'
+                - '$_REQUEST'
+                - '$_SESSION'
+            message: 'read the Request (query, request, cookies, files, getSession()): a superglobal belongs to the process, and in a worker it holds what the runtime last put there'
+            errorIdentifier: 'phil.processState'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+        -
+            superglobal:
+                - '$_SERVER'
+                - '$_ENV'
+            message: 'read the configuration from the container and the request from the Request: a superglobal belongs to the process, and in a worker it holds what the runtime last put there; a console command may read them'
+            errorIdentifier: 'phil.processState'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+                - '*/bin/*'
+            allowInInstanceOf:
+                - 'Symfony\Component\Console\Command\Command'
+            allowInClassWithAttributes:
+                - 'Symfony\Component\Console\Attribute\AsCommand'
+
     # `FILTER_VALIDATE_URL` follows no standard a browser follows; see the note on `parse_url()`.
     disallowedConstants:
         -

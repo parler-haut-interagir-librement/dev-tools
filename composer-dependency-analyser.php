@@ -15,6 +15,10 @@ return new Configuration()
     ->addPathToExclude(__DIR__.'/tests/Witnesses')
     ->addPathToExclude(__DIR__.'/tests/Fixtures')
 
+    // check-catalogs reads YAML catalogs through the loader of `symfony/translation`, which parses them with
+    // `symfony/yaml`: only a test names one of its classes.
+    ->ignoreErrorsOnPackage('symfony/yaml', [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
+
     // The test helpers of `Testing` run inside a package's own tests, which require what they use: the recorder of
     // `symfony/http-client` and `symfony/phpunit-bridge` is suggested, and required here in development only, with the
     // contracts the client brings.

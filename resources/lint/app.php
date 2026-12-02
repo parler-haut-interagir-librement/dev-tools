@@ -8,8 +8,9 @@ declare(strict_types=1);
  *
  *     php app.php vendor/autoload.php 'Vendor\Bundle\Tests\Functional\App\TestKernel'
  *
- * It runs lint:container, lint:expressions and, when the application's config/ directory holds YAML files,
- * lint:yaml --check-schema on it; a command the application does not have is skipped with a note. It fails when one
+ * It runs lint:container, lint:expressions, lint:translations on the locales the application enables, else on en
+ * and fr, and, when the application's config/ directory holds YAML files, lint:yaml --check-schema on it; a command
+ * the application does not have is skipped with a note. It fails when one
  * of them fails, and is skipped when the kernel is not built from an environment and a debug flag alone.
  */
 if ($argc !== 3) {
@@ -61,7 +62,7 @@ try {
     $kernel = $reflection->newInstance('test', true);
     $application = new Symfony\Bundle\FrameworkBundle\Console\Application($kernel);
     $application->setAutoExit(false);
-    $runs = [['command' => 'lint:container'], ['command' => 'lint:expressions']];
+    $runs = [['command' => 'lint:container'], ['command' => 'lint:expressions'], ['command' => 'lint:translations']];
     $config = $kernel->getProjectDir().'/config';
     $yaml = is_dir($config) ? glob($config.'/{,*/,*/*/}*.{yaml,yml}', GLOB_BRACE) : [];
 
@@ -81,6 +82,12 @@ try {
             $output->writeln($run['command'].' is not available in this application: skipped.');
 
             continue;
+        }
+
+        // Without enabled locales, lint:translations finds no catalog to lint: the packages translate to en and fr.
+        if ('lint:translations' === $run['command']) {
+            $enabled = $kernel->getContainer()->hasParameter('kernel.enabled_locales') ? $kernel->getContainer()->getParameter('kernel.enabled_locales') : [];
+            $run['--locale'] = is_array($enabled) && [] !== $enabled ? array_values($enabled) : ['en', 'fr'];
         }
 
         if (0 !== $application->run(new Symfony\Component\Console\Input\ArrayInput($run), $output)) {

@@ -1,0 +1,8 @@
+{
+    "name": "phil/catalogs-clean",
+    "autoload": {
+        "psr-4": {
+            "Phil\\CatalogsClean\\": "src/"
+        }
+    }
+}

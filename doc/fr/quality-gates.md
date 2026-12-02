@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=01b93754ce4430aab80b3ed6d3184bcd46153a541a01f7f30c9e9f90513b3542 -->
+<!-- phil-dev source-sha256=6de9cb8276a470f2b8e43bf609a7412fa77628bf73ee9548c606538e7db13e55 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -12,7 +12,7 @@ vérifications plus lentes sont des scripts à part.
 | Analyse des dépendances, avis de sécurité, paquets inutilisés, `composer.json` normalisé | `deps`, `deps:audit`, `deps:unused`, `deps:normalize` | les portes |
 | PHP-CS-Fixer, Twig-CS-Fixer, Biome | `cs`, `twig`, `js` | les portes |
 | PHPStan et ses témoins, Rector, Deptrac, Arkitect | `phpstan`, `rector`, `deptrac`, `arkitect` | les portes |
-| Le conteneur, les expressions et le YAML de chaque application de test fonctionnel | `lint:apps` | les portes |
+| Le conteneur, les expressions, les traductions et le YAML de chaque application de test fonctionnel | `lint:apps` | les portes |
 | Les diagnostics de Symfony Language Tools sur chaque application Symfony | `lsp` | les portes |
 | PHPUnit par ParaTest, Infection | `test`, `infection` | les portes |
 | TwigStan | `twigstan` | son propre script, à titre indicatif : il signale et passe, `--strict` échoue |
@@ -22,6 +22,7 @@ vérifications plus lentes sont des scripts à part.
 | La prose de la documentation, les points chauds | `docs:lint`, `hotspots` | leurs propres scripts : voir [Le travail dans un monodépôt](workflow.md) |
 | L'ensemble des fichiers et les liens de la documentation | `docs` | son propre script et les hooks : voir [Le squelette d'un paquet](skeleton.md#les-vérifications-de-la-documentation) |
 | Le miroir français de la documentation | `docs:translations` | son propre script et les hooks : voir [plus bas](#le-miroir-français-de-la-documentation) |
+| Les catalogues de traduction de chaque paquet | `catalogs` | son propre script : voir [plus bas](#les-catalogues-de-traduction) |
 | Les conventions de la configuration d'un bundle | `conventions` | son propre script, avertissements seulement, et `check-packages` : voir [Les commandes](commands.md#check-config) |
 
 Le `phil-dev.php` de la racine désactive l'une des portes `audit`, `unused`, `normalize`, `twig`, `js`, `apps` et `lsp`
@@ -312,8 +313,15 @@ sécurisés, laxistes et non sûrs face au temps — et ceux-ci, chacun avec son
 | `phil.dump` | `var_dump()`, `print_r()`, `var_export()`, `dd()`, `dump()` | oui |
 | `phil.weakRandom` | `uniqid()`, `rand()`, `mt_rand()`, `shuffle()`, `array_rand()` | non |
 | `phil.parseUrl` | `parse_url()` et `FILTER_VALIDATE_URL` : une adresse est analysée et validée par `phil/url`, selon la norme URL de WHATWG que suivent les navigateurs | oui |
-| `phil.processState` | `setlocale()`, `putenv()`, `date_default_timezone_set()` : ce qu'ils fixent survit à la requête dans un *worker* ; la locale va aux formateurs intl, le fuseau horaire à la date | oui |
+| `phil.processState` | `setlocale()`, `putenv()`, `date_default_timezone_set()`, `ini_set()` : ce qu'ils fixent survit à la requête dans un *worker* ; la locale va aux formateurs intl, le fuseau horaire à la date. `exit` et `die` : un `exit` arrête le *worker*, pas la requête. `header()`, `setcookie()`, `http_response_code()`, `session_start()` : ils écrivent autour de la `Response`. `register_shutdown_function()` : elle s'exécute quand le *worker* s'arrête. Les superglobales `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, `$_SESSION`, `$_SERVER` et `$_ENV` : la requête vient de la `Request`, la configuration du conteneur | oui |
 | `phil.componentDispatcher` | l'`EventDispatcherInterface` du composant | non |
+
+Les nouvelles règles de `phil.processState` permettent, outre les suites de tests, les tests qui servent une
+application par un contrôleur frontal qui leur est propre : un routeur du serveur intégré sous `tests/Browser`, un
+script de *worker* sous `tests/Worker`, un serveur de conformité sous `tests/Conformance`. Un script sous `bin/` est un
+point d'entrée de la console, qui peut sortir avec son code et lire `$_SERVER` et `$_ENV` ; une commande de la console
+— une sous-classe de la `Command` de Symfony, ou une classe dotée de `#[AsCommand]` — peut lire `$_SERVER` et `$_ENV`
+aussi, l'environnement de son propre processus.
 
 Un **témoin** est un fichier sous `tests/Witnesses/PhpStan` qui doit échouer : son docblock annonce l'identifiant qui
 l'arrête, entre accents graves après `Expected identifier:`. `phil-dev witnesses` échoue quand PHPStan ne signale plus
@@ -374,6 +382,7 @@ démarre dans un processus qui lui est propre, dans l'environnement `test` avec 
 |---|---|
 | `lint:container` | chaque service : ses arguments et leurs types, tels que le conteneur les compile |
 | `lint:expressions` | les expressions des attributs de contrôleur, comme `#[IsGranted]`, et celles que liste la configuration, comme le `allow_if` de `access_control` (Symfony 8.2) |
+| `lint:translations` | chaque message de chaque catalogue que charge le traducteur, traduit dans chaque locale que l'application active, sinon en `en` et en `fr` : un message ICU qui ne se compile pas échoue |
 | `lint:yaml --check-schema` | les fichiers YAML du dossier `config/` de l'application, selon le schéma JSON de sa configuration |
 
 La porte échoue quand l'une d'elles échoue, ou quand le noyau ne démarre pas. Les tests démarrent les mêmes noyaux,
@@ -382,11 +391,12 @@ manque une fonction ou une clé de configuration mal orthographiée atteint la p
 Une expression que lit `lint:expressions` est une expression qu'un bundle déclare au collecteur d'expressions de
 Symfony 8.2.
 
-Une commande que l'application n'a pas est sautée avec une note : `lint:expressions` avant Symfony 8.2, `lint:yaml`
-sans fichiers YAML. Sans `opis/json-schema`, dont Symfony a besoin pour `--check-schema`, `lint:yaml` ne vérifie que
-la syntaxe et le dit ; une racine qui l'exige dans `require-dev` reçoit la vérification du schéma. Un noyau dont le
-constructeur a besoin de plus que `$environment` et `$debug` est sauté aussi, puisqu'aucune console ne pourrait le
-construire. Un paquet laisse un noyau de côté par son nom de classe, avec la raison, dans son `phil-dev.php` :
+Une commande que l'application n'a pas est sautée avec une note : `lint:expressions` avant Symfony 8.2,
+`lint:translations` sans le traducteur, `lint:yaml` sans fichiers YAML. Sans `opis/json-schema`, dont Symfony a besoin
+pour `--check-schema`, `lint:yaml` ne vérifie que la syntaxe et le dit ; une racine qui l'exige dans `require-dev`
+reçoit la vérification du schéma. Un noyau dont le constructeur a besoin de plus que `$environment` et `$debug` est
+sauté aussi, puisqu'aucune console ne pourrait le construire. Un paquet laisse un noyau de côté par son nom de classe,
+avec la raison, dans son `phil-dev.php` :
 
 ```php
 return [
@@ -394,6 +404,26 @@ return [
     'apps' => ['skip' => ['Phil\ExampleBundle\Tests\Functional\App\OpenApiKernel']],
 ];
 ```
+
+## Les catalogues de traduction
+
+`phil-dev check-catalogs`, ou `composer catalogs`, lit les catalogues sous `translations/` de chaque paquet avec les
+chargeurs de Symfony — les fichiers nommés `<domain>[+intl-icu].<locale>.<format>`, le format étant `php`, `yaml`,
+`yml` ou `json` — et les vérifie comme un traducteur les emploie. Un catalogue PHP peut nommer les constantes d'une
+classe de son paquet ou d'un autre membre du monodépôt. `PHIL_DEV_PACKAGES` ou les paquets nommés restreignent les
+membres.
+
+| Code | Signifie |
+|---|---|
+| `catalog-unreadable` | Un catalogue qui ne se charge pas : une erreur de syntaxe, un fichier PHP qui ne renvoie aucun tableau. |
+| `catalog-icu` | Un message d'un catalogue ICU, dont le domaine finit par `+intl-icu`, qui ne se compile pas avec le `MessageFormatter` d'intl. |
+| `catalog-plural` | Un argument pluriel d'un message ICU sans une catégorie dont sa locale a besoin pour les nombres entiers, telles qu'ICU les applique : `one` et `other` en anglais et en français, `one`, `few`, `many` et `other` en polonais. Un cas explicite comme `=0` ou `=1` est bienvenu et ne tient jamais lieu de catégorie ; une catégorie qu'ICU ne donne qu'à de plus grands nombres, comme `many` pour un million en français, est bienvenue et jamais exigée. |
+| `catalog-icu-outside` | Un `plural`, un `selectordinal` ou un `select` ICU dans un catalogue dont le domaine n'est pas `+intl-icu` : le traducteur l'affiche tel quel. |
+| `catalog-choice` | Un message à barre, hors ICU, que `trans()` ne peut pas formater avec `%count%` à 0, 1, 2, 1,5 ou 1000000 : `{1}One\|]1,Inf[Many` n'a pas de forme pour 0, et lève une exception. |
+| `catalog-keys` | Une clé d'un domaine que les catalogues anglais ont et que les catalogues français n'ont pas, ou l'inverse, ou un domaine sans ses catalogues français. Une clé que les catalogues anglais laissent de côté n'est pas signalée quand elle contient une espace : c'est alors la phrase anglaise que le traducteur affiche, comme le font les validateurs de Symfony. |
+
+Chaque constat fait échouer la commande. Les catégories sont demandées à ICU, de 0 à 1 000, plutôt que recopiées d'une
+table. Une locale autre que `en` et `fr` est compilée et vérifiée, jamais comparée.
 
 ## PHPUnit
 
