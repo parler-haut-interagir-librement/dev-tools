@@ -10,10 +10,24 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ## Non publié
 
-La prochaine version est la 0.5.0-alpha.
+La prochaine version est la 0.4.0-alpha.
 
 ### Ajouté
 
+- `phil-dev check-catalogs` vérifie les catalogues de traduction sous `translations/` de chaque paquet — PHP, YAML et
+  JSON, lus par les chargeurs de Symfony — comme un traducteur les emploie : chaque message ICU se compile avec le
+  `MessageFormatter` d'intl (`catalog-icu`) ; chaque argument pluriel a les catégories dont sa locale a besoin pour les
+  nombres entiers, demandées à ICU, `=0` et `=1` n'en tenant jamais lieu (`catalog-plural`) ; un pluriel ou un `select`
+  ICU se trouve dans un domaine `+intl-icu` (`catalog-icu-outside`) ; un message à barre se formate avec `%count%` à 0,
+  1, 2, 1,5 et 1000000 (`catalog-choice`) ; les catalogues anglais et français d'un domaine ont les mêmes clés, une
+  phrase anglaise employée comme clé mise à part (`catalog-keys`) ; un catalogue qui ne se charge pas est
+  `catalog-unreadable`. Chaque constat fait échouer. Le script Composer `catalogs` l'exécute, et `phil-dev init`
+  l'écrit. `Translation\CatalogReader`, `Translation\CatalogChecker`, `Translation\PluralCategories` et
+  `Translation\IcuArguments`, le lecteur des arguments ICU, avec sa cible de fuzzing `icu-arguments`. Voir
+  `doc/quality-gates.md`.
+- `lint-apps` exécute `lint:translations` sur chaque application de test fonctionnel dotée d'un traducteur, dans les
+  locales qu'elle active, sinon en `en` et en `fr` : un message que le traducteur ne peut pas traduire fait échouer la
+  porte. Voir `doc/quality-gates.md`.
 - `phil-dev quiet`, ou `composer deps:quiet`, signale les paquets de `composer.lock` dont la version verrouillée est
   sortie il y a plus de 24 mois (`--months`, `--today`), selon l'heure de sortie que consigne le verrou ; les
   interfaces PSR, les polyfills, les paquets de l'espace de travail et ceux sans heure de sortie sont laissés de côté.
@@ -32,6 +46,15 @@ La prochaine version est la 0.5.0-alpha.
 
 ### Modifié
 
+- `phil.processState` interdit, outre `setlocale()`, `putenv()` et `date_default_timezone_set()` : `exit` et `die`,
+  puisqu'un `exit` arrête le *worker*, pas la requête ; `header()`, `setcookie()`, `http_response_code()` et
+  `session_start()`, qui écrivent autour de la `Response` ; `ini_set()` ; `register_shutdown_function()`, qui
+  s'exécute quand le *worker* s'arrête ; et les superglobales `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`,
+  `$_SESSION`, `$_SERVER` et `$_ENV`. Les suites de tests les permettent, tout comme `tests/Browser`, `tests/Worker` et
+  `tests/Conformance`, dont les contrôleurs frontaux servent les tests. Un script sous `bin/` peut sortir et lire
+  `$_SERVER` et `$_ENV`, et une commande de la console, sous-classe de `Command` ou classe dotée de `#[AsCommand]`, peut
+  les lire aussi. Chaque règle a son témoin sous `tests/Witnesses/PhpStan`. Voir `doc/quality-gates.md`.
+- `phil/dev-tools` exige `ext-intl`, `symfony/translation` et `symfony/yaml`, pour `check-catalogs`.
 - `PHIL_DEV_PACKAGES` restreint aussi les tests : `phil-dev test` laisse de côté les suites et la source des membres
   qu'il ne nomme pas, Unit comprise, comme le fait Infection. Un membre se nomme aussi par son nom Composer avec un
   tiret à la place de la barre oblique (`tilttek-quests` pour `tilttek/quests`), et la racine par son nom Composer
@@ -48,37 +71,6 @@ La prochaine version est la 0.5.0-alpha.
 - `unused` laisse `php` de côté pour une racine dont l'`autoload` ne déclare aucun code, comme un monodépôt qui ne fait
   que développer ses membres, où composer-unused le signalait comme un paquet qu'aucun fichier n'utilise ; ailleurs
   `php` est utilisé, et une exclusion qui ne trouve rien ferait échouer.
-
-## 0.4.0-alpha - 2026-12-02
-
-### Ajouté
-
-- `phil-dev check-catalogs` vérifie les catalogues de traduction sous `translations/` de chaque paquet — PHP, YAML et
-  JSON, lus par les chargeurs de Symfony — comme un traducteur les emploie : chaque message ICU se compile avec le
-  `MessageFormatter` d'intl (`catalog-icu`) ; chaque argument pluriel a les catégories dont sa locale a besoin pour les
-  nombres entiers, demandées à ICU, `=0` et `=1` n'en tenant jamais lieu (`catalog-plural`) ; un pluriel ou un `select`
-  ICU se trouve dans un domaine `+intl-icu` (`catalog-icu-outside`) ; un message à barre se formate avec `%count%` à 0,
-  1, 2, 1,5 et 1000000 (`catalog-choice`) ; les catalogues anglais et français d'un domaine ont les mêmes clés, une
-  phrase anglaise employée comme clé mise à part (`catalog-keys`) ; un catalogue qui ne se charge pas est
-  `catalog-unreadable`. Chaque constat fait échouer. Le script Composer `catalogs` l'exécute, et `phil-dev init`
-  l'écrit. `Translation\CatalogReader`, `Translation\CatalogChecker`, `Translation\PluralCategories` et
-  `Translation\IcuArguments`, le lecteur des arguments ICU, avec sa cible de fuzzing `icu-arguments`. Voir
-  `doc/quality-gates.md`.
-- `lint-apps` exécute `lint:translations` sur chaque application de test fonctionnel dotée d'un traducteur, dans les
-  locales qu'elle active, sinon en `en` et en `fr` : un message que le traducteur ne peut pas traduire fait échouer la
-  porte. Voir `doc/quality-gates.md`.
-
-### Modifié
-
-- `phil.processState` interdit, outre `setlocale()`, `putenv()` et `date_default_timezone_set()` : `exit` et `die`,
-  puisqu'un `exit` arrête le *worker*, pas la requête ; `header()`, `setcookie()`, `http_response_code()` et
-  `session_start()`, qui écrivent autour de la `Response` ; `ini_set()` ; `register_shutdown_function()`, qui
-  s'exécute quand le *worker* s'arrête ; et les superglobales `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`,
-  `$_SESSION`, `$_SERVER` et `$_ENV`. Les suites de tests les permettent, tout comme `tests/Browser`, `tests/Worker` et
-  `tests/Conformance`, dont les contrôleurs frontaux servent les tests. Un script sous `bin/` peut sortir et lire
-  `$_SERVER` et `$_ENV`, et une commande de la console, sous-classe de `Command` ou classe dotée de `#[AsCommand]`, peut
-  les lire aussi. Chaque règle a son témoin sous `tests/Witnesses/PhpStan`. Voir `doc/quality-gates.md`.
-- `phil/dev-tools` exige `ext-intl`, `symfony/translation` et `symfony/yaml`, pour `check-catalogs`.
 
 ## 0.3.1-alpha - 2026-12-01
 

@@ -9,10 +9,22 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ## Unreleased
 
-The next version is 0.5.0-alpha.
+The next version is 0.4.0-alpha.
 
 ### Added
 
+- `phil-dev check-catalogs` checks the translation catalogs under `translations/` of each package — PHP, YAML and JSON,
+  read by the loaders of Symfony — as a translator uses them: each ICU message compiles with the `MessageFormatter` of
+  intl (`catalog-icu`); each plural argument has the categories its locale needs for whole numbers, asked of ICU, `=0`
+  and `=1` never standing for one (`catalog-plural`); an ICU plural or select sits in a `+intl-icu` domain
+  (`catalog-icu-outside`); a message with a pipe formats with `%count%` set to 0, 1, 2, 1.5 and 1000000
+  (`catalog-choice`); the English and the French catalogs of a domain hold the same keys, an English sentence used as a
+  key aside (`catalog-keys`); a catalog that does not load is `catalog-unreadable`. Every finding fails. The
+  `catalogs` Composer script runs it, and `phil-dev init` writes it. `Translation\CatalogReader`,
+  `Translation\CatalogChecker`, `Translation\PluralCategories` and `Translation\IcuArguments`, the reader of ICU
+  arguments, with its fuzz target `icu-arguments`. See `doc/quality-gates.md`.
+- `lint-apps` runs `lint:translations` on each functional test application with a translator, in the locales it
+  enables, else in `en` and `fr`: a message the translator cannot translate fails the gate. See `doc/quality-gates.md`.
 - `phil-dev quiet`, or `composer deps:quiet`, reports the packages of `composer.lock` whose locked version was released
   more than 24 months ago (`--months`, `--today`), by the release time the lock records; the PSR interfaces, the
   polyfills, the packages of the workspace and those without a release time are left out. A package kept on purpose is
@@ -29,6 +41,15 @@ The next version is 0.5.0-alpha.
 
 ### Changed
 
+- `phil.processState` forbids, besides `setlocale()`, `putenv()` and `date_default_timezone_set()`: `exit` and `die`,
+  since an exit stops the worker, not the request; `header()`, `setcookie()`, `http_response_code()` and
+  `session_start()`, which write around the Response; `ini_set()`; `register_shutdown_function()`, which runs when the
+  worker stops; and the superglobals `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, `$_SESSION`, `$_SERVER`
+  and `$_ENV`. The test suites allow them, and so do `tests/Browser`, `tests/Worker` and `tests/Conformance`, whose
+  front controllers serve the tests. A script under `bin/` may exit and read `$_SERVER` and `$_ENV`, and so may a
+  console command, a subclass of `Command` or a class with `#[AsCommand]`, read them. Each rule has its witness under
+  `tests/Witnesses/PhpStan`. See `doc/quality-gates.md`.
+- `phil/dev-tools` requires `ext-intl`, `symfony/translation` and `symfony/yaml`, for `check-catalogs`.
 - `PHIL_DEV_PACKAGES` narrows the tests too: `phil-dev test` leaves out the suites and the source of the members it
   does not name, Unit included, as Infection does. A member is also named by its Composer name with a dash for the
   slash (`tilttek-quests` for `tilttek/quests`), and the root by its Composer name either way.
@@ -44,35 +65,6 @@ The next version is 0.5.0-alpha.
 - `unused` leaves out `php` for a root whose `autoload` declares no code, such as a monorepo that only develops its
   members, where composer-unused reported it as a package no file uses; elsewhere `php` is used, and an exclusion that
   matches nothing would fail.
-
-## 0.4.0-alpha - 2026-12-02
-
-### Added
-
-- `phil-dev check-catalogs` checks the translation catalogs under `translations/` of each package — PHP, YAML and JSON,
-  read by the loaders of Symfony — as a translator uses them: each ICU message compiles with the `MessageFormatter` of
-  intl (`catalog-icu`); each plural argument has the categories its locale needs for whole numbers, asked of ICU, `=0`
-  and `=1` never standing for one (`catalog-plural`); an ICU plural or select sits in a `+intl-icu` domain
-  (`catalog-icu-outside`); a message with a pipe formats with `%count%` set to 0, 1, 2, 1.5 and 1000000
-  (`catalog-choice`); the English and the French catalogs of a domain hold the same keys, an English sentence used as a
-  key aside (`catalog-keys`); a catalog that does not load is `catalog-unreadable`. Every finding fails. The
-  `catalogs` Composer script runs it, and `phil-dev init` writes it. `Translation\CatalogReader`,
-  `Translation\CatalogChecker`, `Translation\PluralCategories` and `Translation\IcuArguments`, the reader of ICU
-  arguments, with its fuzz target `icu-arguments`. See `doc/quality-gates.md`.
-- `lint-apps` runs `lint:translations` on each functional test application with a translator, in the locales it
-  enables, else in `en` and `fr`: a message the translator cannot translate fails the gate. See `doc/quality-gates.md`.
-
-### Changed
-
-- `phil.processState` forbids, besides `setlocale()`, `putenv()` and `date_default_timezone_set()`: `exit` and `die`,
-  since an exit stops the worker, not the request; `header()`, `setcookie()`, `http_response_code()` and
-  `session_start()`, which write around the Response; `ini_set()`; `register_shutdown_function()`, which runs when the
-  worker stops; and the superglobals `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, `$_SESSION`, `$_SERVER`
-  and `$_ENV`. The test suites allow them, and so do `tests/Browser`, `tests/Worker` and `tests/Conformance`, whose
-  front controllers serve the tests. A script under `bin/` may exit and read `$_SERVER` and `$_ENV`, and so may a
-  console command, a subclass of `Command` or a class with `#[AsCommand]`, read them. Each rule has its witness under
-  `tests/Witnesses/PhpStan`. See `doc/quality-gates.md`.
-- `phil/dev-tools` requires `ext-intl`, `symfony/translation` and `symfony/yaml`, for `check-catalogs`.
 
 ## 0.3.1-alpha - 2026-12-01
 
