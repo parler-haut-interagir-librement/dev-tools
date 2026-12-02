@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=3a1b8a038f4917f133e2a5475370dfdbf4c0ad1250e055b3d30e765536e3e9f1 -->
+<!-- phil-dev source-sha256=70ea4a978236ee04cac08cd3db70ef192831fba63bda465e5be94e46f57bbe27 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -10,7 +10,38 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ## Non publié
 
-La prochaine version est la 0.3.1-alpha.
+La prochaine version est la 0.4.0-alpha.
+
+### Ajouté
+
+- `phil-dev check-catalogs` vérifie les catalogues de traduction sous `translations/` de chaque paquet — PHP, YAML et
+  JSON, lus par les chargeurs de Symfony — comme un traducteur les emploie : chaque message ICU se compile avec le
+  `MessageFormatter` d'intl (`catalog-icu`) ; chaque argument pluriel a les catégories dont sa locale a besoin pour les
+  nombres entiers, demandées à ICU, `=0` et `=1` n'en tenant jamais lieu (`catalog-plural`) ; un pluriel ou un `select`
+  ICU se trouve dans un domaine `+intl-icu` (`catalog-icu-outside`) ; un message à barre se formate avec `%count%` à 0,
+  1, 2, 1,5 et 1000000 (`catalog-choice`) ; les catalogues anglais et français d'un domaine ont les mêmes clés, une
+  phrase anglaise employée comme clé mise à part (`catalog-keys`) ; un catalogue qui ne se charge pas est
+  `catalog-unreadable`. Chaque constat fait échouer. Le script Composer `catalogs` l'exécute, et `phil-dev init`
+  l'écrit. `Translation\CatalogReader`, `Translation\CatalogChecker`, `Translation\PluralCategories` et
+  `Translation\IcuArguments`, le lecteur des arguments ICU, avec sa cible de fuzzing `icu-arguments`. Voir
+  `doc/quality-gates.md`.
+- `lint-apps` exécute `lint:translations` sur chaque application de test fonctionnel dotée d'un traducteur, dans les
+  locales qu'elle active, sinon en `en` et en `fr` : un message que le traducteur ne peut pas traduire fait échouer la
+  porte. Voir `doc/quality-gates.md`.
+
+### Modifié
+
+- `phil.processState` interdit, outre `setlocale()`, `putenv()` et `date_default_timezone_set()` : `exit` et `die`,
+  puisqu'un `exit` arrête le *worker*, pas la requête ; `header()`, `setcookie()`, `http_response_code()` et
+  `session_start()`, qui écrivent autour de la `Response` ; `ini_set()` ; `register_shutdown_function()`, qui
+  s'exécute quand le *worker* s'arrête ; et les superglobales `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`,
+  `$_SESSION`, `$_SERVER` et `$_ENV`. Les suites de tests les permettent, tout comme `tests/Browser`, `tests/Worker` et
+  `tests/Conformance`, dont les contrôleurs frontaux servent les tests. Un script sous `bin/` peut sortir et lire
+  `$_SERVER` et `$_ENV`, et une commande de la console, sous-classe de `Command` ou classe dotée de `#[AsCommand]`, peut
+  les lire aussi. Chaque règle a son témoin sous `tests/Witnesses/PhpStan`. Voir `doc/quality-gates.md`.
+- `phil/dev-tools` exige `ext-intl`, `symfony/translation` et `symfony/yaml`, pour `check-catalogs`.
+
+## 0.3.1-alpha - 2026-12-01
 
 ### Modifié
 

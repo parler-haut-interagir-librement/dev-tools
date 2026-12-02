@@ -23,10 +23,13 @@
         "php": ">=8.5",
         "ext-ctype": "*",
         "ext-dom": "*",
+        "ext-intl": "*",
         "ext-libxml": "*",
         "ext-mbstring": "*",
         "ext-tokenizer": "*",
-        "symfony/console": "^8.2"
+        "symfony/console": "^8.2",
+        "symfony/translation": "^8.2",
+        "symfony/yaml": "^8.2"
     },
     "require-dev": {
         "bamarni/composer-bin-plugin": "^1.9",
@@ -92,6 +95,7 @@
         "bench:baseline": "@php bin/phil-dev bench --baseline",
         "bench:compare": "@php bin/phil-dev bench --compare",
         "bench:worker": "@php bin/phil-dev bench:worker",
+        "catalogs": "@php bin/phil-dev check-catalogs",
         "conventions": "@php bin/phil-dev check-config",
         "cs": "vendor-bin/php-cs-fixer/vendor/bin/php-cs-fixer check --diff",
         "cs:fix": "vendor-bin/php-cs-fixer/vendor/bin/php-cs-fixer fix",
@@ -151,6 +155,7 @@
         "bench:baseline": "The benchmarks, stored as the baseline of this machine.",
         "bench:compare": "The benchmarks against the baseline, failing above the threshold of bench.threshold.",
         "bench:worker": "A page served by FrankenPHP in worker mode, measured.",
+        "catalogs": "The translation catalogs of each package: ICU messages, plural categories, pipe plurals and the keys of en and fr.",
         "conventions": "The conventions of each bundle configuration: root key, documented defaults, a recipe without the defaults; warnings.",
         "deps:audit": "The installed packages against the security advisories.",
         "deps:normalize": "Every composer.json checked against composer-normalize.",

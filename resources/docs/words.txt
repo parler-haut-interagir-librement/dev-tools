@@ -91,6 +91,9 @@ splitsh
 splitsh-lite
 Stimulus
 subtree
+superglobal
+superglobales
+superglobals
 Symfony
 symfony
 Symplify

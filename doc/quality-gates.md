@@ -11,7 +11,7 @@ in it when it is reliable and fast enough for every batch; the slower checks are
 | Dependency analysis, advisories, unused packages, normalized `composer.json` | `deps`, `deps:audit`, `deps:unused`, `deps:normalize` | the gates |
 | PHP-CS-Fixer, Twig-CS-Fixer, Biome | `cs`, `twig`, `js` | the gates |
 | PHPStan and its witnesses, Rector, Deptrac, Arkitect | `phpstan`, `rector`, `deptrac`, `arkitect` | the gates |
-| The container, the expressions and the YAML of each functional test application | `lint:apps` | the gates |
+| The container, the expressions, the translations and the YAML of each functional test application | `lint:apps` | the gates |
 | The diagnostics of Symfony Language Tools on each Symfony application | `lsp` | the gates |
 | PHPUnit through ParaTest, Infection | `test`, `infection` | the gates |
 | TwigStan | `twigstan` | its own script, advisory: it reports and passes, `--strict` fails |
@@ -21,6 +21,7 @@ in it when it is reliable and fast enough for every batch; the slower checks are
 | The prose of the documentation, the hotspots | `docs:lint`, `hotspots` | their own scripts: see [The monorepo workflow](workflow.md) |
 | The file set and the links of the documentation | `docs` | its own script and the hooks: see [The package skeleton](skeleton.md#the-documentation-checks) |
 | The French mirror of the documentation | `docs:translations` | its own script and the hooks: see [below](#the-french-mirror-of-the-documentation) |
+| The translation catalogs of each package | `catalogs` | its own script: see [below](#the-translation-catalogs) |
 | The conventions of a bundle configuration | `conventions` | its own script, warnings only, and `check-packages`: see [Commands](commands.md#check-config) |
 
 The root's `phil-dev.php` turns off one of the gates `audit`, `unused`, `normalize`, `twig`, `js`, `apps` and `lsp` with
@@ -299,8 +300,14 @@ non-timing-safe calls — and these, each with its identifier:
 | `phil.dump` | `var_dump()`, `print_r()`, `var_export()`, `dd()`, `dump()` | yes |
 | `phil.weakRandom` | `uniqid()`, `rand()`, `mt_rand()`, `shuffle()`, `array_rand()` | no |
 | `phil.parseUrl` | `parse_url()` and `FILTER_VALIDATE_URL`: an address is parsed and validated by `phil/url`, on the WHATWG URL standard browsers follow | yes |
-| `phil.processState` | `setlocale()`, `putenv()`, `date_default_timezone_set()`: what they set outlives the request in a worker; the locale goes to the intl formatters, the time zone to the date | yes |
+| `phil.processState` | `setlocale()`, `putenv()`, `date_default_timezone_set()`, `ini_set()`: what they set outlives the request in a worker; the locale goes to the intl formatters, the time zone to the date. `exit` and `die`: an exit stops the worker, not the request. `header()`, `setcookie()`, `http_response_code()`, `session_start()`: they write around the Response. `register_shutdown_function()`: it runs when the worker stops. The superglobals `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, `$_SESSION`, `$_SERVER` and `$_ENV`: the request comes from the Request, the configuration from the container | yes |
 | `phil.componentDispatcher` | the component's `EventDispatcherInterface` | no |
+
+The new rules of `phil.processState` allow, besides the test suites, the tests that serve an application through a
+front controller of their own: a router of the built-in server under `tests/Browser`, a worker script under
+`tests/Worker`, a conformance server under `tests/Conformance`. A script under `bin/` is a console entry point, which
+may exit with its status and read `$_SERVER` and `$_ENV`; a console command — a subclass of Symfony's `Command`, or a
+class with `#[AsCommand]` — may read `$_SERVER` and `$_ENV` too, the environment of its own process.
 
 A **witness** is a file under `tests/Witnesses/PhpStan` that must fail: its docblock announces the identifier that
 stops it, in backticks after `Expected identifier:`. `phil-dev witnesses` fails when PHPStan no longer reports that identifier
@@ -357,6 +364,7 @@ runs:
 |---|---|
 | `lint:container` | every service: its arguments and their types, as the container compiles them |
 | `lint:expressions` | the expressions of controller attributes, such as `#[IsGranted]`, and those the configuration lists, such as `allow_if` of `access_control` (Symfony 8.2) |
+| `lint:translations` | each message of each catalog the translator loads, translated in each locale the application enables, else in `en` and `fr`: an ICU message that does not compile fails |
 | `lint:yaml --check-schema` | the YAML files of the application's `config/` directory, against the JSON schema of its configuration |
 
 The gate fails when one of them fails, or when the kernel does not boot. The tests boot the same kernels, but a service
@@ -364,11 +372,11 @@ no test asks for is never built: a wrong argument type, an expression with a mis
 configuration key reaches the gate before an application does. An expression `lint:expressions` reads is one a bundle
 declares to the expression collector of Symfony 8.2.
 
-A command the application does not have is skipped with a note: `lint:expressions` before Symfony 8.2, `lint:yaml`
-without YAML files. Without `opis/json-schema`, which Symfony needs for `--check-schema`, `lint:yaml` checks the syntax
-only and says so; a root that requires it in `require-dev` gets the schema check. A kernel whose constructor needs more
-than `$environment` and `$debug` is skipped too, since no console could build it. A package leaves a kernel out by its
-class name, with the reason, in its `phil-dev.php`:
+A command the application does not have is skipped with a note: `lint:expressions` before Symfony 8.2,
+`lint:translations` without the translator, `lint:yaml` without YAML files. Without `opis/json-schema`, which Symfony
+needs for `--check-schema`, `lint:yaml` checks the syntax only and says so; a root that requires it in `require-dev`
+gets the schema check. A kernel whose constructor needs more than `$environment` and `$debug` is skipped too, since no
+console could build it. A package leaves a kernel out by its class name, with the reason, in its `phil-dev.php`:
 
 ```php
 return [
@@ -376,6 +384,25 @@ return [
     'apps' => ['skip' => ['Phil\ExampleBundle\Tests\Functional\App\OpenApiKernel']],
 ];
 ```
+
+## The translation catalogs
+
+`phil-dev check-catalogs`, or `composer catalogs`, reads the catalogs under `translations/` of each package with the
+loaders of Symfony — the files named `<domain>[+intl-icu].<locale>.<format>`, the format being `php`, `yaml`, `yml` or
+`json` — and checks them as a translator uses them. A PHP catalog may name the constants of a class of its package or
+of another member of the monorepo. `PHIL_DEV_PACKAGES` or the packages named narrow the members.
+
+| Code | Means |
+|---|---|
+| `catalog-unreadable` | A catalog that does not load: a syntax error, a PHP file that returns no array. |
+| `catalog-icu` | A message of an ICU catalog, whose domain ends with `+intl-icu`, that does not compile with the `MessageFormatter` of intl. |
+| `catalog-plural` | A plural argument of an ICU message without a category its locale needs for whole numbers, as ICU applies them: `one` and `other` in English and in French, `one`, `few`, `many` and `other` in Polish. An explicit case such as `=0` or `=1` is welcome and never stands for a category; a category ICU gives only to larger numbers, such as `many` for a million in French, is welcome and never required. |
+| `catalog-icu-outside` | An ICU `plural`, `selectordinal` or `select` in a catalog whose domain is not `+intl-icu`: the translator prints it as it is. |
+| `catalog-choice` | A message with a pipe, outside ICU, that `trans()` cannot format with `%count%` set to 0, 1, 2, 1.5 or 1000000: `{1}One\|]1,Inf[Many` has no form for 0, and throws there. |
+| `catalog-keys` | A key of a domain that the English catalogs hold and the French ones do not, or the reverse, or a domain without its French catalogs. A key the English catalogs leave out is not reported when it holds a space: it is then the English sentence the translator prints, as Symfony's validators do. |
+
+Every finding fails the command. The categories are asked of ICU, from 0 to 1,000, rather than copied from a table. A
+locale other than `en` and `fr` is compiled and checked, never compared.
 
 ## PHPUnit
 

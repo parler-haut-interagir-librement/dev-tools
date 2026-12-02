@@ -7,6 +7,7 @@ namespace Phil\DevTools\Console;
 use Phil\DevTools\Command\AuditCommand;
 use Phil\DevTools\Command\BcCommand;
 use Phil\DevTools\Command\BenchCommand;
+use Phil\DevTools\Command\CheckCatalogsCommand;
 use Phil\DevTools\Command\CheckConfigCommand;
 use Phil\DevTools\Command\CheckDocsCommand;
 use Phil\DevTools\Command\CheckPackagesCommand;
@@ -59,6 +60,7 @@ final class Application extends Console
             new CheckDocsCommand($root, $runner),
             new CheckTranslationsCommand($root, $runner),
             new StampTranslationsCommand($root, $runner),
+            new CheckCatalogsCommand($root, $runner),
             new CheckPackagesCommand($root, $runner),
             new CheckConfigCommand($root, $runner),
             new InfectionCommand($root, $runner),

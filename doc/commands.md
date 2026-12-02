@@ -11,6 +11,7 @@
 | `check-docs [packages…] [--forbid=REGEX…]` | Checks the documentation of each package. |
 | `check-translations [packages…]` | Compares the English documentation of each package with its French mirror. |
 | `stamp-translations <packages>… [--file=PATH…]` | Records, in each French mirror, the English document it now follows. |
+| `check-catalogs [packages…]` | Checks the translation catalogs of each package as a translator uses them. |
 | `check-packages [packages…] [--symfony=VERSION] [--keep]` | Installs each package on its own, then runs its dependency analysis and its tests. |
 | `check-config [packages…] [--strict]` | Warns about a bundle configuration that strays from the conventions. |
 | `infection [--changed[=REF]] [-- arguments]` | Mutation testing, of the whole code or of the files changed since a ref, with the tests of their packages. |
@@ -35,7 +36,7 @@
 | `split [packages…] [--push] [--branch=NAME] [--tag=TAG] [--security-files]` | Splits the finished packages to their public repositories, with their security files; `--security-files` adds the missing `SECURITY.md` and badge to the members instead. |
 | `merge-lot <branch> [--main=NAME] [--lot=NAME]` | Merges the branch of a lot into main: lock, rebase, gates, merge, then the removal of its worktree and branch, stopping at the first failure. |
 | `lint-docs [packages…]` | Lints the prose of the documentation with cspell, markdownlint and Vale. |
-| `lint-apps [packages…]` | Lints the container, the expressions and the YAML of each functional test application. |
+| `lint-apps [packages…]` | Lints the container, the expressions, the translations and the YAML of each functional test application. |
 | `lsp [-- arguments]` | Checks each Symfony application with the diagnostics of Symfony Language Tools, every code blocking. |
 | `hotspots` | Lists the files that change most and are the most complex. |
 | `services up\|down\|env\|test\|record [-- arguments]` | Starts, stops and points the tests at MySQL, PostgreSQL and Gotenberg. |
@@ -99,6 +100,10 @@ to write is reported as missing, on one line per package, and fails only where `
 one line; `-v` lists its findings. `stamp-translations` writes the SHA-256 of the English on the first line of each
 mirror and twin of the packages it names, `.` naming the root of a monorepo; `--file` narrows it to documents given by
 their English or French path. See [Quality gates](quality-gates.md#the-french-mirror-of-the-documentation).
+
+## check-catalogs
+
+See [Quality gates](quality-gates.md#the-translation-catalogs).
 
 ## check-packages
 

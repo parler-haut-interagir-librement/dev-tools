@@ -1,0 +1,8 @@
+{
+    "name": "phil/catalogs-broken",
+    "autoload": {
+        "psr-4": {
+            "Phil\\CatalogsBroken\\": "src/"
+        }
+    }
+}

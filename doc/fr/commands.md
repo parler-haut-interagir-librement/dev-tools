@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=3eeed9b203aa0f75b9e8817f819add3cf27991684d5dc269410034a888971795 -->
+<!-- phil-dev source-sha256=41612e2c45ae7ea324ced02378584a7f38e13c049eca821d4b88bbe1d99a836f -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -12,6 +12,7 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `check-docs [packages…] [--forbid=REGEX…]` | Vérifie la documentation de chaque paquet. |
 | `check-translations [packages…]` | Compare la documentation anglaise de chaque paquet à son miroir français. |
 | `stamp-translations <packages>… [--file=PATH…]` | Consigne, dans chaque miroir français, le document anglais qu'il suit désormais. |
+| `check-catalogs [packages…]` | Vérifie les catalogues de traduction de chaque paquet comme un traducteur les emploie. |
 | `check-packages [packages…] [--symfony=VERSION] [--keep]` | Installe chaque paquet seul, puis exécute son analyse des dépendances et ses tests. |
 | `check-config [packages…] [--strict]` | Avertit d'une configuration de bundle qui s'écarte des conventions. |
 | `infection [--changed[=REF]] [-- arguments]` | Les tests de mutation, de tout le code ou des fichiers changés depuis une référence, avec les tests de leurs paquets. |
@@ -36,7 +37,7 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `split [packages…] [--push] [--branch=NAME] [--tag=TAG] [--security-files]` | Scinde les paquets finis vers leurs dépôts publics, avec leurs fichiers de sécurité ; `--security-files` ajoute plutôt aux membres le `SECURITY.md` et le badge qui manquent. |
 | `merge-lot <branch> [--main=NAME] [--lot=NAME]` | Fusionne la branche d'un lot dans main : verrou, rebase, portes, fusion, puis retrait de son *worktree* et de sa branche, avec arrêt au premier échec. |
 | `lint-docs [packages…]` | Vérifie la prose de la documentation avec cspell, markdownlint et Vale. |
-| `lint-apps [packages…]` | Vérifie le conteneur, les expressions et le YAML de chaque application de test fonctionnel. |
+| `lint-apps [packages…]` | Vérifie le conteneur, les expressions, les traductions et le YAML de chaque application de test fonctionnel. |
 | `lsp [-- arguments]` | Vérifie chaque application Symfony avec les diagnostics de Symfony Language Tools, chaque code bloquant. |
 | `hotspots` | Liste les fichiers qui changent le plus et qui sont les plus complexes. |
 | `services up\|down\|env\|test\|record [-- arguments]` | Démarre et arrête MySQL, PostgreSQL et Gotenberg, et y fait pointer les tests. |
@@ -102,6 +103,10 @@ celui de la racine, vaut `advisory` n'échoue jamais, et est résumé sur une li
 `stamp-translations` écrit le SHA-256 de l'anglais sur la première ligne de chaque miroir et de chaque jumeau des
 paquets qu'il nomme, `.` nommant la racine d'un monodépôt ; `--file` le restreint aux documents donnés par leur chemin
 anglais ou français. Voir [Les portes de qualité](quality-gates.md#le-miroir-français-de-la-documentation).
+
+## check-catalogs
+
+Voir [Les portes de qualité](quality-gates.md#les-catalogues-de-traduction).
 
 ## check-packages
 

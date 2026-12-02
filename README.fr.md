@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=c0eaef370bd4459564ee7e37418eab841bb7babf76b9997377cec960f92b485d -->
+<!-- phil-dev source-sha256=394f79fe4d5aec9ae95e95478687016322457342f634623aa508d1dc11b53697 -->
 # phil/dev-tools
 
 **Shared development tooling for PHIL and Tilttek packages: quality-tool configurations, Composer scripts,
@@ -35,9 +35,10 @@ dans son *worktree*.
 | `split`, la configuration de CaptainHook, `staged` et `hooks`, `lint-docs` et son dictionnaire français, `hotspots` | Implémentés et testés |
 | `merge-lot` : la fusion d'un lot dans main, son verrou, ses portes et son nettoyage, avec arrêt au premier échec | Implémentée et testée |
 | Les fichiers de sécurité d'un dépôt scindé (Dependabot, OpenSSF Scorecard, zizmor), son badge, `split --security-files`, les fichiers Dependabot et zizmor d'un monodépôt, la politique Snyk d'un monodépôt public | Implémentés et testés |
-| `lint-apps` : `lint:container`, `lint:expressions` et `lint:yaml` sur chaque application de test fonctionnel | Implémenté et testé |
+| `lint-apps` : `lint:container`, `lint:expressions`, `lint:translations` et `lint:yaml` sur chaque application de test fonctionnel | Implémenté et testé |
 | `lsp` : les diagnostics de Symfony Language Tools sur chaque application Symfony, chaque code bloquant | Implémenté et testé |
 | `check-translations`, `stamp-translations`, le miroir français de `new` | Implémentés et testés |
+| `check-catalogs` : les messages ICU, les catégories de pluriel, les pluriels à barres et les clés anglaises et françaises des catalogues de traduction | Implémenté et testé |
 
 ## Documentation
 

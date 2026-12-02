@@ -1,0 +1,1 @@
+It''s '{' {n, plural, offset:1 one {a} other {'#' b}} '}'

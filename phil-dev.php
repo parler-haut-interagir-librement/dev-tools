@@ -28,12 +28,15 @@ return [
         // test cases of packages, which name its data provider with the attribute of PHPUnit.
         'allow' => ['^Symfony\\\\Bridge\\\\PhpUnit\\\\.*', '^PHPUnit\\\\Framework\\\\Attributes\\\\.*', '^Composer\\\\Autoload\\\\ClassLoader$', '^PHPStan\\\\.*', '^PhpParser\\\\.*', '^Psr\\\\Log\\\\LoggerInterface$'],
     ],
+    // The loader of YAML catalogs of symfony/translation parses them with symfony/yaml, which no class names here.
+    'unused' => ['ignore' => ['symfony/yaml']],
     // The tooling is public: its French mirror and its French twins at the root block the gate.
     'docs' => ['public' => true, 'twins' => 'blocking'],
     'fuzz' => [
         // The reader of the kernels of functional test applications, the rules of a Composer archive, the regex
-        // generator and what merge-lot reads of its lock and of git, from the seeds of tests/Fuzz/corpus/<target>.
-        'targets' => ['test-kernels' => 'tests/Fuzz/test-kernels.php', 'archive-rules' => 'tests/Fuzz/archive-rules.php', 'regex-generator' => 'tests/Fuzz/regex-generator.php', 'merge-lock' => 'tests/Fuzz/merge-lock.php'],
+        // generator, what merge-lot reads of its lock and of git, and the reader of the arguments of ICU messages, from
+        // the seeds of tests/Fuzz/corpus/<target>.
+        'targets' => ['test-kernels' => 'tests/Fuzz/test-kernels.php', 'archive-rules' => 'tests/Fuzz/archive-rules.php', 'regex-generator' => 'tests/Fuzz/regex-generator.php', 'merge-lock' => 'tests/Fuzz/merge-lock.php', 'icu-arguments' => 'tests/Fuzz/icu-arguments.php'],
     ],
     'infection' => [
         'mutators' => [
