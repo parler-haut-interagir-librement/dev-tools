@@ -44,4 +44,19 @@ final class FilesTest extends TestCase
 
         self::assertDirectoryDoesNotExist($directory);
     }
+
+    public function testASymbolicLinkInsideIsRemovedWithoutFollowingIt(): void
+    {
+        $directory = $this->temporaryDirectory();
+        $kept = $this->temporaryDirectory();
+        $this->put($kept.'/package/composer.json', '{}');
+        $this->put($directory.'/vendor/phil/a.txt', 'a');
+        symlink($kept.'/package', $directory.'/vendor/phil/package');
+        symlink($kept.'/package/composer.json', $directory.'/vendor/composer.json');
+
+        Files::removeDirectory($directory.'/vendor');
+
+        self::assertDirectoryDoesNotExist($directory.'/vendor');
+        self::assertFileExists($kept.'/package/composer.json');
+    }
 }

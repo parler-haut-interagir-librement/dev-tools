@@ -29,6 +29,28 @@ and `Phil\DevTools\Testing\HttpRecording` records and replays the exchanges of a
 [Real servers](services.md) and [HTTP recordings](http-recordings.md). `RouteSmokeTesting` requests every GET route
 without a parameter of a test kernel: see [below](#route-smoke-test). A package that uses them requires
 `phil/dev-tools` in `require-dev`, with `symfony/http-client` and `symfony/phpunit-bridge` for the recordings.
+`FreePort` gives a browser suite the ports of its servers: see [below](#free-ports).
+
+## Free ports
+
+A test that starts a server of its own — the web server of a browser suite, chromedriver — takes a port no process
+listens on, never a fixed one, so that two suites, two checkouts or two packages checked at once never fight over it:
+
+```php
+use Phil\DevTools\Testing\FreePort;
+
+$port = FreePort::fromEnvironment(FreePort::SERVER_VARIABLE);       // PHIL_DEV_BROWSER_PORT
+$driverPort = FreePort::fromEnvironment(FreePort::DRIVER_VARIABLE); // PHIL_DEV_DRIVER_PORT
+```
+
+- `fromEnvironment()` returns the port the variable holds, from 1 to 65535, and refuses any other value; without the
+  variable, or with an empty one, it asks the system for a free port. `check-packages` sets both variables for each
+  package to ports it found free.
+- `pick()` asks the system for a free port on a host, `127.0.0.1` by default: it binds port 0 and closes the probe.
+  `several(2)` returns ports that are all different, each probe kept open until the last port is given.
+- Another process may take the port between the probe and the server's start; the suite then sees a server that does
+  not start.
+- Under ParaTest, each process picks its own ports: a port set in the environment would be shared by every process.
 
 ## Route smoke test
 

@@ -54,6 +54,31 @@ final class MergeLotCommandTest extends TestCase
     }
 
     #[MaximumDuration(5000)]
+    public function testTheInstalledDependenciesAndTheFinderFilesAreRemovedBeforeTheWorktree(): void
+    {
+        $this->lotRepository();
+        $kept = $this->temporaryDirectory();
+        $this->put($kept.'/package/composer.json', '{}');
+        $this->put($this->worktree.'/vendor/autoload.php', '<?php');
+        $this->put($this->worktree.'/vendor/.DS_Store', '');
+        symlink($kept.'/package', $this->worktree.'/vendor/package');
+        $this->put($this->worktree.'/vendor-bin/phpstan/vendor/bin/phpstan', '');
+        $this->put($this->worktree.'/vendor-bin/phpstan/composer.json', '{}');
+        $this->put($this->worktree.'/.gitignore', "/var/\n/vendor/\n/vendor-bin/*/vendor/\n");
+        $this->commitIn($this->worktree, 'Outil du lot');
+        $this->put($this->worktree.'/vendor-bin/phpstan/vendor/.DS_Store', '');
+        $this->put($this->worktree.'/.DS_Store', '');
+        $this->put($this->worktree.'/doc/.DS_Store', '');
+
+        [$status, $display] = $this->mergeLot(['branch' => 'b/r1-lot']);
+
+        self::assertSame(0, $status, $display);
+        self::assertDirectoryDoesNotExist($this->worktree);
+        self::assertFileExists($kept.'/package/composer.json');
+        self::assertSame('', $this->repositoryGit($this->main, 'branch', '--list', 'b/r1-lot'));
+    }
+
+    #[MaximumDuration(5000)]
     public function testTheBranchIsRebasedOntoMainFirst(): void
     {
         $this->lotRepository();

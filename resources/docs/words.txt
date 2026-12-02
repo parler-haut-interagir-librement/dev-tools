@@ -11,6 +11,7 @@ bleedingEdge
 CaptainHook
 captainhook
 CHANGELOG
+chromedriver
 churn
 churn-php
 composer

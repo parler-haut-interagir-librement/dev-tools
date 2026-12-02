@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=ee54140067b5c23664ee74bb920dfc7b19d32b2681512b44a180153b673146b1 -->
+<!-- phil-dev source-sha256=5ad0ba88c89f2138da686cf9c6432a6dd1dec48d19f01630e3041167f600d75a -->
 # Les tests
 
 ## Les tests de ce paquet
@@ -30,7 +30,30 @@ php bin/phil-dev php next -- php bin/phil-dev infection
 [Vrais serveurs](services.md) et [Les enregistrements HTTP](http-recordings.md). `RouteSmokeTesting` demande chaque
 route GET sans paramètre d'un noyau de test : voir [plus bas](#le-test-de-fumée-des-routes). Un paquet qui les
 utilise exige `phil/dev-tools` dans `require-dev`, avec `symfony/http-client` et `symfony/phpunit-bridge` pour les
-enregistrements.
+enregistrements. `FreePort` donne à une suite navigateur les ports de ses serveurs : voir [plus bas](#les-ports-libres).
+
+## Les ports libres
+
+Un test qui démarre un serveur à lui — le serveur web d'une suite navigateur, chromedriver — prend un port sur lequel
+aucun processus n'écoute, jamais un port fixe, pour que deux suites, deux copies de travail ou deux paquets vérifiés en
+même temps ne se le disputent jamais :
+
+```php
+use Phil\DevTools\Testing\FreePort;
+
+$port = FreePort::fromEnvironment(FreePort::SERVER_VARIABLE);       // PHIL_DEV_BROWSER_PORT
+$driverPort = FreePort::fromEnvironment(FreePort::DRIVER_VARIABLE); // PHIL_DEV_DRIVER_PORT
+```
+
+- `fromEnvironment()` rend le port que contient la variable, de 1 à 65535, et refuse toute autre valeur ; sans la
+  variable, ou avec une variable vide, il demande un port libre au système. `check-packages` fixe les deux variables
+  pour chaque paquet à des ports qu'il a trouvés libres.
+- `pick()` demande au système un port libre sur un hôte, `127.0.0.1` par défaut : il lie le port 0 et ferme la sonde.
+  `several(2)` rend des ports tous différents, chaque sonde gardée ouverte jusqu'à ce que le dernier port soit donné.
+- Un autre processus peut prendre le port entre la sonde et le démarrage du serveur ; la suite voit alors un serveur
+  qui ne démarre pas.
+- Sous ParaTest, chaque processus choisit ses propres ports : un port fixé dans l'environnement serait partagé par
+  tous les processus.
 
 ## Le test de fumée des routes
 

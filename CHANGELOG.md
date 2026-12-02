@@ -9,7 +9,43 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ## Unreleased
 
-The next version is 0.4.0-alpha.
+The next version is 0.5.0-alpha.
+
+### Added
+
+- `phil-dev quiet`, or `composer deps:quiet`, reports the packages of `composer.lock` whose locked version was released
+  more than 24 months ago (`--months`, `--today`), by the release time the lock records; the PSR interfaces, the
+  polyfills, the packages of the workspace and those without a release time are left out. A package kept on purpose is
+  named under `quiet.ignore` of a manifest with its reason, required; an exception that names no quiet package is
+  reported. A report, not a gate: it fails while a quiet package has no exception, and `composer gates` does not run
+  it. `phil-dev init` writes the `deps:quiet` script. See `doc/commands.md` and `doc/configuration.md`.
+- `phil-dev test --random[=SEED]` runs the tests in random order with PHPUnit, in one process, and prints the seed
+  first; `--random=<seed>` replays that order, and the default order does not change. `phil-dev init` writes the
+  `test:random` script, the Unit suite in random order, for a nightly run. See `doc/commands.md`.
+- `Testing\FreePort` gives a test that starts a server of its own — a browser suite's web server, chromedriver — a port
+  no process listens on: `fromEnvironment()` reads `PHIL_DEV_BROWSER_PORT` or `PHIL_DEV_DRIVER_PORT`, else asks the
+  system, and `several()` returns ports that are all different. `check-packages` sets both variables for the tests of
+  each package to ports it found free. See `doc/testing.md`.
+
+### Changed
+
+- `PHIL_DEV_PACKAGES` narrows the tests too: `phil-dev test` leaves out the suites and the source of the members it
+  does not name, Unit included, as Infection does. A member is also named by its Composer name with a dash for the
+  slash (`tilttek-quests` for `tilttek/quests`), and the root by its Composer name either way.
+- `merge-lot` removes `vendor/`, the `vendor/` of each `vendor-bin/` tool and every `.DS_Store` from the worktree
+  before `git worktree remove`, which refused a worktree where the Finder had left a `.DS_Store`.
+  `Files::removeDirectory()` removes a symbolic link without following it.
+
+### Fixed
+
+- `infection --changed`, and `test` narrowed by `PHIL_DEV_PACKAGES`, no longer run the tests a glob of the root's
+  PHPUnit configuration finds outside every member, such as `data/*/tests/Unit`, unless the root is analysed: their
+  code-coverage warning stopped the run under `failOnWarning`.
+- `unused` leaves out `php` for a root whose `autoload` declares no code, such as a monorepo that only develops its
+  members, where composer-unused reported it as a package no file uses; elsewhere `php` is used, and an exclusion that
+  matches nothing would fail.
+
+## 0.4.0-alpha - 2026-12-02
 
 ### Added
 

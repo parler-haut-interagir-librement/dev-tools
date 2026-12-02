@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=eb2482c732199924b61bb5979ef080c8dba41dcc863fd05abbf7ae77714fd695 -->
+<!-- phil-dev source-sha256=7d5e53cd2c0a871a4a3b3d46ea83974f516d7fe2adb183c830cd1b6ab6190eb4 -->
 # Référence
 
 | Type | Rôle |
@@ -43,7 +43,7 @@
 | `Process\Executables` | Les programmes du `PATH` : splitsh-lite, cspell, markdownlint-cli2, Vale, npx. |
 | `Bench\WorkerBench`, `WorkerBenchResult` | Les requêtes du banc d'essai en mode *worker* et leurs centiles. |
 | `Services\TestServices` | Les vrais serveurs et leurs variables. |
-| `Testing\ServiceUrl`, `HttpRecording` | Les assistants des tests d'intégration. |
+| `Testing\ServiceUrl`, `HttpRecording`, `FreePort` | Les assistants des tests d'intégration et des tests navigateur. |
 | `Testing\RouteSmokeTesting`, `SmokeRoutes` | Le test de fumée des routes d'un noyau de test, et les routes GET qu'il demande ; voir [Les tests](testing.md#le-test-de-fumée-des-routes). |
 | `Castor\Settings`, `Commands` | Ce que les tâches Castor communes lisent de `PHIL_CASTOR`, et les commandes et les résumés de couverture qu'elles construisent et lisent ; voir [Les tâches Castor](castor.md). |
 | `DevTools`, `Files` | Où se trouve ce paquet, la lecture de ses fichiers et le retrait des dossiers qu'il génère. |

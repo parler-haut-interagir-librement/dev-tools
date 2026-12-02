@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=41612e2c45ae7ea324ced02378584a7f38e13c049eca821d4b88bbe1d99a836f -->
+<!-- phil-dev source-sha256=e21d293c6e8ffd1d9491d8debdcda714adeeaac104c234af216827d3a33bcbc1 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -19,11 +19,12 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `deptrac` | Génère la configuration de Deptrac et vérifie les couches. |
 | `witnesses` | Vérifie que PHPStan signale encore chaque appel interdit dans son témoin. |
 | `generate` | Écrit sous `var/phil-dev/` les configurations générées de Deptrac, d'Infection, de Psalm, de Biome et de churn-php. |
-| `test [--suite=NAME] [-- arguments]` | Exécute les tests avec ParaTest, ou PHPUnit quand ParaTest manque. |
+| `test [--suite=NAME] [--random[=SEED]] [-- arguments]` | Exécute les tests avec ParaTest, ou PHPUnit quand ParaTest manque ou que l'ordre est aléatoire. |
 | `staged <php-cs-fixer\|phpstan\|twig-cs-fixer> [--in-dir=DIR…]` | Exécute une porte rapide sur les fichiers indexés, pour le hook de pré-commit. |
 | `hooks [--check]` | Installe les hooks git de `captainhook.json` dans le dossier git que partagent les *worktrees*, ou vérifie que la copie de travail a les outils qu'ils appellent. |
 | `audit` | Compare les paquets installés aux avis de sécurité. |
 | `unused` | Trouve les paquets exigés que le code n'utilise jamais. |
+| `quiet [--months=N] [--today=YYYY-MM-DD]` | Signale les paquets verrouillés sans version depuis plus de 24 mois ; `deps:quiet` en est l'alias. |
 | `normalize [--fix]` | Vérifie, ou corrige, que chaque `composer.json` est normalisé. |
 | `twig [--fix]` | Vérifie, ou corrige, le style de code des gabarits Twig. |
 | `twigstan [--strict]` | Analyse les gabarits Twig avec TwigStan, à titre indicatif sauf avec `--strict`. |
@@ -117,7 +118,10 @@ racine et sur chaque autre dépôt de chemin du `composer.json` de la racine —
 exigent les paquets —, son URL rendue absolue, tous copiés, pas liés ; l'installe, exécute
 `composer-dependency-analyser` avec la propre configuration du paquet, puis PHPUnit avec la propre configuration du
 paquet quand il en a une, sinon `phpunit --no-configuration tests`. Un échec est signalé et le paquet suivant est
-vérifié. `--keep` garde les copies.
+vérifié. `--keep` garde les copies. Les tests de chaque copie s'exécutent avec `TMPDIR` dans la copie, et avec
+`PHIL_DEV_BROWSER_PORT` et `PHIL_DEV_DRIVER_PORT` fixés à deux ports trouvés libres, qu'une suite navigateur lit par
+`FreePort` (voir [Les tests](testing.md#les-ports-libres)) pour son serveur web et son pilote : deux paquets vérifiés en
+même temps ne se disputent jamais un port fixe.
 
 Les polyfills de la version de PHP en cours et des précédentes — `symfony/polyfill-php86` sur PHP 8.6 — n'y
 remplacent rien, si bien que l'analyse les trouverait inutilisés, alors que le paquet les exige pour les versions
@@ -234,6 +238,18 @@ motif, comme le `packages/*/src` d'un monodépôt, ou pendant que les paquets pr
 lisent `var/phil-dev/phpunit/phpunit.xml` : la configuration de la racine avec chaque motif remplacé par les dossiers
 qu'il trouve, triés, et sans les paquets sautés.
 
+Pendant que `PHIL_DEV_PACKAGES` nomme des membres, `test` lit aussi cette configuration, restreinte comme celle
+d'Infection : les membres que la variable laisse de côté sont exclus de chaque suite, Unit comprise, et de la source, et
+ce qu'un motif trouve hors de tout membre — les tests de paquets de données gardés à côté des membres, comme
+`data/*/tests/Unit` — est laissé de côté à moins que la variable nomme aussi la racine. Les chemins de la racine écrits
+sans motif restent.
+
+`--random` exécute les tests dans un ordre aléatoire, pour trouver un test qui dépend d'un autre : il passe
+`--order-by=random` et `--random-order-seed` à PHPUnit et affiche d'abord la graine, tirée de 1 à 2147483647 à moins
+qu'on la donne. `--random=<seed>` rejoue le même ordre. Il exécute toujours PHPUnit, dans un seul processus : ParaTest
+mélange les fichiers entre ses processus mais garde l'ordre des tests dans chaque classe. L'ordre par défaut ne change
+pas ; `composer test:random` exécute ainsi la suite Unit, une fois par nuit.
+
 `test`, `infection` et `services test|record` s'exécutent avec `TMPDIR` sous le `var/tmp/` de la racine, à moins
 qu'il pointe déjà dans la racine : les noyaux de test qui gardent leur cache sous le dossier temporaire du système en
 reçoivent un par copie de travail, et un clone et ses *worktrees* peuvent exécuter leurs tests en même temps.
@@ -260,9 +276,25 @@ chaque action qui lance `staged <tool>`, et échoue en nommant le `composer bin 
 ## audit, unused, normalize, twig, js
 
 Les portes ajoutées à `composer gates`, chacune désactivée par `'gates' => ['<name>' => false]` dans le
-`phil-dev.php` de la racine : voir [Les portes de qualité](quality-gates.md). `normalize --fix`, `twig --fix` et
+`phil-dev.php` de la racine : voir [Les portes de qualité](quality-gates.md). `unused` laisse `php` de côté pour une
+racine dont l'`autoload` ne déclare aucun code, comme un monodépôt qui ne fait que développer ses membres : aucun de ses
+fichiers n'utilise les symboles propres de PHP. `normalize --fix`, `twig --fix` et
 `js --fix` appliquent les corrections. `js` exécute aussi les tests de scripts de chaque paquet qui a un dossier
 `tests/js`, avec Node.js ; `js --fix` les laisse tels quels.
+
+## quiet
+
+`quiet`, ou `composer deps:quiet`, lit le `composer.lock` de la racine, `require` et `require-dev`, et signale chaque
+paquet dont la version verrouillée est sortie plus de 24 mois avant aujourd'hui, selon le `time` que consigne le
+verrou : `--months` change l'âge, `--today` le jour à partir duquel il se compte. Lancez `composer update` d'abord : le
+verrou consigne la sortie de la version qu'il contient, pas celle de la dernière. Les interfaces PSR (`psr/*`), les
+polyfills, les paquets de l'espace de travail et les paquets sans heure de sortie, comme ceux d'un dépôt de chemin,
+sont laissés de côté.
+
+Un paquet gardé exprès est nommé sous le `quiet.ignore` d'un manifeste avec la raison pour laquelle il est gardé ; une
+raison est exigée : voir [Configuration](configuration.md#les-paquets-silencieux). Une exception qui ne nomme aucun
+paquet silencieux est signalée, pour qu'elle parte une fois que le paquet sort de nouveau. La commande échoue tant qu'un
+paquet silencieux n'a pas d'exception. C'est un rapport, pas une porte : `composer gates` ne l'exécute pas.
 
 ## taint, fuzz, sbom
 

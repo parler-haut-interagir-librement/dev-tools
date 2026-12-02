@@ -41,7 +41,13 @@ final class CheckPackagesCommandTest extends CommandTestCase
 
         $work = $this->runner->runs[0]['directory'];
         self::assertStringStartsWith('phil-dev-', basename($work));
-        self::assertSame(['TMPDIR' => $work.'/var/tmp'], $this->runner->runs[3]['environment']);
+        $environment = $this->runner->runs[3]['environment'];
+        self::assertSame(['TMPDIR', 'PHIL_DEV_BROWSER_PORT', 'PHIL_DEV_DRIVER_PORT'], array_keys($environment));
+        self::assertSame($work.'/var/tmp', $environment['TMPDIR']);
+        self::assertMatchesRegularExpression('/^[1-9]\d*$/', $environment['PHIL_DEV_BROWSER_PORT']);
+        self::assertMatchesRegularExpression('/^[1-9]\d*$/', $environment['PHIL_DEV_DRIVER_PORT']);
+        self::assertNotSame($environment['PHIL_DEV_BROWSER_PORT'], $environment['PHIL_DEV_DRIVER_PORT']);
+        self::assertNotSame('9191', $environment['PHIL_DEV_BROWSER_PORT']);
         self::assertSame($this->runner->runs[0]['environment'], $this->runner->runs[3]['environment']);
         self::assertDirectoryDoesNotExist($work);
     }

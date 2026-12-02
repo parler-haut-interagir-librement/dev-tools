@@ -23,6 +23,8 @@ in it when it is reliable and fast enough for every batch; the slower checks are
 | The French mirror of the documentation | `docs:translations` | its own script and the hooks: see [below](#the-french-mirror-of-the-documentation) |
 | The translation catalogs of each package | `catalogs` | its own script: see [below](#the-translation-catalogs) |
 | The conventions of a bundle configuration | `conventions` | its own script, warnings only, and `check-packages`: see [Commands](commands.md#check-config) |
+| The locked packages without a release for more than 24 months | `deps:quiet` | its own script, a report: see [Commands](commands.md#quiet) |
+| The Unit suite in random order, its seed printed | `test:random` | its own script, once a night: see [Commands](commands.md#test) |
 
 The root's `phil-dev.php` turns off one of the gates `audit`, `unused`, `normalize`, `twig`, `js`, `apps` and `lsp` with
 `'gates' => ['<name>' => false]`: the gate then says it is off and passes. The fast gates also run on the staged files
@@ -39,8 +41,8 @@ not require, production code using a development dependency, a production depend
 `phil-dev audit` runs `composer audit`: see [Security checks](security.md#the-advisories). `phil-dev unused` runs
 composer-unused on the root's `composer.json`: a package of `require` whose symbols no autoloaded file uses. It
 complements the dependency analysis, which also finds the symbols used without being required; a package used only
-through configuration is named in a manifest's `unused.ignore`. The members of a monorepo are checked on their own by
-`check-packages`.
+through configuration is named in a manifest's `unused.ignore`. A root whose `autoload` declares no code uses none of
+PHP's own symbols, so `php` is left out for it. The members of a monorepo are checked on their own by `check-packages`.
 
 `phil-dev normalize` runs composer-normalize on the `composer.json` of the root and of each member analysed, with four
 spaces, and fails on a difference, which it shows; `--fix` writes the normalized files. The lock files are left alone.

@@ -7,6 +7,7 @@ namespace Phil\DevTools\Tests\Unit\Command;
 use Phil\DevTools\Command\TestCommand;
 use Phil\DevTools\Process\ProcessResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(TestCommand::class)]
 final class TestCommandTest extends CommandTestCase
@@ -151,5 +152,109 @@ final class TestCommandTest extends CommandTestCase
 
         self::assertSame([$root.'/vendor/bin/phpunit --configuration='.$root.'/var/phil-dev/phpunit/phpunit.xml'], $this->runner->commands());
         self::assertStringContainsString('<directory>'.$root.'/packages/a/tests</directory>', (string) file_get_contents($root.'/var/phil-dev/phpunit/phpunit.xml'));
+    }
+
+    public function testThePackagesTheVariableNamesNarrowEverySuite(): void
+    {
+        $root = $this->package(['packages' => ['packages/*']], ['name' => 'phil/root']);
+        $this->put($root.'/phpunit.dist.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>packages/*/tests</directory><directory>data/*/tests</directory></testsuite></testsuites></phpunit>');
+        $this->put($root.'/packages/a/composer.json', '{"name": "phil/a"}');
+        $this->put($root.'/packages/a/tests/ATest.php', '<?php');
+        $this->put($root.'/packages/b/composer.json', '{"name": "phil/b"}');
+        $this->put($root.'/packages/b/tests/BTest.php', '<?php');
+        $this->put($root.'/data/rules/tests/RulesTest.php', '<?php');
+
+        $this->withEnvironment('PHIL_DEV_PACKAGES', 'phil-a', fn (): int => $this->tester($root, 'test')->execute([]));
+
+        $configuration = (string) file_get_contents($root.'/var/phil-dev/phpunit/phpunit.xml');
+        self::assertStringContainsString('<directory>'.$root.'/packages/a/tests</directory>', $configuration);
+        self::assertStringNotContainsString('<directory>'.$root.'/packages/b/tests</directory>', $configuration);
+        self::assertStringContainsString('<exclude>'.$root.'/packages/b</exclude>', $configuration);
+        self::assertStringNotContainsString('data/rules', $configuration);
+    }
+
+    public function testWithoutTheVariableNoMemberIsLeftOut(): void
+    {
+        $root = $this->package(['packages' => ['packages/*']], ['name' => 'phil/root']);
+        $this->put($root.'/phpunit.dist.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>packages/*/tests</directory><directory>data/*/tests</directory></testsuite></testsuites></phpunit>');
+        $this->put($root.'/packages/b/composer.json', '{"name": "phil/b"}');
+        $this->put($root.'/packages/b/tests/BTest.php', '<?php');
+        $this->put($root.'/data/rules/tests/RulesTest.php', '<?php');
+
+        $this->withEnvironment('PHIL_DEV_PACKAGES', null, fn (): int => $this->tester($root, 'test')->execute([]));
+
+        $configuration = (string) file_get_contents($root.'/var/phil-dev/phpunit/phpunit.xml');
+        self::assertStringContainsString('<directory>'.$root.'/packages/b/tests</directory>', $configuration);
+        self::assertStringContainsString('<directory>'.$root.'/data/rules/tests</directory>', $configuration);
+        self::assertStringNotContainsString('<exclude>', $configuration);
+    }
+
+    public function testARandomOrderWithTheSeedGiven(): void
+    {
+        $root = $this->package();
+        $this->put($root.'/vendor/bin/paratest', '');
+        $tester = $this->tester($root, 'test', [new ProcessResult(0)]);
+
+        self::assertSame(0, $tester->execute(['--suite' => 'Unit', '--random' => '42', 'arguments' => ['--filter=X']]));
+        self::assertSame([$root.'/vendor/bin/phpunit --testsuite=Unit --order-by=random --random-order-seed=42 --filter=X'], $this->runner->commands());
+        self::assertSame("Random order, seed 42: replay it with --random=42.\n", $tester->getDisplay());
+    }
+
+    public function testARandomOrderWithADrawnSeedPrintsIt(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'test', [new ProcessResult(1)]);
+
+        self::assertSame(1, $tester->execute(['--random' => null]));
+        self::assertMatchesRegularExpression('/^Random order, seed (\d+): replay it with --random=\1\.\n$/', $tester->getDisplay());
+        if (1 !== preg_match('/seed (\d+)/', $tester->getDisplay(), $seed)) {
+            self::fail('No seed printed.');
+        }
+
+        self::assertGreaterThanOrEqual(1, (int) $seed[1]);
+        self::assertLessThanOrEqual(TestCommand::MAX_SEED, (int) $seed[1]);
+        self::assertSame([$root.'/vendor/bin/phpunit --order-by=random --random-order-seed='.$seed[1]], $this->runner->commands());
+    }
+
+    public function testTheLargestSeedIsAccepted(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'test', [new ProcessResult(0)]);
+
+        self::assertSame(0, $tester->execute(['--random' => '2147483647']));
+        self::assertSame([$root.'/vendor/bin/phpunit --order-by=random --random-order-seed=2147483647'], $this->runner->commands());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function badSeeds(): iterable
+    {
+        yield 'zero' => ['0'];
+        yield 'too large' => ['2147483648'];
+        yield 'not a number' => ['abc'];
+        yield 'negative' => ['-3'];
+    }
+
+    #[DataProvider('badSeeds')]
+    public function testABadSeedIsRefused(string $seed): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'test');
+
+        self::assertSame(2, $tester->execute(['--random' => $seed]));
+        self::assertSame("--random takes a seed from 1 to 2147483647.\n", $tester->getDisplay());
+        self::assertSame([], $this->runner->runs);
+    }
+
+    public function testTheDefaultOrderIsKept(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'test', [new ProcessResult(0)]);
+
+        $tester->execute([]);
+
+        self::assertStringNotContainsString('random', $this->runner->commands()[0]);
+        self::assertSame('', $tester->getDisplay());
     }
 }

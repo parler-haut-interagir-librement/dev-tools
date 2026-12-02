@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=99293f309db397a4e26b8ae3e363cf4907074c6fbd8ea105b36c02c371be146a -->
+<!-- phil-dev source-sha256=136e2d3af43b3367581c789ef4133ea2fba5a530b8a758d3166133513d276f56 -->
 # Le travail dans un monodépôt
 
 Cinq outils servent le travail autour du code : les hooks avant chaque commit, la fusion d'un lot dans main, la
@@ -99,13 +99,17 @@ première étape qui échoue :
 | Fusion | `git merge --no-ff` de la pointe passée par le rebase, avec le message ci-dessous. | 8 |
 | Vérification | Le commit de fusion : ses parents sont main avant la fusion et la pointe de la branche, son sujet est « Fusion du lot `<lot>` ». | 9 |
 | Installation | `composer install` dans la copie de travail de main quand la fusion a changé `composer.lock` ou un `vendor-bin/*/composer.lock`. | 6 |
-| Nettoyage | `git worktree remove`, puis `git branch -d`. | 10 |
+| Nettoyage | `vendor/`, le `vendor/` de chaque outil de `vendor-bin/` et chaque `.DS_Store` retirés du *worktree*, puis `git worktree remove` et `git branch -d`. | 10 |
 
 Le code de sortie 2 veut dire qu'il n'y a rien à fusionner : pas un dépôt git, la copie de travail n'est pas sur main,
 aucune telle branche, aucun *worktree* qui lui soit propre, ou une branche que main contient déjà sans son commit de
 fusion. Un rebase ou une fusion qui échoue est annulé, pour que le *worktree* et main restent tels qu'ils étaient ;
 quelle que soit l'étape qui échoue, rien n'est retiré et le verrou est libéré. Le *worktree* n'est retiré qu'une fois
-le commit de fusion vérifié, et `git branch -d` refuse une branche qui n'est pas fusionnée.
+le commit de fusion vérifié, et `git branch -d` refuse une branche qui n'est pas fusionnée. Avant
+`git worktree remove`, le nettoyage vide ce que les installations et le Finder laissent dans le *worktree* : les
+dépendances installées partent d'abord, pour que le Finder ou Spotlight n'écrive aucun `.DS_Store` dans un arbre que
+git est encore en train d'effacer, puis chaque `.DS_Store`, que git compte comme un fichier non suivi et refuse de
+retirer. Un lien symbolique, comme un paquet que Composer lie depuis un dépôt de chemin, est retiré sans être suivi.
 
 Le message du commit de fusion nomme le lot, la branche sans son préfixe `b/` à moins que `--lot` le nomme, puis une
 puce par commit de la branche, du plus ancien au plus récent :

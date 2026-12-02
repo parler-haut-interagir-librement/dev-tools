@@ -12,6 +12,7 @@ use Phil\DevTools\Files;
 use Phil\DevTools\Matrix\Matrix;
 use Phil\DevTools\Split\ArchiveRules;
 use Phil\DevTools\Split\SecurityFiles;
+use Phil\DevTools\Testing\FreePort;
 use Phil\DevTools\Workspace\Package;
 use Phil\DevTools\Workspace\Workspace;
 use RecursiveCallbackFilterIterator;
@@ -38,7 +39,8 @@ use Symfony\Component\Console\Output\OutputInterface;
     branch the checkout is on. The root's other path repositories — a neighbouring monorepo, a package beside the
     root — are given to the copy too, with their URL made absolute, copied as well. It needs the network for
     everything else. The tests of each copy run with TMPDIR
-    inside the copy.
+    inside the copy, and with PHIL_DEV_BROWSER_PORT and PHIL_DEV_DRIVER_PORT set to ports found free, which
+    a browser suite reads through FreePort for its web server and its driver.
 
     The polyfills of the running PHP version and of the earlier ones, symfony/polyfill-php86 on PHP 8.6,
     polyfill nothing there, so composer-dependency-analyser would find them unused, though the package requires
@@ -120,8 +122,14 @@ final class CheckPackagesCommand extends WorkspaceCommand
             $steps[] = [] === array_filter(['phpunit.xml', 'phpunit.dist.xml', 'phpunit.xml.dist'], static fn (string $file): bool => is_file($work.'/'.$file))
                 ? ['vendor/bin/phpunit', '--no-configuration', 'tests']
                 : ['vendor/bin/phpunit'];
-            // The test kernels of the copy keep their cache in it, never beside those of another checkout.
-            $environment = ['TMPDIR' => $work.'/var/tmp'];
+            // The test kernels of the copy keep their cache in it, never beside those of another checkout; a browser suite
+            // starts its servers on ports found free, never on those of a suite running beside it.
+            [$serverPort, $driverPort] = FreePort::several(2);
+            $environment = [
+                'TMPDIR' => $work.'/var/tmp',
+                FreePort::SERVER_VARIABLE => (string) $serverPort,
+                FreePort::DRIVER_VARIABLE => (string) $driverPort,
+            ];
             mkdir($environment['TMPDIR'], recursive: true);
 
             foreach ($steps as $step) {

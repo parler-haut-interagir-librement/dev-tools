@@ -36,6 +36,8 @@ several batches can work at once in their own worktrees.
 | `lsp`: the diagnostics of Symfony Language Tools on each Symfony application, every code blocking | Implemented and tested |
 | `check-translations`, `stamp-translations`, the French mirror of `new` | Implemented and tested |
 | `check-catalogs`: the ICU messages, plural categories, pipe plurals and English and French keys of the translation catalogs | Implemented and tested |
+| `quiet`: the locked packages without a release for more than 24 months, each kept one with its reason | Implemented and tested |
+| `test --random`, the seed printed for a replay; `FreePort`, the free ports of a browser suite | Implemented and tested |
 
 ## Documentation
 

@@ -93,13 +93,16 @@ run from the checkout of main, merges it in one go and stops at the first step t
 | Merge | `git merge --no-ff` of the rebased tip, with the message below. | 8 |
 | Check | The merge commit: its parents are main before the merge and the tip of the branch, its subject is « Fusion du lot `<lot>` ». | 9 |
 | Install | `composer install` in the checkout of main when the merge changed `composer.lock` or a `vendor-bin/*/composer.lock`. | 6 |
-| Cleanup | `git worktree remove`, then `git branch -d`. | 10 |
+| Cleanup | `vendor/`, the `vendor/` of each `vendor-bin/` tool and every `.DS_Store` removed from the worktree, then `git worktree remove` and `git branch -d`. | 10 |
 
 Exit code 2 means there is nothing to merge: not a git repository, the checkout not on main, no such branch, no
 worktree of its own for it, or a branch main already holds without its merge commit. A failed rebase or merge is
 aborted, so that the worktree and main stay as they were; whatever step fails, nothing is removed and the lock is
 released. The worktree is only removed once the merge commit is checked, and `git branch -d` refuses a branch that is
-not merged.
+not merged. Before `git worktree remove`, the cleanup empties what installs and the Finder leave in the worktree: the
+installed dependencies go first, so that the Finder or Spotlight writes no `.DS_Store` into a tree git is still
+deleting, then every `.DS_Store`, which git counts as an untracked file and refuses to remove. A symbolic link, such as
+a package Composer links from a path repository, is removed without following it.
 
 The message of the merge commit names the lot, the branch without its `b/` prefix unless `--lot` names it, then one
 bullet per commit of the branch, oldest first:

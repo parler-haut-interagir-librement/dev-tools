@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=6de9cb8276a470f2b8e43bf609a7412fa77628bf73ee9548c606538e7db13e55 -->
+<!-- phil-dev source-sha256=d2253eb165d9e2cd79c686288a222da9e899c81c43ad99c37d15a3a5e6514f54 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -24,6 +24,8 @@ vérifications plus lentes sont des scripts à part.
 | Le miroir français de la documentation | `docs:translations` | son propre script et les hooks : voir [plus bas](#le-miroir-français-de-la-documentation) |
 | Les catalogues de traduction de chaque paquet | `catalogs` | son propre script : voir [plus bas](#les-catalogues-de-traduction) |
 | Les conventions de la configuration d'un bundle | `conventions` | son propre script, avertissements seulement, et `check-packages` : voir [Les commandes](commands.md#check-config) |
+| Les paquets verrouillés sans version depuis plus de 24 mois | `deps:quiet` | son propre script, un rapport : voir [Les commandes](commands.md#quiet) |
+| La suite Unit dans un ordre aléatoire, sa graine affichée | `test:random` | son propre script, une fois par nuit : voir [Les commandes](commands.md#test) |
 
 Le `phil-dev.php` de la racine désactive l'une des portes `audit`, `unused`, `normalize`, `twig`, `js`, `apps` et `lsp`
 avec `'gates' => ['<name>' => false]` : la porte dit alors qu'elle est désactivée et passe. Les portes rapides
@@ -42,7 +44,8 @@ production utilisée seulement dans les tests. `phil-dev check-packages` la rela
 `phil-dev unused` exécute composer-unused sur le `composer.json` de la racine : un paquet de `require` dont aucun
 fichier chargé automatiquement n'utilise les symboles. Il complète l'analyse des dépendances, qui trouve aussi les
 symboles utilisés sans être exigés ; un paquet utilisé seulement par la configuration est nommé dans le
-`unused.ignore` d'un manifeste. Les membres d'un monodépôt sont vérifiés seuls par `check-packages`.
+`unused.ignore` d'un manifeste. Une racine dont l'`autoload` ne déclare aucun code n'utilise aucun des symboles propres
+de PHP : `php` est donc laissé de côté pour elle. Les membres d'un monodépôt sont vérifiés seuls par `check-packages`.
 
 `phil-dev normalize` exécute composer-normalize sur le `composer.json` de la racine et de chaque membre analysé, avec
 quatre espaces, et échoue sur une différence, qu'il montre ; `--fix` écrit les fichiers normalisés. Les fichiers de
