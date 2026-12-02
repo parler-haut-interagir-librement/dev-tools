@@ -42,6 +42,8 @@ final class IcuArgumentsTest extends TestCase
         yield 'an apostrophe that quotes nothing' => ["l'a {n, plural, other {b}}", [['n', 'plural', ['other']]]];
         yield 'a quote never closed' => ["'{ {n, plural, other {b}}", []];
         yield 'an apostrophe at the end' => ["end'", []];
+        yield 'a doubled apostrophe before an argument' => ["''{n, plural, other {b}}", [['n', 'plural', ['other']]]];
+        yield 'a hash quotes nothing in a style' => ["{n, number, '#} {k, select, other {x}}", [['k', 'select', ['other']]]];
         yield 'a quoted brace in a style' => ["{n, number, '}'} {k, select, other {x}}", [['k', 'select', ['other']]]];
         yield 'selectors on lines' => ["{n, plural,\n\tone {a}\r\n  other {b}\n}", [['n', 'plural', ['one', 'other']]]];
     }
@@ -72,6 +74,7 @@ final class IcuArgumentsTest extends TestCase
         yield 'an offset never closed' => ['{n, plural, offset:'];
         yield 'an offset without selectors after it' => ['{n, plural, offset: {a}}'];
         yield 'a closing brace after the end' => ['{n, plural, other {a}}}'];
+        yield 'a selector without its sub-message, inside another' => ['{n, plural, one {{b, select, x}}'];
         yield 'a sub-message cut after its brace' => ['{n, select, other {a}'];
     }
 

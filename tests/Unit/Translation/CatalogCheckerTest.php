@@ -70,6 +70,19 @@ final class CatalogCheckerTest extends TestCase
         ], $findings);
     }
 
+    public function testEachPluralLackingACategoryIsReportedOnceByName(): void
+    {
+        self::assertSame([
+            '[catalog-plural] translations/m+intl-icu.en.php: “two”: the plural of “a” lacks one, which en needs.',
+            '[catalog-plural] translations/m+intl-icu.en.php: “two”: the plural of “b” lacks one, which en needs.',
+        ], $this->check(['m+intl-icu.en.php' => ['two' => '{a, plural, other {x}} {b, plural, other {y}} {a, plural, other {z}}'], 'm+intl-icu.fr.php' => ['two' => 'x']]));
+    }
+
+    public function testAKeyWithANoBreakSpaceIsASentence(): void
+    {
+        self::assertSame([], $this->check(['nb.fr.php' => ["Une\u{00A0}phrase." => 'Une phrase.']]));
+    }
+
     public function testAMessageWithAPipeIsFormattedWithEachNumber(): void
     {
         $findings = $this->check([

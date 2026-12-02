@@ -6,6 +6,7 @@ namespace Phil\DevTools\Tests\Unit\Command;
 
 use Phil\DevTools\Command\CheckCatalogsCommand;
 use Phil\DevTools\Docs\Finding;
+use Phil\DevTools\Exception\WorkspaceNotFound;
 use Phil\DevTools\Translation\Catalog;
 use Phil\DevTools\Translation\CatalogChecker;
 use Phil\DevTools\Translation\CatalogReader;
@@ -85,6 +86,19 @@ final class CheckCatalogsCommandTest extends CommandTestCase
         self::assertSame(0, $tester->execute([]), $tester->getDisplay());
         self::assertSame("2 catalogs checked: 0 findings.\n", $tester->getDisplay());
         self::assertCount($before, spl_autoload_functions());
+    }
+
+    public function testTheMemberAutoloaderIsGoneWhenAPackageIsUnknown(): void
+    {
+        $tester = $this->tester($this->monorepo(), 'check-catalogs');
+        $before = \count(spl_autoload_functions());
+
+        try {
+            $tester->execute(['packages' => ['phil/unknown']]);
+            self::fail('An unknown package is refused.');
+        } catch (WorkspaceNotFound) {
+            self::assertCount($before, spl_autoload_functions());
+        }
     }
 
     /**

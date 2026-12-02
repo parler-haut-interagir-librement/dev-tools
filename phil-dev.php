@@ -7,6 +7,7 @@ use Phil\DevTools\Command\WorkspaceCommand;
 use Phil\DevTools\Config\PhpUnitConfig;
 use Phil\DevTools\Matrix\Version;
 use Phil\DevTools\Process\LocalProcessRunner;
+use Phil\DevTools\Translation\PluralCategories;
 
 /*
  * What phil/dev-tools reads of itself: it is checked through its own shared configurations.
@@ -52,8 +53,16 @@ return [
             // A Unicode property is kept without `u` when its range ends in printable ASCII: each range of the table lies
             // wholly inside it or wholly beyond it, and none ends on the last printable character, so its start tells the
             // same as its end, and `<` the same as `<=`.
-            'DecrementInteger' => ['ignoreSourceCodeByRegex' => ['.*\$timeout \* 1_000_000_000;', '.*\(hrtime\(true\) - \$start\) / 1_000_000;', '.*\$range\[1\] <= self::LAST\).*']],
-            'LessThanOrEqualTo' => ['ignoreSourceCodeByRegex' => ['.*\$range\[1\] <= self::LAST\).*']],
+            // The plural of a locale is the same for -1 as for 1, and no locale of ICU keeps a category for 1000 alone, so the
+            // numbers asked about, from 0 to 1000, give the same categories from -1 or up to 999. The quote that opens a
+            // literal is followed by `{`, `}`, `|` or `#`, never by an apostrophe: reading on from the next character or
+            // the one after it finds the same closing apostrophe.
+            'DecrementInteger' => ['ignoreSourceCodeByRegex' => ['.*\$timeout \* 1_000_000_000;', '.*\(hrtime\(true\) - \$start\) / 1_000_000;', '.*\$range\[1\] <= self::LAST\).*', '.*\$number = 0; \$number <= self::LAST;.*', '.*for \(\$this->offset \+= 2; .*']],
+            'LessThanOrEqualTo' => ['ignoreSourceCodeByRegex' => ['.*\$range\[1\] <= self::LAST\).*', '.*\$number = 0; \$number <= self::LAST;.*']],
+            // A value kept as `false` is as set as `true` for isset(). The plural categories are kept by the instance for
+            // speed alone: a test sees the same answer either way.
+            'TrueValue' => ['ignoreSourceCodeByRegex' => ['.*\$reported\[\$name\] = true;.*']],
+            'AssignCoalesce' => ['ignore' => [PluralCategories::class.'::of']],
             'GreaterThanOrEqualTo' => ['ignore' => [LocalProcessRunner::class.'::run']],
             // A type that is all objects is never an array too: before the arrays of a context are read, nothing has been
             // found, so keeping it or not changes nothing.

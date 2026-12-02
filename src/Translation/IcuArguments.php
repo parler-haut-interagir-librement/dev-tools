@@ -199,7 +199,7 @@ final class IcuArguments
 
             ++$this->offset;
 
-            if (!$this->text($depth, true, $plural) || $this->offset >= $this->length) {
+            if (!$this->text($depth, true, $plural)) {
                 return null;
             }
 

@@ -40,7 +40,7 @@ final class CatalogReader
                 continue;
             }
 
-            $domain = $name['domain'].$name['icu'];
+            $domain = $name['domain'];
 
             try {
                 $messages = $this->loader($name['format'])->load($package->path($file), $name['locale'], $domain)->all($domain);

@@ -60,6 +60,19 @@ final class CatalogReaderTest extends TestCase
         );
     }
 
+    public function testAJsonCatalogIsReadAsJson(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/json"}');
+        // A surrogate pair of JSON is an emoji for its loader, and not for YAML's.
+        $this->put($root.'/translations/emoji.en.json', '{"k": "\\ud83d\\ude00"}');
+
+        [$catalogs, $findings] = new CatalogReader()->read(Package::fromDirectory($root, '', PackageRole::Root));
+
+        self::assertSame([], $findings);
+        self::assertSame(['k' => "\u{1F600}"], $catalogs[0]->messages);
+    }
+
     public function testAMessageThatIsNoStringIsReadAsOne(): void
     {
         $root = $this->temporaryDirectory();
