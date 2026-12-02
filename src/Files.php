@@ -27,7 +27,8 @@ final class Files
     }
 
     /**
-     * Removes a directory and everything in it.
+     * Removes a directory and everything in it. A symbolic link inside is removed, never followed: a path repository
+     * of Composer links a package of the monorepo into `vendor/`.
      */
     public static function removeDirectory(string $directory): void
     {
@@ -38,7 +39,7 @@ final class Files
 
         /** @var SplFileInfo $item */
         foreach ($iterator as $item) {
-            $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
+            $item->isDir() && !$item->isLink() ? rmdir($item->getPathname()) : unlink($item->getPathname());
         }
 
         rmdir($directory);

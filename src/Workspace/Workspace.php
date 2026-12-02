@@ -17,8 +17,8 @@ use Phil\DevTools\Files;
  * - The **installed** packages are those under `vendor/` that ship a `phil-dev.php`: the generated configurations know
  *   their namespaces and layers, and never analyse them.
  *
- * `PHIL_DEV_PACKAGES` — a comma-separated list of directory names or Composer names — narrows what is analysed to
- * those members, so that several batches can each run the tools on their own packages at the same time. Every package
+ * `PHIL_DEV_PACKAGES` — a comma-separated list of directory names, Composer names (`vendor/package`) or Composer names
+ * with a dash for the slash (`vendor-package`) — narrows what is analysed to those members, so that several batches can each run the tools on their own packages at the same time. Every package
  * stays known, so the generated rules are the same.
  *
  * The planned members — `'status' => 'planned'` in their `phil-dev.php` — are analysed like the others, unless the
@@ -122,6 +122,15 @@ final readonly class Workspace
         ));
     }
 
+    /**
+     * Whether some members are left out by name: `PHIL_DEV_PACKAGES`, the packages a command is given, or the member a
+     * command runs on from its directory.
+     */
+    public function isNarrowed(): bool
+    {
+        return null !== $this->only;
+    }
+
     public function isMonorepo(): bool
     {
         return [] !== $this->members;
@@ -186,7 +195,7 @@ final readonly class Workspace
     public function member(string $name): ?Package
     {
         foreach ($this->members as $member) {
-            if ($member->name === $name || basename($member->dir) === $name || $member->relative === $name) {
+            if (self::answersTo($member, $name)) {
                 return $member;
             }
         }
@@ -258,7 +267,20 @@ final readonly class Workspace
             return true;
         }
 
-        return array_any($this->only, static fn (string $name): bool => $package->name === $name || (!$package->isRoot() && (basename($package->dir) === $name || $package->relative === $name)));
+        return array_any($this->only, static fn (string $name): bool => self::answersTo($package, $name));
+    }
+
+    /**
+     * Whether a package goes by this name: its Composer name, with a slash or a dash between the vendor and the
+     * package, or, for a member, its directory's name or its path relative to the root.
+     */
+    private static function answersTo(Package $package, string $name): bool
+    {
+        if ($package->name === $name || str_replace('/', '-', $package->name) === $name) {
+            return true;
+        }
+
+        return !$package->isRoot() && (basename($package->dir) === $name || $package->relative === $name);
     }
 
     /**

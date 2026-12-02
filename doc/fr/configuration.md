@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=765efcebfce351a8b0151f1a444e8895c27cb658990229bee58f8f3bfd310fb1 -->
+<!-- phil-dev source-sha256=b21d576fc0cd3943f6e2eeb373a3804fcd1d324f07831eb16b9d38c42ce754eb -->
 # Configuration
 
 ## L'empilement
@@ -75,6 +75,7 @@ return [
     'twig' => ['paths' => ['templates'], 'loader' => 'tests/twig-loader.php'],
     'js' => ['paths' => ['assets/controllers'], 'rules' => ['style' => ['noNonNullAssertion' => 'off']]],
     'unused' => ['ignore' => ['symfony/polyfill-php86']],
+    'quiet' => ['ignore' => ['acme/finished-format' => 'Finished: the format it reads no longer changes.']],
     'hotspots' => ['files' => 10, 'since' => 'One year ago'],
 ];
 ```
@@ -124,7 +125,8 @@ return [
 | `twig` | `paths`, `loader` | Les dossiers de gabarits ; un fichier PHP qui renvoie l'`Twig\Environment` avec lequel TwigStan compile. |
 | `js` | `paths`, `rules` | Les dossiers de scripts ; des règles Biome par groupe. |
 | | `biome` | Racine seulement : la version de Biome téléchargée. |
-| `unused` | `ignore` | Les paquets que composer-unused laisse de côté, utilisés seulement par la configuration. |
+| `unused` | `ignore` | Les paquets que composer-unused laisse de côté, utilisés seulement par la configuration ; `php` l'est, pour une racine sans code. |
+| `quiet` | `ignore` | Les paquets verrouillés gardés sans version depuis plus de 24 mois, chacun associé à sa raison ; voir [Les paquets silencieux](#les-paquets-silencieux). |
 | `hotspots` | `files`, `since` | Racine seulement : combien de fichiers churn-php affiche, et à partir de quand il lit l'historique. |
 
 ## Un monodépôt
@@ -139,7 +141,27 @@ liste centrale :
   aussi.
 - **La restriction** : `PHIL_DEV_PACKAGES=tilttek-quests,tilttek-quests-bundle composer gates` exécute chaque porte sur
   ces membres seulement ; les règles générées connaissent quand même chaque paquet, si bien que le résultat est le
-  même que dans une exécution complète.
+  même que dans une exécution complète. Un membre se nomme par son dossier, son chemin depuis la racine, son nom
+  Composer (`tilttek/quests`) ou son nom Composer avec un tiret à la place de la barre oblique (`tilttek-quests`) ; la
+  racine, par son seul nom Composer. Les tests suivent : `test` laisse de côté les suites des autres membres, et ce que
+  les motifs de la racine trouvent hors de tout membre, comme `data/*/tests/Unit`, à moins que la racine soit nommée
+  aussi.
+
+## Les paquets silencieux
+
+`phil-dev quiet` signale les paquets verrouillés sans version depuis plus de 24 mois (voir
+[Les commandes](commands.md#quiet)). Un paquet gardé exprès — une bibliothèque terminée, un format qui ne change plus —
+est nommé sous `quiet.ignore` avec la raison pour laquelle il est gardé :
+
+```php
+return [
+    'quiet' => ['ignore' => ['acme/finished-format' => 'Finished: the format it reads no longer changes.']],
+];
+```
+
+Chaque manifeste analysé compte, celui de la racine et ceux des membres. Une raison est exigée : une raison vide, ou une
+liste de noms sans raisons, est refusée. Une exception pour un paquet qui n'est plus silencieux est signalée, pour être
+retirée.
 
 ## Les paquets prévus
 

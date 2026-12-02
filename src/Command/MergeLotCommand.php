@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Phil\DevTools\Command;
 
+use FilesystemIterator;
 use Override;
 use Phil\DevTools\Exception\MergeLockHeld;
 use Phil\DevTools\Files;
@@ -15,6 +16,10 @@ use Phil\DevTools\Merge\MergeMessage;
 use Phil\DevTools\Merge\Worktrees;
 use Phil\DevTools\Process\Executables;
 use Phil\DevTools\Process\ProcessResult;
+use RecursiveCallbackFilterIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -35,7 +40,9 @@ use Symfony\Component\Console\Output\OutputInterface;
       6. checks the merge commit: its parents are main before the merge and the tip of the branch, its subject
          is the one above;
       7. runs composer install in the checkout of main when the merge changed a composer.lock;
-      8. removes the worktree with git worktree remove, then the branch with git branch -d.
+      8. empties the worktree of what installs and the Finder leave behind — vendor/, the vendor/ of each
+         vendor-bin/ tool, every .DS_Store — then removes it with git worktree remove, and the branch with
+         git branch -d.
 
     The first step that fails stops the merge, with its exit code: 2 nothing to merge, 3 locked, 4 tracked files
     modified, 5 rebase, 6 composer install, 7 gate, 8 merge, 9 merge commit, 10 cleanup. A failed rebase or
@@ -323,9 +330,43 @@ final class MergeLotCommand extends WorkspaceCommand
         return $result->successful() && $first.' '.$second === $lines[0] && MergeMessage::subject($lot) === ($lines[1] ?? '');
     }
 
+    /**
+     * Removes what git worktree remove would trip on, once the merge commit is checked: the installed dependencies,
+     * so that the Finder or Spotlight writes no file into a tree git is still deleting, and the `.DS_Store` files the
+     * Finder leaves, which git counts as untracked files. A symbolic link is removed, never followed.
+     */
+    private function emptyForRemoval(string $worktree): void
+    {
+        $tools = glob($worktree.'/vendor-bin/*/vendor', \GLOB_ONLYDIR);
+
+        foreach ([$worktree.'/vendor', ...(false === $tools ? [] : $tools)] as $directory) {
+            if (is_link($directory)) {
+                unlink($directory);
+            } elseif (is_dir($directory)) {
+                Files::removeDirectory($directory);
+            }
+        }
+
+        $files = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
+            new RecursiveDirectoryIterator($worktree, FilesystemIterator::SKIP_DOTS),
+            static fn (SplFileInfo $file): bool => '.git' !== $file->getFilename() && !$file->isLink(),
+        ));
+
+        /** @var SplFileInfo $file */
+        foreach ($files as $file) {
+            if ('.DS_Store' === $file->getFilename()) {
+                unlink($file->getPathname());
+            }
+        }
+    }
+
     private function cleanup(OutputInterface $output, MergeLock $lock, string $top, string $branch, ?string $worktree): ?MergeFailure
     {
         $lock->touch();
+
+        if (null !== $worktree) {
+            $this->emptyForRemoval($worktree);
+        }
 
         if (null !== $worktree && !$this->runner->run(['git', 'worktree', 'remove', $worktree], $top)->successful()) {
             return $this->stop($output, MergeFailure::Cleanup, \sprintf('git worktree remove %s failed; the branch %s is kept.', $worktree, $branch));

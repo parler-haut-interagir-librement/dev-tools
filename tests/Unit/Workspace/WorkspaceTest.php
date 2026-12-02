@@ -163,6 +163,39 @@ final class WorkspaceTest extends TestCase
         self::assertSame(['phil/slug', 'tilttek/dice'], array_map(static fn (Package $package): string => $package->name, $workspace->analysed()));
     }
 
+    public function testTheVariableTakesTheComposerNameWithASlashOrADash(): void
+    {
+        $root = $this->fixture('monorepo');
+        putenv('PHIL_DEV_PACKAGES=phil/slug,phil-slug-bundle');
+
+        try {
+            $workspace = Workspace::load($root);
+        } finally {
+            putenv('PHIL_DEV_PACKAGES');
+        }
+
+        self::assertSame(['phil/slug', 'phil/slug-bundle'], array_map(static fn (Package $package): string => $package->name, $workspace->analysed()));
+        self::assertSame(['phil/slug', 'phil/slug-bundle'], array_map(static fn (Package $package): string => $package->name, $workspace->targets()));
+        self::assertTrue($workspace->isNarrowed());
+    }
+
+    public function testAMemberIsFoundByItsComposerNameWithADash(): void
+    {
+        $workspace = Workspace::load($this->fixture('monorepo'));
+
+        self::assertSame('phil/slug-bundle', $workspace->member('phil-slug-bundle')?->name);
+        self::assertSame(['phil/slug'], array_map(static fn (Package $package): string => $package->name, $workspace->targets(['phil-slug'])));
+        self::assertNull($workspace->member('phil-slug-bundl'));
+        self::assertFalse($workspace->isNarrowed());
+    }
+
+    public function testTheRootIsAnalysedWhenNamedWithADash(): void
+    {
+        $workspace = Workspace::load($this->fixture('monorepo'), ['phil-example-monorepo']);
+
+        self::assertSame(['phil/example-monorepo'], array_map(static fn (Package $package): string => $package->name, $workspace->analysed()));
+    }
+
     public function testAnEmptyVariableNarrowsNothing(): void
     {
         $root = $this->fixture('monorepo');

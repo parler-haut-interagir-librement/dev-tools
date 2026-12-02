@@ -73,6 +73,7 @@ return [
     'twig' => ['paths' => ['templates'], 'loader' => 'tests/twig-loader.php'],
     'js' => ['paths' => ['assets/controllers'], 'rules' => ['style' => ['noNonNullAssertion' => 'off']]],
     'unused' => ['ignore' => ['symfony/polyfill-php86']],
+    'quiet' => ['ignore' => ['acme/finished-format' => 'Finished: the format it reads no longer changes.']],
     'hotspots' => ['files' => 10, 'since' => 'One year ago'],
 ];
 ```
@@ -122,7 +123,8 @@ return [
 | `twig` | `paths`, `loader` | The template directories; a PHP file returning the `Twig\Environment` TwigStan compiles with. |
 | `js` | `paths`, `rules` | The script directories; Biome rules by group. |
 | | `biome` | Root only: the Biome version downloaded. |
-| `unused` | `ignore` | Packages composer-unused leaves out, used only through configuration. |
+| `unused` | `ignore` | Packages composer-unused leaves out, used only through configuration; `php` is, for a root without code. |
+| `quiet` | `ignore` | Locked packages kept without a release for more than 24 months, each mapped to its reason; see [Quiet packages](#quiet-packages). |
 | `hotspots` | `files`, `since` | Root only: how many files churn-php shows, and from when it reads the history. |
 
 ## A monorepo
@@ -134,7 +136,26 @@ The root's `phil-dev.php` lists its own paths and the globs of its members. Two 
   namespace. The members' PSR-4 prefixes are added to Composer's `ClassLoader` of the root, so that the tools that ask
   it where a class lives (`findFile()`, `getPrefixesPsr4()`) find them too.
 - **Narrowing**: `PHIL_DEV_PACKAGES=tilttek-quests,tilttek-quests-bundle composer gates` runs every gate on those
-  members only; the generated rules still know every package, so the result is the same as in a full run.
+  members only; the generated rules still know every package, so the result is the same as in a full run. A member is
+  named by its directory, its path from the root, its Composer name (`tilttek/quests`) or its Composer name with a dash
+  for the slash (`tilttek-quests`); the root, by its Composer name alone. The tests follow: `test` leaves out the suites
+  of the other members, and the root's globs that match outside every member, such as `data/*/tests/Unit`, unless the
+  root is named too.
+
+## Quiet packages
+
+`phil-dev quiet` reports the locked packages without a release for more than 24 months (see
+[Commands](commands.md#quiet)). A package kept on purpose — a finished library, a format that no longer changes — is
+named under `quiet.ignore` with the reason it is kept:
+
+```php
+return [
+    'quiet' => ['ignore' => ['acme/finished-format' => 'Finished: the format it reads no longer changes.']],
+];
+```
+
+Every manifest analysed counts, the root's and those of the members. A reason is required: an empty one, or a list of
+names without reasons, is refused. An exception for a package that is no longer quiet is reported, to be removed.
 
 ## Planned packages
 

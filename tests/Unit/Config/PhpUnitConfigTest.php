@@ -242,6 +242,89 @@ final class PhpUnitConfigTest extends TestCase
             XML, new PhpUnitConfig(Workspace::load($root, ['later'], false), narrowed: true)->generated());
     }
 
+    public function testNarrowedToMembersTheGlobsOutsideEveryMemberAreLeftOut(): void
+    {
+        $root = $this->monorepo();
+        $this->put($root.'/data/rules/tests/Unit/.keep', '');
+        $this->put($root.'/phpunit.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>tests</directory><directory>packages/*/tests/Unit</directory><directory>data/*/tests/Unit</directory></testsuite></testsuites></phpunit>');
+
+        self::assertSame(<<<XML
+            <?xml version="1.0"?>
+            <phpunit><testsuites><testsuite name="Unit"><directory>{$root}/tests</directory><directory>{$root}/packages/later/tests/Unit</directory><exclude>{$root}/packages/active</exclude><exclude>{$root}/packages/someday</exclude></testsuite></testsuites></phpunit>
+
+            XML, new PhpUnitConfig(Workspace::load($root, ['later'], false), narrowed: true)->generated());
+    }
+
+    public function testAMatchOutsideEveryMemberDoesNotStopTheMatchesAfterIt(): void
+    {
+        $root = $this->monorepo();
+        $this->put($root.'/data/rules/tests/Unit/.keep', '');
+        $this->put($root.'/phpunit.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>*/*/tests/Unit</directory></testsuite></testsuites></phpunit>');
+
+        self::assertSame(<<<XML
+            <?xml version="1.0"?>
+            <phpunit><testsuites><testsuite name="Unit"><directory>{$root}/packages/later/tests/Unit</directory><exclude>{$root}/packages/active</exclude><exclude>{$root}/packages/someday</exclude></testsuite></testsuites></phpunit>
+
+            XML, new PhpUnitConfig(Workspace::load($root, ['later'], false), narrowed: true)->generated());
+    }
+
+    public function testAMatchThatIsTheDirectoryOfAMemberStaysWhenNarrowed(): void
+    {
+        $root = $this->monorepo();
+        $this->put($root.'/phpunit.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>packages/*</directory></testsuite></testsuites></phpunit>');
+
+        self::assertSame(<<<XML
+            <?xml version="1.0"?>
+            <phpunit><testsuites><testsuite name="Unit"><directory>{$root}/packages/later</directory><exclude>{$root}/packages/active</exclude><exclude>{$root}/packages/someday</exclude></testsuite></testsuites></phpunit>
+
+            XML, new PhpUnitConfig(Workspace::load($root, ['later'], false), narrowed: true)->generated());
+    }
+
+    public function testADirectoryBesideAMemberWhoseNameStartsTheSameIsOutsideEveryMember(): void
+    {
+        $root = $this->monorepo();
+        $this->put($root.'/packages/later-data/tests/Unit/.keep', '');
+        $this->put($root.'/phpunit.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>packages/*/tests/Unit</directory></testsuite></testsuites></phpunit>');
+
+        self::assertSame(<<<XML
+            <?xml version="1.0"?>
+            <phpunit><testsuites><testsuite name="Unit"><directory>{$root}/packages/later/tests/Unit</directory><exclude>{$root}/packages/active</exclude><exclude>{$root}/packages/someday</exclude></testsuite></testsuites></phpunit>
+
+            XML, new PhpUnitConfig(Workspace::load($root, ['later'], false), narrowed: true)->generated());
+    }
+
+    public function testNarrowedWithTheRootAnalysedTheGlobsOutsideEveryMemberStay(): void
+    {
+        $root = $this->monorepo();
+        $this->put($root.'/data/rules/tests/Unit/.keep', '');
+        $this->put($root.'/phpunit.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>packages/*/tests/Unit</directory><directory>data/*/tests/Unit</directory></testsuite></testsuites></phpunit>');
+
+        self::assertSame(<<<XML
+            <?xml version="1.0"?>
+            <phpunit><testsuites><testsuite name="Unit"><directory>{$root}/packages/later/tests/Unit</directory><directory>{$root}/data/rules/tests/Unit</directory><exclude>{$root}/packages/active</exclude><exclude>{$root}/packages/someday</exclude></testsuite></testsuites></phpunit>
+
+            XML, new PhpUnitConfig(Workspace::load($root, ['phil/root', 'later'], false), narrowed: true)->generated());
+    }
+
+    public function testNotNarrowedTheGlobsOutsideEveryMemberStay(): void
+    {
+        $root = $this->monorepo();
+        $this->put($root.'/data/rules/tests/Unit/.keep', '');
+        $this->put($root.'/phpunit.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>data/*/tests/Unit</directory></testsuite></testsuites></phpunit>');
+
+        self::assertStringContainsString("<directory>{$root}/data/rules/tests/Unit</directory>", (string) new PhpUnitConfig(Workspace::load($root, ['later'], false))->generated());
+    }
+
+    public function testAPackageOnItsOwnKeepsItsGlobsWhenNarrowed(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/alone"}');
+        $this->put($root.'/data/rules/tests/Unit/.keep', '');
+        $this->put($root.'/phpunit.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>data/*/tests/Unit</directory></testsuite></testsuites></phpunit>');
+
+        self::assertStringContainsString("<directory>{$root}/data/rules/tests/Unit</directory>", (string) new PhpUnitConfig(Workspace::load($root, ['other'], false), narrowed: true)->generated());
+    }
+
     public function testNarrowedWithEveryMemberAnalysedOnlyTheGlobsChange(): void
     {
         $root = $this->monorepo();

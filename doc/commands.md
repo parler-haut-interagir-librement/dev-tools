@@ -18,11 +18,12 @@
 | `deptrac` | Generates the Deptrac configuration and checks the layers. |
 | `witnesses` | Checks that PHPStan still reports each forbidden call in its witness. |
 | `generate` | Writes the generated Deptrac, Infection, Psalm, Biome and churn-php configurations under `var/phil-dev/`. |
-| `test [--suite=NAME] [-- arguments]` | Runs the tests with ParaTest, or PHPUnit when ParaTest is missing. |
+| `test [--suite=NAME] [--random[=SEED]] [-- arguments]` | Runs the tests with ParaTest, or PHPUnit when ParaTest is missing or the order is random. |
 | `staged <php-cs-fixer\|phpstan\|twig-cs-fixer> [--in-dir=DIR…]` | Runs a fast gate on the staged files, for the pre-commit hook. |
 | `hooks [--check]` | Installs the git hooks of `captainhook.json` in the git directory the worktrees share, or checks that the checkout has the tools they call. |
 | `audit` | Checks the installed packages against the security advisories. |
 | `unused` | Finds the required packages the code never uses. |
+| `quiet [--months=N] [--today=YYYY-MM-DD]` | Reports the locked packages without a release for more than 24 months; `deps:quiet` is its alias. |
 | `normalize [--fix]` | Checks, or fixes, that every `composer.json` is normalized. |
 | `twig [--fix]` | Checks, or fixes, the code style of the Twig templates. |
 | `twigstan [--strict]` | Analyses the Twig templates with TwigStan, advisory unless `--strict`. |
@@ -113,7 +114,10 @@ and `composer.lock`, gives the copy a path repository on each glob of the root's
 repository of the root's `composer.json` — a neighbouring monorepo whose packages the members require —, its URL made
 absolute, all copied, not linked; installs it, runs `composer-dependency-analyser` with the package's own configuration,
 then PHPUnit with the package's own configuration when it has one, else `phpunit --no-configuration tests`. A failure is
-reported and the next package is checked. `--keep` keeps the copies.
+reported and the next package is checked. `--keep` keeps the copies. The tests of each copy run with `TMPDIR` inside it,
+and with `PHIL_DEV_BROWSER_PORT` and `PHIL_DEV_DRIVER_PORT` set to two ports found free, which a browser suite reads
+through `FreePort` (see [Testing](testing.md#free-ports)) for its web server and its driver: two packages checked at
+once never fight over a fixed port.
 
 The polyfills of the running PHP version and of the earlier ones — `symfony/polyfill-php86` on PHP 8.6 — polyfill
 nothing there, so the analysis would find them unused, though the package requires them for the versions before. When
@@ -223,6 +227,17 @@ with PHPUnit. When the root's configuration holds a glob, such as the `packages/
 planned packages are skipped, `test` and `infection` read `var/phil-dev/phpunit/phpunit.xml`: the root's configuration
 with each glob replaced by the directories it matches, sorted, and without the skipped packages.
 
+While `PHIL_DEV_PACKAGES` names members, `test` reads that configuration too, narrowed as Infection's is: the members
+the variable leaves out are excluded from every suite, Unit included, and from the source, and a glob's match outside
+every member — the tests of data packages kept beside the members, such as `data/*/tests/Unit` — is left out unless the
+variable also names the root. The root's paths written without a glob stay.
+
+`--random` runs the tests in random order, to find a test that depends on another: it passes `--order-by=random` and
+`--random-order-seed` to PHPUnit and prints the seed first, drawn from 1 to 2147483647 unless given. `--random=<seed>`
+replays the same order. It always runs PHPUnit, in one process: ParaTest shuffles the files across its processes but
+keeps the order of the tests inside each class. The default order does not change; `composer test:random` runs the
+Unit suite this way, once a night.
+
 `test`, `infection` and `services test|record` run with `TMPDIR` under `var/tmp/` of the root, unless it already points
 inside the root: the test kernels that keep their cache under the system's temporary directory get one per checkout,
 and a clone and its worktrees can run their tests at the same time.
@@ -249,8 +264,23 @@ check. A missing or malformed `captainhook.json` fails. See
 ## audit, unused, normalize, twig, js
 
 The gates added to `composer gates`, each turned off by `'gates' => ['<name>' => false]` in the root's `phil-dev.php`:
-see [Quality gates](quality-gates.md). `normalize --fix`, `twig --fix` and `js --fix` apply the fixes. `js` also runs
-the script tests of each package that has a `tests/js` directory, with Node.js; `js --fix` leaves them alone.
+see [Quality gates](quality-gates.md). `unused` leaves out `php` for a root whose `autoload` declares no code, such as a
+monorepo that only develops its members: no file of it uses PHP's own symbols. `normalize --fix`, `twig --fix` and
+`js --fix` apply the fixes. `js` also runs the script tests of each package that has a `tests/js` directory, with
+Node.js; `js --fix` leaves them alone.
+
+## quiet
+
+`quiet`, or `composer deps:quiet`, reads the root's `composer.lock`, `require` and `require-dev`, and reports each
+package whose locked version was released more than 24 months before today, by the `time` the lock records:
+`--months` changes the age, `--today` the day it is counted from. Run `composer update` first: the lock records the
+release of the version it holds, not of the latest one. The PSR interfaces (`psr/*`), the polyfills, the packages of the
+workspace and the packages without a release time, such as those of a path repository, are left out.
+
+A package kept on purpose is named under `quiet.ignore` of a manifest with the reason it is kept; a reason is required:
+see [Configuration](configuration.md#quiet-packages). An exception that names no quiet package is reported, so that it
+goes once the package releases again. The command fails while a quiet package has no exception. It is a report, not a
+gate: `composer gates` does not run it.
 
 ## taint, fuzz, sbom
 

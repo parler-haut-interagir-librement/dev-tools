@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=70ea4a978236ee04cac08cd3db70ef192831fba63bda465e5be94e46f57bbe27 -->
+<!-- phil-dev source-sha256=0d5395c8ca6bb375306d6513d56516281e298003b044763234b87f7f302df563 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -10,7 +10,46 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ## Non publié
 
-La prochaine version est la 0.4.0-alpha.
+La prochaine version est la 0.5.0-alpha.
+
+### Ajouté
+
+- `phil-dev quiet`, ou `composer deps:quiet`, signale les paquets de `composer.lock` dont la version verrouillée est
+  sortie il y a plus de 24 mois (`--months`, `--today`), selon l'heure de sortie que consigne le verrou ; les
+  interfaces PSR, les polyfills, les paquets de l'espace de travail et ceux sans heure de sortie sont laissés de côté.
+  Un paquet gardé exprès est nommé sous le `quiet.ignore` d'un manifeste avec sa raison, exigée ; une exception qui ne
+  nomme aucun paquet silencieux est signalée. Un rapport, pas une porte : il échoue tant qu'un paquet silencieux n'a pas
+  d'exception, et `composer gates` ne l'exécute pas. `phil-dev init` écrit le script `deps:quiet`. Voir
+  `doc/commands.md` et `doc/configuration.md`.
+- `phil-dev test --random[=SEED]` exécute les tests dans un ordre aléatoire avec PHPUnit, dans un seul processus, et
+  affiche d'abord la graine ; `--random=<seed>` rejoue cet ordre, et l'ordre par défaut ne change pas. `phil-dev init`
+  écrit le script `test:random`, la suite Unit dans un ordre aléatoire, pour une exécution de nuit. Voir
+  `doc/commands.md`.
+- `Testing\FreePort` donne à un test qui démarre un serveur à lui — le serveur web d'une suite navigateur,
+  chromedriver — un port sur lequel aucun processus n'écoute : `fromEnvironment()` lit `PHIL_DEV_BROWSER_PORT` ou
+  `PHIL_DEV_DRIVER_PORT`, sinon demande au système, et `several()` rend des ports tous différents. `check-packages`
+  fixe les deux variables pour les tests de chaque paquet à des ports qu'il a trouvés libres. Voir `doc/testing.md`.
+
+### Modifié
+
+- `PHIL_DEV_PACKAGES` restreint aussi les tests : `phil-dev test` laisse de côté les suites et la source des membres
+  qu'il ne nomme pas, Unit comprise, comme le fait Infection. Un membre se nomme aussi par son nom Composer avec un
+  tiret à la place de la barre oblique (`tilttek-quests` pour `tilttek/quests`), et la racine par son nom Composer
+  d'une manière ou de l'autre.
+- `merge-lot` retire `vendor/`, le `vendor/` de chaque outil de `vendor-bin/` et chaque `.DS_Store` du *worktree*
+  avant `git worktree remove`, qui refusait un *worktree* où le Finder avait laissé un `.DS_Store`.
+  `Files::removeDirectory()` retire un lien symbolique sans le suivre.
+
+### Corrigé
+
+- `infection --changed`, et `test` restreint par `PHIL_DEV_PACKAGES`, n'exécutent plus les tests qu'un motif de la
+  configuration PHPUnit de la racine trouve hors de tout membre, comme `data/*/tests/Unit`, à moins que la racine soit
+  analysée : leur avertissement de couverture arrêtait l'exécution sous `failOnWarning`.
+- `unused` laisse `php` de côté pour une racine dont l'`autoload` ne déclare aucun code, comme un monodépôt qui ne fait
+  que développer ses membres, où composer-unused le signalait comme un paquet qu'aucun fichier n'utilise ; ailleurs
+  `php` est utilisé, et une exclusion qui ne trouve rien ferait échouer.
+
+## 0.4.0-alpha - 2026-12-02
 
 ### Ajouté
 

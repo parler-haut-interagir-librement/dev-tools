@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=394f79fe4d5aec9ae95e95478687016322457342f634623aa508d1dc11b53697 -->
+<!-- phil-dev source-sha256=4f3a2e3f8d2b5cce6a0ef8dca7d7911a97794c5bad62b7670fc5c8ebde9ac71d -->
 # phil/dev-tools
 
 **Shared development tooling for PHIL and Tilttek packages: quality-tool configurations, Composer scripts,
@@ -39,6 +39,8 @@ dans son *worktree*.
 | `lsp` : les diagnostics de Symfony Language Tools sur chaque application Symfony, chaque code bloquant | Implémenté et testé |
 | `check-translations`, `stamp-translations`, le miroir français de `new` | Implémentés et testés |
 | `check-catalogs` : les messages ICU, les catégories de pluriel, les pluriels à barres et les clés anglaises et françaises des catalogues de traduction | Implémenté et testé |
+| `quiet` : les paquets verrouillés sans version depuis plus de 24 mois, chacun gardé avec sa raison | Implémenté et testé |
+| `test --random`, la graine affichée pour rejouer ; `FreePort`, les ports libres d'une suite navigateur | Implémenté et testé |
 
 ## Documentation
 

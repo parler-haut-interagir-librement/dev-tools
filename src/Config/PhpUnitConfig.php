@@ -22,9 +22,11 @@ use Phil\DevTools\Workspace\Workspace;
  * of the configuration, absolute or not. A skipped package is left out of the
  * directories and excluded from every suite and from the source. A `**` pattern is left for PHPUnit to expand.
  *
- * Narrowed, for Infection, the members the workspace does not analyse — those `PHIL_DEV_PACKAGES` leaves out, or the
- * packages of the changed files — are left out the same way: their tests do not run and their code is not covered.
- * The root's own paths stay.
+ * Narrowed — for Infection, and for `phil-dev test` while `PHIL_DEV_PACKAGES` names members — the members the
+ * workspace does not analyse — those `PHIL_DEV_PACKAGES` leaves out, or the packages of the changed files — are left out
+ * the same way: their tests do not run and their code is not covered. The root's own paths, written without a glob,
+ * stay. In a monorepo, a glob's match outside every member, such as the tests of a data package kept beside the
+ * members, belongs to the root: it stays only while the root is analysed.
  */
 final readonly class PhpUnitConfig
 {
@@ -196,10 +198,26 @@ final readonly class PhpUnitConfig
                 }
             }
 
+            if ($this->belongsToTheRootLeftOut($match)) {
+                continue;
+            }
+
             $matches[] = $match;
         }
 
         return $matches;
+    }
+
+    /**
+     * Whether a match lies outside every member while the narrowed workspace leaves the root out.
+     */
+    private function belongsToTheRootLeftOut(string $match): bool
+    {
+        if (!$this->narrowed || !$this->workspace->isMonorepo() || \in_array($this->workspace->root, $this->workspace->analysed(), true)) {
+            return false;
+        }
+
+        return !array_any($this->workspace->members, static fn (Package $member): bool => str_starts_with($match.'/', $member->dir.'/'));
     }
 
     private function absolutize(DOMDocument $document): void

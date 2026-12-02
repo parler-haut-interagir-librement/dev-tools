@@ -42,7 +42,7 @@
 | `Process\Executables` | The programs of the `PATH`: splitsh-lite, cspell, markdownlint-cli2, Vale, npx. |
 | `Bench\WorkerBench`, `WorkerBenchResult` | The requests of the worker-mode benchmark and their percentiles. |
 | `Services\TestServices` | The real servers and their variables. |
-| `Testing\ServiceUrl`, `HttpRecording` | The helpers of integration tests. |
+| `Testing\ServiceUrl`, `HttpRecording`, `FreePort` | The helpers of integration and browser tests. |
 | `Testing\RouteSmokeTesting`, `SmokeRoutes` | The route smoke test of a test kernel, and the GET routes it requests; see [Testing](testing.md#route-smoke-test). |
 | `Castor\Settings`, `Commands` | What the common Castor tasks read of `PHIL_CASTOR`, and the commands and coverage summaries they build and read; see [Castor tasks](castor.md). |
 | `DevTools`, `Files` | Where this package is, reading its files and removing the directories it generates. |

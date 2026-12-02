@@ -28,6 +28,7 @@ use Phil\DevTools\Command\MergeLotCommand;
 use Phil\DevTools\Command\NewCommand;
 use Phil\DevTools\Command\NormalizeCommand;
 use Phil\DevTools\Command\PhpCommand;
+use Phil\DevTools\Command\QuietCommand;
 use Phil\DevTools\Command\SbomCommand;
 use Phil\DevTools\Command\ServicesCommand;
 use Phil\DevTools\Command\SplitCommand;
@@ -74,6 +75,7 @@ final class Application extends Console
             new AuditCommand($root, $runner),
             new NormalizeCommand($root, $runner),
             new UnusedCommand($root, $runner),
+            new QuietCommand($root, $runner),
             new TwigCommand($root, $runner),
             new StagedCommand($root, $runner),
             new HooksCommand($root, $runner),

@@ -21,6 +21,26 @@ final class UnusedCommandTest extends CommandTestCase
         self::assertSame($root, $this->runner->runs[0]['directory']);
     }
 
+    public function testARootWithoutCodeLeavesPhpOutAndEachPackageOnce(): void
+    {
+        $root = $this->package(['packages' => ['packages/*'], 'unused' => ['ignore' => ['ext-intl']]], ['autoload' => [], 'autoload-dev' => ['files' => ['vendor/phil/dev-tools/resources/autoload-members.php']]]);
+        $this->put($root.'/packages/a/composer.json', '{"name": "phil/a"}');
+        $this->put($root.'/packages/a/phil-dev.php', "<?php return ['unused' => ['ignore' => ['ext-intl']]];");
+        $tester = $this->tester($root, 'unused', [new ProcessResult(0)]);
+
+        self::assertSame(0, $tester->execute([]));
+        self::assertSame([$root.'/vendor-bin/composer-unused/vendor/bin/composer-unused '.$root.'/composer.json --no-progress --excludePackage=php --excludePackage=ext-intl'], $this->runner->commands());
+    }
+
+    public function testARootWithCodeKeepsPhp(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'unused', [new ProcessResult(0)]);
+
+        self::assertSame(0, $tester->execute([]));
+        self::assertSame([$root.'/vendor-bin/composer-unused/vendor/bin/composer-unused '.$root.'/composer.json --no-progress'], $this->runner->commands());
+    }
+
     public function testTheGateCanBeTurnedOff(): void
     {
         $root = $this->package(['gates' => ['unused' => false]]);

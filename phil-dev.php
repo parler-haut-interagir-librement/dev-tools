@@ -7,6 +7,7 @@ use Phil\DevTools\Command\WorkspaceCommand;
 use Phil\DevTools\Config\PhpUnitConfig;
 use Phil\DevTools\Matrix\Version;
 use Phil\DevTools\Process\LocalProcessRunner;
+use Phil\DevTools\Testing\FreePort;
 use Phil\DevTools\Translation\PluralCategories;
 
 /*
@@ -42,14 +43,19 @@ return [
     'infection' => [
         'mutators' => [
             // The two numbers of a version, matched as digits when the matrix is read, multiply the same as strings.
-            'CastInt' => ['ignore' => [Version::class.'::id']],
+            // A port read from the variable, matched as one to five digits, is compared with 65535 as a number either way.
+            'CastInt' => ['ignore' => [Version::class.'::id'], 'ignoreSourceCodeByRegex' => ['.*\(int\) \$value > self::HIGHEST.*']],
             // The root a command runs on exists, so realpath() never returns false for it; a document DOM has loaded
             // always saves.
-            'CastString' => ['ignore' => [WorkspaceCommand::class.'::testEnvironment', PhpUnitConfig::class.'::generated']],
+            // The name of a socket that has just been bound is a string: it is false only for a socket already closed.
+            'CastString' => ['ignore' => [WorkspaceCommand::class.'::testEnvironment', PhpUnitConfig::class.'::generated'], 'ignoreSourceCodeByRegex' => ['.*\$name = \(string\) stream_socket_get_name.*']],
             // The elements of a document are read into a list whose keys are 0, 1, 2… either way: preserving them changes nothing.
             'FalseValue' => ['ignore' => [PhpUnitConfig::class.'::expand']],
             // A timeout a nanosecond longer or shorter, reached at its instant or the one after, cannot be told apart.
-            'IncrementInteger' => ['ignoreSourceCodeByRegex' => ['.*\$timeout \* 1_000_000_000;', '.*\(hrtime\(true\) - \$start\) / 1_000_000;']],
+            // The first port found free is the same whether one probe is asked for, none or two, and the two ports read are
+            // the same whether a third is probed or not. The bounds of the seed a draw gives cannot be told apart by a test:
+            // the draw is random.
+            'IncrementInteger' => ['ignoreSourceCodeByRegex' => ['.*\$timeout \* 1_000_000_000;', '.*\(hrtime\(true\) - \$start\) / 1_000_000;', '.*FreePort::several\(2\);', '.*return self::several\(1, \$host\)\[0\];', '.*random_int\(1, self::MAX_SEED\).*']],
             // A Unicode property is kept without `u` when its range ends in printable ASCII: each range of the table lies
             // wholly inside it or wholly beyond it, and none ends on the last printable character, so its start tells the
             // same as its end, and `<` the same as `<=`.
@@ -57,7 +63,7 @@ return [
             // numbers asked about, from 0 to 1000, give the same categories from -1 or up to 999. The quote that opens a
             // literal is followed by `{`, `}`, `|` or `#`, never by an apostrophe: reading on from the next character or
             // the one after it finds the same closing apostrophe.
-            'DecrementInteger' => ['ignoreSourceCodeByRegex' => ['.*\$timeout \* 1_000_000_000;', '.*\(hrtime\(true\) - \$start\) / 1_000_000;', '.*\$range\[1\] <= self::LAST\).*', '.*\$number = 0; \$number <= self::LAST;.*', '.*for \(\$this->offset \+= 2; .*']],
+            'DecrementInteger' => ['ignoreSourceCodeByRegex' => ['.*\$timeout \* 1_000_000_000;', '.*\(hrtime\(true\) - \$start\) / 1_000_000;', '.*\$range\[1\] <= self::LAST\).*', '.*\$number = 0; \$number <= self::LAST;.*', '.*for \(\$this->offset \+= 2; .*', '.*return self::several\(1, \$host\)\[0\];', '.*random_int\(1, self::MAX_SEED\).*']],
             'LessThanOrEqualTo' => ['ignoreSourceCodeByRegex' => ['.*\$range\[1\] <= self::LAST\).*', '.*\$number = 0; \$number <= self::LAST;.*']],
             // A value kept as `false` is as set as `true` for isset(). The plural categories are kept by the instance for
             // speed alone: a test sees the same answer either way.
@@ -71,10 +77,15 @@ return [
             // test sees neither. The status cache of PHP is cleared before the lock's time is read, against a lock another
             // merge moved since the last look; PHPUnit's process keeps no such cache across a file changed from outside,
             // so no test can tell it from its absence.
+            // Every probe of a port is closed when the function that holds them returns, so closing them in a `finally`, one by
+            // one, frees them no sooner for anything a test can bind.
+            'UnwrapFinally' => ['ignore' => [FreePort::class.'::several']],
+            'Foreach_' => ['ignore' => [FreePort::class.'::several']],
             // A package on its own is reloaded as itself, its own name for the only package analysed, which is all it holds either way;
             // and the names reach a test that only asks whether one is among them, as a list or as a map.
             'ReturnRemoval' => ['ignore' => [InfectionCommand::class.'::owners']],
-            'UnwrapArrayValues' => ['ignore' => [InfectionCommand::class.'::owners'], 'ignoreSourceCodeByRegex' => ['.*\$variables = array_values\(.*', '.*\$missing = array_values\(.*', '.*\$names = array_values\(array_diff\(\$names, \$rootNames\)\);']],
+            'UnwrapArrayValues' => ['ignore' => [InfectionCommand::class.'::owners'], 'ignoreSourceCodeByRegex' => ['.*\$variables = array_values\(.*', '.*\$missing = array_values\(.*', '.*return array_values\(array_filter\(\$this->workspace->members.*', '.*\$names = array_values\(array_diff\(\$names, \$rootNames\)\);']],
+            // The members left out only reach loops, which read each one whatever its key.
             // What is left of the names once the root's is taken out only reaches a loop, which reads each name whatever its key.
             // The variables of a compiled route are all names, never numbers, and the keys of the keys given are only
             // compared as strings by array_diff(): PHPStan asks for the filter and the cast to know the types, and the
@@ -83,7 +94,8 @@ return [
             'UnwrapArrayMap' => ['ignoreSourceCodeByRegex' => ['.*array_diff\(array_map\(strval\(\.\.\.\), array_keys\(\$given\)\).*']],
             // The members are sorted by directory, so a member whose directory is the start of another's comes first and the
             // longer one, tested later, takes the file back: the slash only keeps the first from being the last match.
-            'ConcatOperandRemoval' => ['ignore' => [InfectionCommand::class.'::owners']],
+            // A socket server on an address with no scheme is a TCP one.
+            'ConcatOperandRemoval' => ['ignore' => [InfectionCommand::class.'::owners'], 'ignoreSourceCodeByRegex' => ['.*stream_socket_server\(.tcp://.*']],
             'FunctionCallRemoval' => ['ignoreSourceCodeByRegex' => ['proc_close\(\$process\);', 'usleep\(self::POLL_MICROSECONDS\);', 'clearstatcache\(true, \$this->path\);']],
         ],
     ],

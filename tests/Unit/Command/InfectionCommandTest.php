@@ -6,12 +6,38 @@ namespace Phil\DevTools\Tests\Unit\Command;
 
 use Phil\DevTools\Command\InfectionCommand;
 use Phil\DevTools\Process\ProcessResult;
+use Phil\DevTools\Workspace\Workspace;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(InfectionCommand::class)]
 final class InfectionCommandTest extends CommandTestCase
 {
+    /**
+     * The variables the command reads, as the shell that runs the suite set them: each test starts without them, so
+     * that a base ref or a narrowing exported for a batch never changes what the tests expect, and gets them back.
+     *
+     * @var array<string, string|false>
+     */
+    private array $environment = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        foreach ([InfectionCommand::BASE_VARIABLE, Workspace::PACKAGES_VARIABLE] as $name) {
+            $this->environment[$name] = getenv($name);
+            putenv($name);
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->environment as $name => $value) {
+            putenv(false === $value ? $name : $name.'='.$value);
+        }
+        parent::tearDown();
+    }
+
     public function testTheWholeCode(): void
     {
         $root = $this->fixture('monorepo');
@@ -162,14 +188,8 @@ final class InfectionCommandTest extends CommandTestCase
     public function testTheBaseRefFromTheVariable(): void
     {
         $root = $this->fixture('monorepo');
-        putenv('PHIL_DEV_BASE_REF=develop');
-
-        try {
-            $tester = $this->tester($root, 'infection', [new ProcessResult(0, "def456\n"), new ProcessResult(0, "src/A.php\n")]);
-            $tester->execute(['--changed' => null]);
-        } finally {
-            putenv('PHIL_DEV_BASE_REF');
-        }
+        $tester = $this->tester($root, 'infection', [new ProcessResult(0, "def456\n"), new ProcessResult(0, "src/A.php\n")]);
+        $this->withEnvironment('PHIL_DEV_BASE_REF', 'develop', static fn (): int => $tester->execute(['--changed' => null]));
 
         self::assertSame('git merge-base develop HEAD', $this->runner->commands()[0]);
         self::assertStringContainsString(' --diff-filter=AMR def456 -- ', $this->runner->commands()[1]);
@@ -262,6 +282,32 @@ final class InfectionCommandTest extends CommandTestCase
         self::assertStringContainsString('<exclude>'.$root.'/packages/slug-bundle</exclude>', $phpUnit);
         self::assertStringContainsString('<exclude>'.$root.'/packages/tilttek-dice</exclude>', $phpUnit);
         self::assertStringNotContainsString('<exclude>'.$root.'/packages/slug</exclude>', $phpUnit);
+    }
+
+    public function testTheChangedFilesOfAMemberLeaveOutTheTestsOfTheDataDirectories(): void
+    {
+        $root = (string) realpath($this->fixture('monorepo'));
+        $this->put($root.'/data/rules/tests/Unit/RulesTest.php', '<?php');
+        $this->put($root.'/phpunit.dist.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>packages/*/tests</directory><directory>data/*/tests/Unit</directory></testsuite></testsuites></phpunit>');
+        $tester = $this->tester($root, 'infection', [new ProcessResult(0, "abc123\n"), new ProcessResult(0, "packages/slug/src/C.php\n"), new ProcessResult(0)]);
+
+        $this->withEnvironment('PHIL_DEV_SKIP_PLANNED', null, static fn (): int => $tester->execute(['--changed' => 'main']));
+
+        $phpUnit = (string) file_get_contents($root.'/var/phil-dev/phpunit/phpunit.xml');
+        self::assertStringContainsString('<directory>'.$root.'/packages/slug/tests</directory>', $phpUnit);
+        self::assertStringNotContainsString($root.'/data/rules', $phpUnit);
+    }
+
+    public function testTheChangedFilesOfTheRootKeepTheTestsOfTheDataDirectories(): void
+    {
+        $root = (string) realpath($this->fixture('monorepo'));
+        $this->put($root.'/data/rules/tests/Unit/RulesTest.php', '<?php');
+        $this->put($root.'/phpunit.dist.xml', '<phpunit><testsuites><testsuite name="Unit"><directory>packages/*/tests</directory><directory>data/*/tests/Unit</directory></testsuite></testsuites></phpunit>');
+        $tester = $this->tester($root, 'infection', [new ProcessResult(0, "abc123\n"), new ProcessResult(0, "src/A.php\n"), new ProcessResult(0)]);
+
+        $this->withEnvironment('PHIL_DEV_SKIP_PLANNED', null, static fn (): int => $tester->execute(['--changed' => 'main']));
+
+        self::assertStringContainsString('<directory>'.$root.'/data/rules/tests/Unit</directory>', (string) file_get_contents($root.'/var/phil-dev/phpunit/phpunit.xml'));
     }
 
     public function testAFileOfAMemberWhoseNameStartsLikeAnotherBelongsToItsOwnMember(): void
