@@ -5,3 +5,7 @@ includes:
 
 parameters:
     tmpDir: var/phpstan
+
+    # This package keeps no SQL: the rule on the queries of Doctrine runs on it all the same.
+    phil:
+        sqlLiteral: true

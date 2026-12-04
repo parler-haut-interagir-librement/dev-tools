@@ -29,7 +29,29 @@ rules:
     - Phil\DevTools\PhpStan\Rules\InheritedPropertyRedeclarationRule
     - Phil\DevTools\PhpStan\Rules\ArrayMergeInLoopRule
 
+# The rule on the SQL and DQL of Doctrine, and the literal-string stubs of phpstan-doctrine it completes, behind one
+# switch: `phil.sqlLiteral`, off here. A project turns it on in its own phpstan.neon once each validator of names it
+# keeps declares `@return literal-string`, with no baseline. See doc/quality-gates.md.
+parametersSchema:
+    phil: structure([
+        sqlLiteral: bool()
+    ])
+
+conditionalTags:
+    Phil\DevTools\PhpStan\Rules\SqlLiteralRule:
+        phpstan.rules.rule: %phil.sqlLiteral%
+
+services:
+    -
+        class: Phil\DevTools\PhpStan\Rules\SqlLiteralRule
+
 parameters:
+    phil:
+        sqlLiteral: false
+
+    doctrine:
+        literalString: %phil.sqlLiteral%
+
     level: max
 
     # phpVersion comes from config/matrix.json, through phpstan-workspace.php: from the floor to the next PHP.

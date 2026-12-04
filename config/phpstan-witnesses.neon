@@ -15,6 +15,7 @@ rules:
     - Phil\DevTools\PhpStan\Rules\ChainedAssignmentRule
     - Phil\DevTools\PhpStan\Rules\InheritedPropertyRedeclarationRule
     - Phil\DevTools\PhpStan\Rules\ArrayMergeInLoopRule
+    - Phil\DevTools\PhpStan\Rules\SqlLiteralRule
 
 parameters:
     level: 0
