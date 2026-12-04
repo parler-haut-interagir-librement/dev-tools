@@ -95,7 +95,7 @@ checkout, `/app` in the container and the host's path outside, and neither may r
 the next PHP runs as:
 
 ```bash
-vendor/bin/phil-dev php next -- php vendor-bin/phpstan/vendor/bin/phpstan analyse --no-progress
+vendor/bin/phil-dev php next -- php vendor-bin/phpstan/vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 ```
 
 `check-packages --symfony` pins, in each temporary copy, the `symfony/*` requirements written at the floor to the version

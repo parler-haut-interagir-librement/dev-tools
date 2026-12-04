@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=0d5395c8ca6bb375306d6513d56516281e298003b044763234b87f7f302df563 -->
+<!-- phil-dev source-sha256=723f5db0789c87e5909b2fb18beec526a53fea275def4cc04d227bd0b4a6cc66 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -10,7 +10,13 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ## Non publié
 
-La prochaine version est la 0.4.0-alpha.
+### Modifié
+
+- `phil-dev staged phpstan` lance PHPStan avec `--memory-limit=1G`, ses processus parallèles aussi : sous les 128 Mo
+  que fixe souvent un `php.ini`, un processus plantait et le hook de pré-commit échouait. Le script Composer `phpstan`
+  qu'écrit `phil-dev init` passe la même limite à l'analyse complète.
+
+## 0.4.0-alpha - 2026-12-02
 
 ### Ajouté
 
