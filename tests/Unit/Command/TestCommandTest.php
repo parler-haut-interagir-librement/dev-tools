@@ -271,16 +271,17 @@ final class TestCommandTest extends CommandTestCase
     {
         $root = $this->package();
         $this->put($root.'/vendor/bin/paratest', '');
-        $tester = $this->tester($root, 'test', [new ProcessResult(0), new ProcessResult(0), new ProcessResult(0)]);
+        $tester = $this->tester($root, 'test', [new ProcessResult(0), new ProcessResult(0), new ProcessResult(0), new ProcessResult(0)]);
 
-        self::assertSame(0, $tester->execute(['--suite' => 'Unit', '--timezone' => ['UTC'], '--timezones' => true, 'arguments' => ['--filter=X']]));
+        self::assertSame(0, $tester->execute(['--suite' => 'Unit', '--timezone' => ['UTC', 'Pacific/Chatham'], '--timezones' => true, 'arguments' => ['--filter=X']]));
         self::assertSame([
             $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=UTC' --testsuite=Unit --filter=X",
+            $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=Pacific/Chatham' --testsuite=Unit --filter=X",
             $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=America/Toronto' --testsuite=Unit --filter=X",
             $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=Asia/Kathmandu' --testsuite=Unit --filter=X",
         ], $this->runner->commands());
-        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp'], $this->runner->runs[2]['environment']);
-        self::assertSame("Timezone UTC\nTimezone America/Toronto\nTimezone Asia/Kathmandu\n", $tester->getDisplay());
+        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp'], $this->runner->runs[3]['environment']);
+        self::assertSame("Timezone UTC\nTimezone Pacific/Chatham\nTimezone America/Toronto\nTimezone Asia/Kathmandu\n", $tester->getDisplay());
     }
 
     public function testEveryPassRunsAndTheFailedOnesAreNamed(): void

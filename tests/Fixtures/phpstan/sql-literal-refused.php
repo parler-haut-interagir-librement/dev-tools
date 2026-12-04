@@ -16,6 +16,7 @@ final class RefusedReports
      * @param array<string, string> $values
      * @param list<string>          $columns
      * @param list<list<list<literal-string>>> $deep
+     * @param int|string            $either
      */
     public function __construct(
         private Connection $connection,
@@ -29,6 +30,8 @@ final class RefusedReports
         private array $columns,
         private array $deep,
         private mixed $anything,
+        private int|string $either,
+        private object $thing,
     ) {
     }
 
@@ -49,6 +52,10 @@ final class RefusedReports
         $this->maybe?->where($this->table);
         $this->builder->select($this->deep);
         $this->builder->set('title', $this->anything);
+        $this->builder->orderBy($this->table, $this->table);
+        $this->builder->where($this->either);
+        $this->builder->where($this->thing);
+        $this->builder->from($this->connection);
     }
 
     public function orm(): void

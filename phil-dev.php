@@ -89,8 +89,10 @@ return [
             'Foreach_' => ['ignore' => [FreePort::class.'::several']],
             // A package on its own is reloaded as itself, its own name for the only package analysed, which is all it holds either way;
             // and the names reach a test that only asks whether one is among them, as a list or as a map.
+            // The timezones of the passes are only walked by foreach: without their duplicates, keyed 0, 2 or 0, 1, the
+            // passes are the same.
             'ReturnRemoval' => ['ignore' => [InfectionCommand::class.'::owners']],
-            'UnwrapArrayValues' => ['ignore' => [InfectionCommand::class.'::owners'], 'ignoreSourceCodeByRegex' => ['.*\$variables = array_values\(.*', '.*\$missing = array_values\(.*', '.*return array_values\(array_filter\(\$this->workspace->members.*', '.*\$names = array_values\(array_diff\(\$names, \$rootNames\)\);']],
+            'UnwrapArrayValues' => ['ignore' => [InfectionCommand::class.'::owners'], 'ignoreSourceCodeByRegex' => ['.*return array_values\(array_unique\(\$timezones\)\);', '.*\$variables = array_values\(.*', '.*\$missing = array_values\(.*', '.*return array_values\(array_filter\(\$this->workspace->members.*', '.*\$names = array_values\(array_diff\(\$names, \$rootNames\)\);']],
             // The members left out only reach loops, which read each one whatever its key.
             // What is left of the names once the root's is taken out only reaches a loop, which reads each name whatever its key.
             // The variables of a compiled route are all names, never numbers, and the keys of the keys given are only

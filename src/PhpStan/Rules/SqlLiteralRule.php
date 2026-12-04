@@ -143,11 +143,13 @@ final class SqlLiteralRule implements Rule
         $arguments = null;
 
         if (null === $class) {
-            [$class, $arguments] = $this->query($receiver, $method) ?? [null, null];
-        }
+            $query = $this->query($receiver, $method);
 
-        if (null === $class) {
-            return [];
+            if (null === $query) {
+                return [];
+            }
+
+            [$class, $arguments] = $query;
         }
 
         $errors = [];
@@ -219,7 +221,11 @@ final class SqlLiteralRule implements Rule
     private function query(Type $receiver, string $method): ?array
     {
         foreach (self::METHOD_ARGUMENTS as $class => $methods) {
-            $arguments = $methods[$method] ?? (self::CONNECTION === $class && array_any(self::CONNECTION_PREFIXES, static fn (string $prefix): bool => str_starts_with($method, $prefix)) ? [[0, 'query', false]] : null);
+            $arguments = $methods[$method] ?? null;
+
+            if (null === $arguments && self::CONNECTION === $class && array_any(self::CONNECTION_PREFIXES, static fn (string $prefix): bool => str_starts_with($method, $prefix))) {
+                $arguments = [[0, 'query', false]];
+            }
 
             if (null !== $arguments && $this->is($receiver, $class)) {
                 return [$class, $arguments];
@@ -255,6 +261,10 @@ final class SqlLiteralRule implements Rule
         return new ObjectType($class)->isSuperTypeOf($type)->yes();
     }
 
+    /**
+     * Whether every value the type may take is safe in a query; an array's keys, which are never arrays, are checked as
+     * at the deepest level.
+     */
     private function isSafe(Type $type, int $depth): bool
     {
         if ($type->isNull()->yes()) {
@@ -273,7 +283,7 @@ final class SqlLiteralRule implements Rule
 
         return $depth < self::DEPTH
             && $type->isArray()->yes()
-            && $this->isSafe($type->getIterableKeyType(), $depth + 1)
+            && $this->isSafe($type->getIterableKeyType(), self::DEPTH)
             && $this->isSafe($type->getIterableValueType(), $depth + 1);
     }
 

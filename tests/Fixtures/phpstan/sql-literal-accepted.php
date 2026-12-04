@@ -21,6 +21,8 @@ final class AcceptedReports
      * @param 'ASC'|'DESC'          $order
      * @param list<literal-string>  $columns
      * @param array<literal-string, literal-string> $values
+     * @param list<list<literal-string>> $grid
+     * @param list<string>          $titles
      */
     public function __construct(
         private Connection $connection,
@@ -34,6 +36,8 @@ final class AcceptedReports
         private array $columns,
         private array $values,
         private string $title,
+        private array $grid,
+        private array $titles,
     ) {
     }
 
@@ -56,6 +60,8 @@ final class AcceptedReports
         $this->builder->join('r', 'author', 'a', null)->leftJoin('r', 'tag', 't', $nothing === null ? null : 'a.id = t.author');
         $this->maybe?->where('1 = 1');
         $this->builder->select(1);
+        $this->builder->select($this->grid);
+        $this->connection->fetchOne(...$this->titles);
     }
 
     public function orm(Expr\Comparison|Expr\Func $predicate, Expr\Literal $literal, Expr\OrderBy $sort): void
@@ -66,6 +72,7 @@ final class AcceptedReports
         $this->entities->createQuery('SELECT r FROM '.self::class.' r');
         $this->entities->createNativeQuery('SELECT id FROM report', $this);
         $this->entities->getRepository($this->title);
+        $this->entities->fetchOne($this->title);
     }
 
     public function notDoctrine(Unrelated $unrelated): void
