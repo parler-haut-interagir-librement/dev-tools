@@ -31,6 +31,7 @@
 | `PhpStan\Rules\ClassNameMustEndWithComponentRule` | The PHPStan rule on the names of Twig and Live Components; see [below](#phpstan-rules). |
 | `PhpStan\Rules\PsrLogContextRule` | The PHPStan rule on the message and context of PSR-3 logger calls; see [below](#phpstan-rules). |
 | `PhpStan\Rules\DoctrineMappingTypeRule`, `HmacSecretKeyRule`, `ChainedAssignmentRule`, `InheritedPropertyRedeclarationRule`, `ArrayMergeInLoopRule`, `LoopAssignmentFinder` | The PHPStan rules on Doctrine mappings, HMAC keys, chained assignments, properties declared again and merges in loops; see [below](#phpstan-rules). |
+| `PhpStan\Rules\SqlLiteralRule` | The PHPStan rule on the SQL and DQL given to Doctrine, behind the `phil.sqlLiteral` switch; see [below](#phpstan-rules). |
 | `Conventions\ConfigurationConventions`, `ConfigurationTreeReader`, `RecipeReader`, `ConfigurationOption`, `TreeFrame`, `TreeFrameKind` | The conventions of a bundle configuration that `check-config` reports. |
 | `Fuzz\RegexGenerator`, `Fuzz\Regex\*` | The strings a regular expression accepts, drawn with a fixed seed, for the fuzz targets and the tests; see [Security checks](security.md#strings-drawn-from-a-regular-expression). |
 | `Process\ProcessRunner`, `LocalProcessRunner`, `ProcessResult` | The processes the commands run, without a shell, with a timeout when one is given, their error output captured with the standard one on request. |
@@ -70,6 +71,8 @@
 | `resources/docs/words.txt`, `resources/docs/vale/Phil/` | The shared words of cspell, and the Vale style. |
 | `resources/php/Dockerfile` | The image of a PHP of the matrix. |
 | `resources/psalm/request-host.phpstub` | The model of the `request_host` taint of `phil-dev taint`. |
+| `resources/psalm/request-input.phpstub` | What a client sends through a Symfony request, as a taint source of `phil-dev taint`. |
+| `resources/psalm/sql.phpstub` | The SQL sinks of the query builders of DBAL and the ORM and of an entity manager, for `phil-dev taint`. |
 | `resources/autoload-members.php` | The member autoloader, for a monorepo's `autoload-dev`. |
 
 ## PHPStan rules
@@ -89,6 +92,7 @@ else at run time, and read attributes and names as written, without loading thei
 | `ChainedAssignmentRule` | `phil.chainedAssignment` | A chained assignment neither gives one new object to several targets nor passes on the value written to a property with a `set` hook. |
 | `InheritedPropertyRedeclarationRule` | `phil.propertyRedeclaration` | A class does not declare again a property a parent declares `private` or `static`. |
 | `ArrayMergeInLoopRule` | `phil.arrayMergeInLoop` | A loop does not merge an array into itself with `array_merge()` or `array_merge_recursive()`. |
+| `SqlLiteralRule` | `phil.sqlLiteral` | The SQL or DQL given to a connection, an entity manager or a query builder of Doctrine is a literal string, an integer, a class string, null or an expression object; off until a project sets `phil.sqlLiteral`. |
 
 A suffix tells the role of a class at a glance, as `Interface`, `Trait` and `Abstract…` do, and keeps a name clear of
 the words PHP reserves: `ListComponent` is a valid class name, `List` is not. The rule replaces

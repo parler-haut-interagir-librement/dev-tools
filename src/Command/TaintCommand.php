@@ -17,6 +17,9 @@ use Symfony\Component\Console\Output\OutputInterface;
     installed in vendor-bin/psalm, in taint analysis mode: it follows what comes from a request, a file or the
     environment to an HTML page, an SQL query, a shell, a file path or unserialize().
 
+    Psalm's own messages go to the error output. When it gives no JSON report, what it printed instead is shown,
+    then the command fails.
+
     Only the taint issues are reported: PHPStan stays the analyser of the gates, and what else Psalm finds is
     left to it. The analysis is slower and runs as its own script, before a release and once a week.
     TXT)]
@@ -48,7 +51,13 @@ final class TaintCommand extends WorkspaceCommand
         $issues = json_decode($result->output, true);
 
         if (!\is_array($issues)) {
-            $output->writeln('Psalm gave no report: run it with --output-format=console to see why.');
+            // What Psalm printed instead of its report, an error or the report of another format asked after --, is
+            // what tells why: it is shown as it is.
+            if ('' !== trim($result->output)) {
+                $output->writeln(trim($result->output), OutputInterface::OUTPUT_RAW);
+            }
+
+            $output->writeln('Psalm gave no JSON report: what it printed, if anything, is above.');
 
             return self::FAILURE;
         }

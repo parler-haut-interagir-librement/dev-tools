@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=2a9409c02c97408f7b4e09f4a43dbd8e8a0a444e8bbd2b178010003ad23dec3f -->
+<!-- phil-dev source-sha256=131be6a9a70675a6140bd0cf5633169c1f54c6c939e648be93bf45e7e2673c3a -->
 # La matrice des versions
 
 Chaque paquet est testé sur deux versions de PHP et de Symfony, que liste `config/matrix.json` ; `phil-dev matrix` les
@@ -13,9 +13,14 @@ Symfony de `check-packages --symfony` et les contraintes du squelette lisent tou
     ],
     "symfony": [
         {"version": "8.2", "status": "floor"}
-    ]
+    ],
+    "timezones": ["America/Toronto", "Asia/Kathmandu"]
 }
 ```
+
+`timezones` liste les fuseaux horaires où les tests passent aussi, chacun un nom que PHP connaît : `phil-dev test
+--timezones`, ou `composer test:timezones`, exécute les suites une fois dans chacun. America/Toronto est derrière UTC,
+et Asia/Kathmandu devant lui d'une fraction d'heure : un test qui ne tient qu'en UTC échoue dans l'un d'eux.
 
 ## La politique
 

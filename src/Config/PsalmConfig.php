@@ -26,6 +26,13 @@ use Phil\DevTools\Workspace\Workspace;
  * addresses built on it, the `Host` header, an absolute address of the router — to the body, the template context or
  * the action of an email, where a link on it would send its reader and its token to the client's host. The model is
  * the stub `resources/psalm/request-host.phpstub`; Psalm reports such a path as `TaintedCustom`.
+ *
+ * The stub `resources/psalm/request-input.phpstub` makes what a client sends through a Symfony request — its query,
+ * its form body, its cookies, its raw body — a source of every taint Psalm knows: Psalm's own Symfony plugin, which
+ * does as much, is not loaded, since the generated configuration sits away from the workspace's composer.json. The
+ * stub `resources/psalm/sql.phpstub` adds the SQL sinks the Doctrine plugin leaves out: every fragment given to the
+ * query builders of DBAL and the ORM, and the DQL and the native SQL of an entity manager; an identifier the connection
+ * or its platform quotes escapes the taint.
  */
 final readonly class PsalmConfig
 {
@@ -108,6 +115,8 @@ final readonly class PsalmConfig
             '    </taintAnalysis>',
             '    <stubs>',
             '        <file name="'.self::escape(DevTools::resource('psalm/request-host.phpstub')).'" />',
+            '        <file name="'.self::escape(DevTools::resource('psalm/request-input.phpstub')).'" />',
+            '        <file name="'.self::escape(DevTools::resource('psalm/sql.phpstub')).'" />',
             '    </stubs>',
         ];
 

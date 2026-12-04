@@ -18,7 +18,7 @@
 | `deptrac` | Generates the Deptrac configuration and checks the layers. |
 | `witnesses` | Checks that PHPStan still reports each forbidden call in its witness. |
 | `generate` | Writes the generated Deptrac, Infection, Psalm, Biome and churn-php configurations under `var/phil-dev/`. |
-| `test [--suite=NAME] [--random[=SEED]] [-- arguments]` | Runs the tests with ParaTest, or PHPUnit when ParaTest is missing or the order is random. |
+| `test [--suite=NAME] [--random[=SEED]] [--timezone=NAME]… [--timezones] [-- arguments]` | Runs the tests with ParaTest, or PHPUnit when ParaTest is missing or the order is random; once per timezone asked for. |
 | `staged <php-cs-fixer\|phpstan\|twig-cs-fixer> [--in-dir=DIR…]` | Runs a fast gate on the staged files, for the pre-commit hook. |
 | `hooks [--check]` | Installs the git hooks of `captainhook.json` in the git directory the worktrees share, or checks that the checkout has the tools they call. |
 | `audit` | Checks the installed packages against the security advisories. |
@@ -237,6 +237,13 @@ variable also names the root. The root's paths written without a glob stay.
 replays the same order. It always runs PHPUnit, in one process: ParaTest shuffles the files across its processes but
 keeps the order of the tests inside each class. The default order does not change; `composer test:random` runs the
 Unit suite this way, once a night.
+
+`--timezone=<name>`, repeatable, runs the tests once in each timezone named, with `date.timezone` set to it: ParaTest
+passes it to the PHP of each of its workers (`--passthru-php`), PHPUnit sets it for itself (`-d`). `--timezones` adds
+the timezones of `config/matrix.json`, America/Toronto and Asia/Kathmandu. Each pass is announced by `Timezone <name>`,
+every pass runs, and the command fails when one fails, naming the timezones that did; a name PHP does not know is
+refused before any runs. A configuration that sets `date.timezone` itself keeps its own. `composer test:timezones`
+runs every suite in the timezones of the matrix, once a night.
 
 `test`, `infection` and `services test|record` run with `TMPDIR` under `var/tmp/` of the root, unless it already points
 inside the root: the test kernels that keep their cache under the system's temporary directory get one per checkout,

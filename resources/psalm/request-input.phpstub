@@ -1,0 +1,47 @@
+<?php
+
+// What a client sends through a Symfony request, as a source of every taint Psalm knows (`input`): a value of its
+// query string, of its form body or of its cookies — the three `InputBag` of a request — and its raw body, as text or
+// decoded from JSON. Psalm's own Symfony plugin declares as much, but the configuration `phil-dev taint` generates
+// does not load it: Psalm enables a library's plugin from the composer.json beside its configuration, and the
+// generated one sits under var/phil-dev/.
+//
+// The attributes of a request, its server variables and its headers stay out: `request-host.phpstub` models the host
+// they may carry, and the attributes are what the router and the application set.
+//
+// Each class keeps the declaration of its library; the methods it does not list keep theirs.
+
+namespace Symfony\Component\HttpFoundation {
+    final class InputBag extends ParameterBag
+    {
+        /** @psalm-taint-source input */
+        public function get(string $key, mixed $default = null): string|int|float|bool|null {}
+
+        /**
+         * @return array<mixed>
+         *
+         * @psalm-taint-source input
+         */
+        public function all(?string $key = null): array {}
+
+        /** @psalm-taint-source input */
+        public function getString(string $key, string $default = ''): string {}
+    }
+
+    class Request
+    {
+        /**
+         * @return string|resource
+         *
+         * @psalm-taint-source input
+         */
+        public function getContent(bool $asResource = false) {}
+
+        /**
+         * @return array<mixed>
+         *
+         * @psalm-taint-source input
+         */
+        public function toArray(): array {}
+    }
+}

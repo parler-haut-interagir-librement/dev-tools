@@ -12,9 +12,14 @@ prints them. No script names a version: the PHP range of PHPStan, the images of 
     ],
     "symfony": [
         {"version": "8.2", "status": "floor"}
-    ]
+    ],
+    "timezones": ["America/Toronto", "Asia/Kathmandu"]
 }
 ```
+
+`timezones` lists the timezones the tests also pass in, each a name PHP knows: `phil-dev test --timezones`, or
+`composer test:timezones`, runs the suites once in each. America/Toronto is behind UTC, and Asia/Kathmandu ahead of it
+by a fraction of an hour: a test that holds only in UTC fails in one of them.
 
 ## The policy
 

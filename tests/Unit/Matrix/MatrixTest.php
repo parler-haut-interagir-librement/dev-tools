@@ -27,6 +27,7 @@ final class MatrixTest extends TestCase
         self::assertSame(VersionStatus::Floor, $matrix->floor('php')->status);
         self::assertSame(VersionStatus::Floor, $matrix->floor('symfony')->status);
         self::assertNull($matrix->floor('symfony')->image);
+        self::assertSame(['America/Toronto', 'Asia/Kathmandu'], $matrix->timezones());
     }
 
     public function testAMatrix(): void
@@ -55,6 +56,18 @@ final class MatrixTest extends TestCase
         ]));
 
         self::assertSame(['min' => 80500, 'max' => 80599], $matrix->phpVersionRange());
+        self::assertSame([], $matrix->timezones());
+    }
+
+    public function testTheTimezones(): void
+    {
+        $matrix = Matrix::load($this->matrix([
+            'php' => [['version' => '8.5', 'status' => 'floor', 'image' => 'php:8.5-cli']],
+            'symfony' => [['version' => '8.2', 'status' => 'floor']],
+            'timezones' => ['UTC', 'Pacific/Chatham'],
+        ]));
+
+        self::assertSame(['UTC', 'Pacific/Chatham'], $matrix->timezones());
     }
 
     public function testAnUnknownVersion(): void
@@ -99,6 +112,10 @@ final class MatrixTest extends TestCase
         yield 'an unknown status' => [['php' => [['version' => '8.5', 'status' => 'old', 'image' => 'x']], 'symfony' => $symfony], 'each php version'];
         yield 'an entry that is no object' => [['php' => ['8.5'], 'symfony' => $symfony], 'each php version'];
         yield 'a version that is no string' => [['php' => [['version' => 8.5, 'status' => 'floor', 'image' => 'x']], 'symfony' => $symfony], 'each php version'];
+        yield 'timezones that are no list' => [['php' => $php, 'symfony' => $symfony, 'timezones' => 'UTC'], '"timezones" is a list of timezone names, such as America/Toronto.'];
+        yield 'timezones keyed by name' => [['php' => $php, 'symfony' => $symfony, 'timezones' => ['east' => 'America/Toronto']], '"timezones" is a list of timezone names'];
+        yield 'an unknown timezone' => [['php' => $php, 'symfony' => $symfony, 'timezones' => ['UTC', 'Mars/Olympus']], '"Mars/Olympus" is not a timezone PHP knows.'];
+        yield 'a timezone that is no string' => [['php' => $php, 'symfony' => $symfony, 'timezones' => [5]], '"int" is not a timezone PHP knows.'];
         yield 'an image that is no string' => [['php' => [['version' => '8.5', 'status' => 'floor', 'image' => 3]], 'symfony' => $symfony], 'each php version'];
     }
 

@@ -24,6 +24,8 @@ final class PsalmConfigTest extends TestCase
         $this->put($root.'/composer.json', '{"name": "phil/x", "autoload": {"psr-4": {"Phil\\\\X\\\\": "src/"}}}');
         mkdir($root.'/src');
         $stub = DevTools::resource('psalm/request-host.phpstub');
+        $input = DevTools::resource('psalm/request-input.phpstub');
+        $sql = DevTools::resource('psalm/sql.phpstub');
 
         $expected = <<<XML
             <?xml version="1.0"?>
@@ -54,6 +56,8 @@ final class PsalmConfigTest extends TestCase
                 </taintAnalysis>
                 <stubs>
                     <file name="{$stub}" />
+                    <file name="{$input}" />
+                    <file name="{$sql}" />
                 </stubs>
             </psalm>
 

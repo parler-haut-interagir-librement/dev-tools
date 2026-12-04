@@ -50,6 +50,24 @@ generated configuration loads it whenever the workspace installs `doctrine/dbal`
 `doctrine/persistence` or `doctrine/collections`, whatever the root's `composer.json` requires. The packages are
 libraries: `markAllNonInternalCodeAsApi` treats every class not marked `@internal` as an API.
 
+The plugin follows the queries of `Connection`. `resources/psalm/sql.phpstub` adds the sinks it leaves out: every
+fragment given to the query builders of DBAL and the ORM — a selected expression, a table, a join and its condition, a
+predicate, a sort, the values of an insert — and the DQL and the native SQL of an entity manager; an identifier the
+connection or its platform quotes escapes the taint. `resources/psalm/request-input.phpstub` makes what a client sends
+through a Symfony request a source: a value of its query string, of its form body or of its cookies, and its raw body.
+Psalm's own Symfony plugin declares as much, but Psalm enables a library's plugin from the `composer.json` beside its
+configuration, and the generated one sits under `var/phil-dev/`.
+
+```php
+$builder->orderBy($request->query->getString('sort'));                       // TaintedSql
+$builder->orderBy(match ($request->query->getString('sort')) { 'title' => 'title', default => 'id' });
+$builder->where('title = :title')->setParameter('title', $request->query->getString('title'));
+```
+
+PHPStan's `phil.sqlLiteral` (see [Quality gates](quality-gates.md#a-query-is-built-from-literal-strings)) asks for a
+literal string wherever the query of Doctrine is built: the two complete each other, Psalm following what a request
+carries, PHPStan what the configuration or any other string brings.
+
 ```php
 $pdo->query("SELECT body FROM notes WHERE title = '".$_GET['title']."'"); // TaintedSql
 $pdo->prepare('INSERT INTO notes (body) VALUES (?)')->execute([$_POST['body']]);

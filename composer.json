@@ -147,6 +147,7 @@
         "test:next": "@php bin/phil-dev php next",
         "test:random": "@php bin/phil-dev test --suite=Unit --random",
         "test:services": "@php bin/phil-dev services test",
+        "test:timezones": "@php bin/phil-dev test --timezones",
         "test:unit": "@php bin/phil-dev test --suite=Unit",
         "twig": "@php bin/phil-dev twig",
         "twig:fix": "@php bin/phil-dev twig --fix",
@@ -184,6 +185,7 @@
         "test:next": "The tests on the next PHP of the matrix, in its Docker image.",
         "test:random": "The Unit suite in random order, its seed printed: --random=<seed> replays it; nightly.",
         "test:services": "The Integration suite against the MySQL, PostgreSQL and Gotenberg of phil-dev services.",
+        "test:timezones": "The tests once in each timezone of the version matrix, America/Toronto and Asia/Kathmandu; nightly.",
         "twig": "The code style of the Twig templates, with Twig-CS-Fixer.",
         "twigstan": "The Twig templates analysed by TwigStan; a script of its own."
     }

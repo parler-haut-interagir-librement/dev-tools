@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=723f5db0789c87e5909b2fb18beec526a53fea275def4cc04d227bd0b4a6cc66 -->
+<!-- phil-dev source-sha256=e8c7f5df4cf8e86031940195f222c38c746e6eff84a51518cff046fb1266244b -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -10,7 +10,38 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ## Non publié
 
+### Ajouté
+
+- `SqlLiteralRule` (`phil.sqlLiteral`) : le SQL ou le DQL donné à Doctrine est une chaîne littérale, un entier, une
+  *class-string*, null ou un objet d'expression — la requête de `Connection::prepare()`, `executeQuery()`,
+  `executeCacheQuery()`, `executeStatement()`, `fetch*()` et `iterate*()`, la table et les clés des données et des
+  critères de `insert()`, `update()` et `delete()`, le DQL et le SQL natif d'un gestionnaire d'entités, et les
+  fragments des constructeurs de requêtes de DBAL et de l'ORM que les stubs `literalString` de phpstan-doctrine
+  laissent de côté. La règle et `doctrine.literalString` attendent derrière un seul interrupteur, `phil.sqlLiteral`,
+  éteint dans `config/phpstan.neon` : un projet l'allume une fois que chaque validateur de noms qu'il garde déclare
+  `@return literal-string`, sans base de référence. Ce paquet l'allume. Son témoin est
+  `tests/Witnesses/PhpStan/SqlLiteral.php`. Voir `doc/quality-gates.md`.
+- `phil-dev taint` charge `resources/psalm/sql.phpstub`, les puits SQL que le plugin Doctrine de Psalm laisse de côté :
+  chaque fragment donné aux constructeurs de requêtes de DBAL et de l'ORM, et le DQL et le SQL natif d'un gestionnaire
+  d'entités ; un identifiant que la connexion ou sa plateforme met entre guillemets échappe à la propagation. Il charge
+  aussi `resources/psalm/request-input.phpstub`, qui fait de la chaîne de requête, du corps de formulaire, des témoins
+  et du corps brut d'une requête Symfony une source : le plugin Symfony de Psalm n'est jamais activé, puisque Psalm
+  lit le `composer.json` voisin de la configuration générée. Un test d'intégration prouve qu'une valeur de la requête
+  donnée à `orderBy()`, `where()`, `createQuery()`, `createNativeQuery()` ou `fetchOne()` est signalée comme
+  `TaintedSql`, et qu'un tri choisi parmi des littéraux, un paramètre lié et un identifiant mis entre guillemets ne le
+  sont pas. Voir `doc/security.md`.
+- `phil-dev test --timezone=<name>`, répétable, et `--timezones`, qui ajoute les `timezones` de `config/matrix.json`,
+  America/Toronto et Asia/Kathmandu : les tests s'exécutent une fois dans chacun, avec `date.timezone` réglé par
+  ParaTest pour ses processus ou par PHPUnit pour lui-même ; toutes les passes s'exécutent, et la commande échoue en
+  nommant les fuseaux en cause. `Matrix::timezones()` les lit, chacun vérifié contre les fuseaux que PHP connaît. Le
+  script Composer `test:timezones`, qu'écrit `phil-dev init`, exécute ainsi toutes les suites, une fois par nuit. Voir
+  `doc/commands.md` et `doc/version-matrix.md`.
+
 ### Modifié
+
+- `phil-dev taint` affiche ce que Psalm a écrit quand il ne rend pas de rapport JSON — une erreur, ou le rapport d'un
+  autre `--output-format` donné après `--` — avant d'échouer : le message renvoyait le lecteur à une nouvelle
+  exécution.
 
 - `phil-dev staged phpstan` lance PHPStan avec `--memory-limit=1G`, ses processus parallèles aussi : sous les 128 Mo
   que fixe souvent un `php.ini`, un processus plantait et le hook de pré-commit échouait. Le script Composer `phpstan`

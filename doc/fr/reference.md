@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=7d5e53cd2c0a871a4a3b3d46ea83974f516d7fe2adb183c830cd1b6ab6190eb4 -->
+<!-- phil-dev source-sha256=2e6b28b44f2f2fd033850f86f7faa0176627f878fdd0568b706c42696d3e2da9 -->
 # Référence
 
 | Type | Rôle |
@@ -32,6 +32,7 @@
 | `PhpStan\Rules\ClassNameMustEndWithComponentRule` | La règle PHPStan sur les noms des Twig Components et des Live Components ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\PsrLogContextRule` | La règle PHPStan sur le message et le contexte des appels à un journaliseur PSR-3 ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\DoctrineMappingTypeRule`, `HmacSecretKeyRule`, `ChainedAssignmentRule`, `InheritedPropertyRedeclarationRule`, `ArrayMergeInLoopRule`, `LoopAssignmentFinder` | Les règles PHPStan sur les mappings Doctrine, les clés HMAC, les affectations en chaîne, les propriétés déclarées de nouveau et les fusions dans les boucles ; voir [plus bas](#les-règles-phpstan). |
+| `PhpStan\Rules\SqlLiteralRule` | La règle PHPStan sur le SQL et le DQL donnés à Doctrine, derrière l'interrupteur `phil.sqlLiteral` ; voir [plus bas](#les-règles-phpstan). |
 | `Conventions\ConfigurationConventions`, `ConfigurationTreeReader`, `RecipeReader`, `ConfigurationOption`, `TreeFrame`, `TreeFrameKind` | Les conventions de la configuration d'un bundle que signale `check-config`. |
 | `Fuzz\RegexGenerator`, `Fuzz\Regex\*` | Les chaînes qu'une expression régulière accepte, tirées avec un germe fixe, pour les cibles de fuzzing et les tests ; voir [Les vérifications de sécurité](security.md#des-chaînes-tirées-dune-expression-régulière). |
 | `Process\ProcessRunner`, `LocalProcessRunner`, `ProcessResult` | Les processus qu'exécutent les commandes, sans shell, avec un délai quand on en donne un, leur sortie d'erreur capturée avec la sortie standard sur demande. |
@@ -71,6 +72,8 @@
 | `resources/docs/words.txt`, `resources/docs/vale/Phil/` | Les mots communs de cspell, et le style de Vale. |
 | `resources/php/Dockerfile` | L'image d'un PHP de la matrice. |
 | `resources/psalm/request-host.phpstub` | Le modèle de la propagation `request_host` de `phil-dev taint`. |
+| `resources/psalm/request-input.phpstub` | Ce qu'un client envoie par une requête Symfony, comme source de propagation de `phil-dev taint`. |
+| `resources/psalm/sql.phpstub` | Les puits SQL des constructeurs de requêtes de DBAL et de l'ORM et d'un gestionnaire d'entités, pour `phil-dev taint`. |
 | `resources/autoload-members.php` | Le chargeur automatique des membres, pour l'`autoload-dev` d'un monodépôt. |
 
 ## Les règles PHPStan
@@ -91,6 +94,7 @@ leurs classes.
 | `ChainedAssignmentRule` | `phil.chainedAssignment` | Une affectation en chaîne ne donne pas un même nouvel objet à plusieurs cibles et ne transmet pas la valeur écrite dans une propriété dotée d'un hook `set`. |
 | `InheritedPropertyRedeclarationRule` | `phil.propertyRedeclaration` | Une classe ne déclare pas de nouveau une propriété qu'un parent déclare `private` ou `static`. |
 | `ArrayMergeInLoopRule` | `phil.arrayMergeInLoop` | Une boucle ne fusionne pas un tableau dans lui-même avec `array_merge()` ou `array_merge_recursive()`. |
+| `SqlLiteralRule` | `phil.sqlLiteral` | Le SQL ou le DQL donné à une connexion, un gestionnaire d'entités ou un constructeur de requêtes de Doctrine est une chaîne littérale, un entier, une *class-string*, null ou un objet d'expression ; éteinte tant qu'un projet ne règle pas `phil.sqlLiteral`. |
 
 Un suffixe dit d'un coup d'œil le rôle d'une classe, comme le font `Interface`, `Trait` et `Abstract…`, et garde un nom
 à l'écart des mots que PHP réserve : `ListComponent` est un nom de classe valide, `List` ne l'est pas. La règle

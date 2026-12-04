@@ -9,6 +9,7 @@ use Phil\DevTools\Matrix\Version;
 use Phil\DevTools\Process\LocalProcessRunner;
 use Phil\DevTools\Testing\FreePort;
 use Phil\DevTools\Translation\PluralCategories;
+use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 
 /*
  * What phil/dev-tools reads of itself: it is checked through its own shared configurations.
@@ -21,6 +22,11 @@ return [
         // the autoloader of the workspace it lints, whose Symfony kernel and console this package does not require. The
         // common Castor tasks run inside Castor, which gives them its functions; what they decide is in `src/Castor`.
         'excludePaths' => ['resources/castor/tasks.php', 'config/arkitect.php', 'config/php-cs-fixer.php', 'config/rector.php', 'config/twig-loader.php', 'tests/Fuzz/*', 'resources/lint/app.php'],
+    ],
+    'rector' => [
+        // The rule on the queries of Doctrine and its test name Doctrine's classes by strings: this package does not
+        // require Doctrine, and the classes Rector finds under those names are the stand-ins of the test fixtures.
+        'skip' => [StringClassNameToClassConstantRector::class => ['src/PhpStan/Rules/SqlLiteralRule.php', 'tests/Unit/PhpStan/Rules/SqlLiteralRuleTest.php']],
     ],
     'deptrac' => [
         // The recorder of HttpRecording is the PHPUnit bridge's: the helper only exists for the tests of packages.
@@ -83,8 +89,10 @@ return [
             'Foreach_' => ['ignore' => [FreePort::class.'::several']],
             // A package on its own is reloaded as itself, its own name for the only package analysed, which is all it holds either way;
             // and the names reach a test that only asks whether one is among them, as a list or as a map.
+            // The timezones of the passes are only walked by foreach: without their duplicates, keyed 0, 2 or 0, 1, the
+            // passes are the same.
             'ReturnRemoval' => ['ignore' => [InfectionCommand::class.'::owners']],
-            'UnwrapArrayValues' => ['ignore' => [InfectionCommand::class.'::owners'], 'ignoreSourceCodeByRegex' => ['.*\$variables = array_values\(.*', '.*\$missing = array_values\(.*', '.*return array_values\(array_filter\(\$this->workspace->members.*', '.*\$names = array_values\(array_diff\(\$names, \$rootNames\)\);']],
+            'UnwrapArrayValues' => ['ignore' => [InfectionCommand::class.'::owners'], 'ignoreSourceCodeByRegex' => ['.*return array_values\(array_unique\(\$timezones\)\);', '.*\$variables = array_values\(.*', '.*\$missing = array_values\(.*', '.*return array_values\(array_filter\(\$this->workspace->members.*', '.*\$names = array_values\(array_diff\(\$names, \$rootNames\)\);']],
             // The members left out only reach loops, which read each one whatever its key.
             // What is left of the names once the root's is taken out only reaches a loop, which reads each name whatever its key.
             // The variables of a compiled route are all names, never numbers, and the keys of the keys given are only

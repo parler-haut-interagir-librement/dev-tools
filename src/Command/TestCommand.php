@@ -6,6 +6,7 @@ namespace Phil\DevTools\Command;
 
 use Override;
 use Phil\DevTools\Config\PhpUnitConfig;
+use Phil\DevTools\Matrix\Matrix;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -29,6 +30,12 @@ use Symfony\Component\Console\Output\OutputInterface;
     another: ParaTest would shuffle the files but keep the order of the tests inside each class. The seed,
     given or drawn, is printed first, and --random=<seed> replays that order. Without it, the order is
     PHPUnit's default.
+
+    --timezone=<name> runs the tests with date.timezone set to that timezone, by ParaTest for each of its
+    workers or by PHPUnit for itself, once for each
+    --timezone given; --timezones adds the timezones of config/matrix.json (America/Toronto, Asia/Kathmandu),
+    where a test that holds only in UTC fails. Each pass is announced, all of them run, and the command fails
+    when one does. A configuration that sets date.timezone itself keeps its own.
     TXT)]
 final class TestCommand extends WorkspaceCommand
 {
@@ -41,6 +48,8 @@ final class TestCommand extends WorkspaceCommand
         $this
             ->addOption('suite', null, InputOption::VALUE_REQUIRED, 'Only this test suite, such as Unit or Integration')
             ->addOption('random', null, InputOption::VALUE_OPTIONAL, 'Run the tests in random order, with this seed or a drawn one, printed for a replay', false)
+            ->addOption('timezone', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Run the tests once in this timezone, such as America/Toronto; repeatable')
+            ->addOption('timezones', null, InputOption::VALUE_NONE, 'Run the tests once in each timezone of the version matrix')
             ->addArgument('arguments', InputArgument::IS_ARRAY, 'More arguments for ParaTest or PHPUnit, after --');
     }
 
@@ -51,6 +60,16 @@ final class TestCommand extends WorkspaceCommand
         $root = $workspace->root;
         $paratest = $root->path('vendor/bin/paratest');
         $random = $input->getOption('random');
+        $timezones = $this->timezones($input);
+
+        foreach ($timezones as $timezone) {
+            if (!\in_array($timezone, timezone_identifiers_list(), true)) {
+                $output->writeln(\sprintf('<error>--timezone takes a timezone PHP knows, such as America/Toronto: "%s" is not one.</error>', $timezone));
+
+                return self::INVALID;
+            }
+        }
+
         // ParaTest shuffles the files, not the tests of a class: a random order runs in one PHPUnit process.
         $parallel = false === $random && is_file($paratest) && $root->manifest->flag('phpunit', 'parallel', true);
         $command = [$parallel ? $paratest : $root->path('vendor/bin/phpunit')];
@@ -81,6 +100,46 @@ final class TestCommand extends WorkspaceCommand
         /** @var list<string> $arguments */
         $arguments = $input->getArgument('arguments');
 
-        return $this->runner->run([...$command, ...$arguments], $root->dir, $this->testEnvironment())->exitCode;
+        if ([] === $timezones) {
+            return $this->runner->run([...$command, ...$arguments], $root->dir, $this->testEnvironment())->exitCode;
+        }
+
+        $failed = [];
+
+        foreach ($timezones as $timezone) {
+            $output->writeln(\sprintf('Timezone %s', $timezone));
+
+            // ParaTest hands the setting to the PHP of each of its workers; PHPUnit sets it for itself.
+            $setting = $parallel ? ["--passthru-php='-d' 'date.timezone=".$timezone."'"] : ['-d', 'date.timezone='.$timezone];
+
+            if (!$this->runner->run([$command[0], ...$setting, ...\array_slice($command, 1), ...$arguments], $root->dir, $this->testEnvironment())->successful()) {
+                $failed[] = $timezone;
+            }
+        }
+
+        if ([] === $failed) {
+            return self::SUCCESS;
+        }
+
+        $output->writeln(\sprintf('<error>The tests fail in %s.</error>', implode(', ', $failed)));
+
+        return self::FAILURE;
+    }
+
+    /**
+     * The timezones of the passes asked for, each once, in the order given, then those of the matrix.
+     *
+     * @return list<string>
+     */
+    private function timezones(InputInterface $input): array
+    {
+        /** @var list<string> $timezones */
+        $timezones = $input->getOption('timezone');
+
+        if (true === $input->getOption('timezones')) {
+            $timezones = [...$timezones, ...Matrix::load()->timezones()];
+        }
+
+        return array_values(array_unique($timezones));
     }
 }

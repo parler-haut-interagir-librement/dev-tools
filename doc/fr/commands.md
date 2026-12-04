@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=0714578a256d4cad0fd6fcfd73961a2578ce753ef00c868fc0795a303a447bf8 -->
+<!-- phil-dev source-sha256=86e72efd2b677f235ecc2aaaa730f6dbc3f142cd3d77246dc19e9d0a515b4fcf -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -19,7 +19,7 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `deptrac` | Génère la configuration de Deptrac et vérifie les couches. |
 | `witnesses` | Vérifie que PHPStan signale encore chaque appel interdit dans son témoin. |
 | `generate` | Écrit sous `var/phil-dev/` les configurations générées de Deptrac, d'Infection, de Psalm, de Biome et de churn-php. |
-| `test [--suite=NAME] [--random[=SEED]] [-- arguments]` | Exécute les tests avec ParaTest, ou PHPUnit quand ParaTest manque ou que l'ordre est aléatoire. |
+| `test [--suite=NAME] [--random[=SEED]] [--timezone=NAME]… [--timezones] [-- arguments]` | Exécute les tests avec ParaTest, ou PHPUnit quand ParaTest manque ou que l'ordre est aléatoire ; une fois par fuseau demandé. |
 | `staged <php-cs-fixer\|phpstan\|twig-cs-fixer> [--in-dir=DIR…]` | Exécute une porte rapide sur les fichiers indexés, pour le hook de pré-commit. |
 | `hooks [--check]` | Installe les hooks git de `captainhook.json` dans le dossier git que partagent les *worktrees*, ou vérifie que la copie de travail a les outils qu'ils appellent. |
 | `audit` | Compare les paquets installés aux avis de sécurité. |
@@ -249,6 +249,14 @@ sans motif restent.
 qu'on la donne. `--random=<seed>` rejoue le même ordre. Il exécute toujours PHPUnit, dans un seul processus : ParaTest
 mélange les fichiers entre ses processus mais garde l'ordre des tests dans chaque classe. L'ordre par défaut ne change
 pas ; `composer test:random` exécute ainsi la suite Unit, une fois par nuit.
+
+`--timezone=<name>`, répétable, exécute les tests une fois dans chaque fuseau nommé, avec `date.timezone` réglé sur
+lui : ParaTest le passe au PHP de chacun de ses processus (`--passthru-php`), PHPUnit le règle pour lui-même (`-d`).
+`--timezones` ajoute les fuseaux de `config/matrix.json`, America/Toronto et Asia/Kathmandu. Chaque passe est annoncée
+par `Timezone <name>`, toutes les passes s'exécutent, et la commande échoue quand l'une échoue, en nommant les fuseaux
+en cause ; un nom que PHP ne connaît pas est refusé avant toute exécution. Une configuration qui règle elle-même
+`date.timezone` garde le sien. `composer test:timezones` exécute toutes les suites dans les fuseaux de la matrice, une
+fois par nuit.
 
 `test`, `infection` et `services test|record` s'exécutent avec `TMPDIR` sous le `var/tmp/` de la racine, à moins
 qu'il pointe déjà dans la racine : les noyaux de test qui gardent leur cache sous le dossier temporaire du système en
