@@ -113,7 +113,7 @@ final readonly class Initializer
             'cs' => 'vendor-bin/php-cs-fixer/vendor/bin/php-cs-fixer check --diff',
             'cs:fix' => 'vendor-bin/php-cs-fixer/vendor/bin/php-cs-fixer fix',
             'phpstan' => [
-                'vendor-bin/phpstan/vendor/bin/phpstan analyse --no-progress',
+                'vendor-bin/phpstan/vendor/bin/phpstan analyse --no-progress --memory-limit=1G',
                 $bin.' witnesses',
             ],
             'rector' => 'vendor-bin/rector/vendor/bin/rector process --dry-run',

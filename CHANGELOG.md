@@ -7,6 +7,14 @@ All notable changes to `phil/dev-tools` will be documented in this file.
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- `phil-dev staged phpstan` runs PHPStan with `--memory-limit=1G`, its parallel workers too: under the 128 MB a
+  `php.ini` often sets, a worker crashed and the pre-commit hook failed. The `phpstan` Composer script `phil-dev init`
+  writes passes the same limit to the full analysis.
+
 ## 0.4.0-alpha - 2026-12-02
 
 ### Added

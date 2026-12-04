@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e21d293c6e8ffd1d9491d8debdcda714adeeaac104c234af216827d3a33bcbc1 -->
+<!-- phil-dev source-sha256=0714578a256d4cad0fd6fcfd73961a2578ce753ef00c868fc0795a303a447bf8 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -260,8 +260,9 @@ Les portes du hook de pré-commit sur les fichiers de l'index : `staged php-cs-f
 fichiers PHP ajoutés, copiés, modifiés ou renommés, `staged twig-cs-fixer` sur les gabarits Twig ;
 `--in-dir=packages/`, répétable, garde ceux qui sont sous un dossier. Aucun fichier indexé du type passe. Les noms
 sont lus dans `git diff --cached -z` et remis à l'outil comme arguments distincts, après `--`, jamais par un shell :
-voir [Le travail dans un monodépôt](workflow.md#les-hooks). PHPStan à qui on ne donne que des fichiers que sa
-configuration exclut dit `No files found to analyse.` et échoue ; `staged phpstan` passe alors.
+voir [Le travail dans un monodépôt](workflow.md#les-hooks). PHPStan tourne avec `--memory-limit=1G`, ses processus
+parallèles aussi : sous les 128 Mo que fixe souvent un `php.ini`, un processus plante. PHPStan à qui on ne donne que
+des fichiers que sa configuration exclut dit `No files found to analyse.` et échoue ; `staged phpstan` passe alors.
 
 ## hooks
 

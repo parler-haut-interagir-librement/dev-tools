@@ -135,7 +135,7 @@
         "js:fix": "@php bin/phil-dev js --fix",
         "lint:apps": "@php bin/phil-dev lint-apps",
         "phpstan": [
-            "vendor-bin/phpstan/vendor/bin/phpstan analyse --no-progress",
+            "vendor-bin/phpstan/vendor/bin/phpstan analyse --no-progress --memory-limit=1G",
             "@php bin/phil-dev witnesses"
         ],
         "rector": "vendor-bin/rector/vendor/bin/rector process --dry-run",

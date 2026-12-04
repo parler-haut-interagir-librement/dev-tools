@@ -20,8 +20,9 @@ use Symfony\Component\Console\Output\OutputInterface;
     The names are read from git separated by NUL bytes and handed to the tool as arguments of their own, after --,
     never through a shell: a staged file named with spaces, quotes, a semicolon or a leading dash stays one path.
 
-    PHPStan given only files its configuration excludes — excludePaths, a manifest phil-dev.php — finds nothing to
-    analyse and passes.
+    PHPStan runs with --memory-limit=1G, its workers too: under the 128 MB a php.ini often sets, a worker crashes.
+    Given only files its configuration excludes — excludePaths, a manifest phil-dev.php — it finds nothing to analyse
+    and passes.
 
         phil-dev staged php-cs-fixer
         phil-dev staged phpstan --in-dir=packages/
@@ -30,13 +31,14 @@ final class StagedCommand extends WorkspaceCommand
 {
     /**
      * Each tool: its directory under `vendor-bin/`, its binary, its arguments before the files, the extension of the
-     * files it reads.
+     * files it reads. PHPStan's memory limit holds for its parallel workers too: under the 128 MB a php.ini often
+     * sets, a worker crashes.
      *
      * @var array<string, array{string, string, list<string>, string}>
      */
     public const array TOOLS = [
         'php-cs-fixer' => ['php-cs-fixer', 'php-cs-fixer', ['check', '--diff', '--path-mode=intersection'], 'php'],
-        'phpstan' => ['phpstan', 'phpstan', ['analyse', '--no-progress'], 'php'],
+        'phpstan' => ['phpstan', 'phpstan', ['analyse', '--no-progress', '--memory-limit=1G'], 'php'],
         'twig-cs-fixer' => ['twig', 'twig-cs-fixer', ['lint', '--no-cache'], 'twig'],
     ];
 

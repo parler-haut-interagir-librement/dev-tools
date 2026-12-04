@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=a30ef7a87e28950d2a88a477fe12a7144bfb36c2df60cc6a82e3aa33b9e12484 -->
+<!-- phil-dev source-sha256=2a9409c02c97408f7b4e09f4a43dbd8e8a0a444e8bbd2b178010003ad23dec3f -->
 # La matrice des versions
 
 Chaque paquet est testé sur deux versions de PHP et de Symfony, que liste `config/matrix.json` ; `phil-dev matrix` les
@@ -99,7 +99,7 @@ leurs conteneurs avec les chemins de la copie de travail, `/app` dans le contene
 l'extérieur, et aucun ne peut lire ceux de l'autre. L'analyse complète sur le prochain PHP s'exécute ainsi :
 
 ```bash
-vendor/bin/phil-dev php next -- php vendor-bin/phpstan/vendor/bin/phpstan analyse --no-progress
+vendor/bin/phil-dev php next -- php vendor-bin/phpstan/vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 ```
 
 `check-packages --symfony` épingle, dans chaque copie temporaire, les exigences `symfony/*` écrites au plancher à la

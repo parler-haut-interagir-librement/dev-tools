@@ -100,7 +100,7 @@ final class StagedCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'staged', [new ProcessResult(0, "src/A.php\0src/B.php\0"), new ProcessResult(1, " [ERROR] Found 1 error\n")]);
 
         self::assertSame(1, $tester->execute(['tool' => 'phpstan']));
-        self::assertSame([$root.'/vendor-bin/phpstan/vendor/bin/phpstan', 'analyse', '--no-progress', '--no-ansi', '--', 'src/A.php', 'src/B.php'], $this->runner->runs[1]['command']);
+        self::assertSame([$root.'/vendor-bin/phpstan/vendor/bin/phpstan', 'analyse', '--no-progress', '--memory-limit=1G', '--no-ansi', '--', 'src/A.php', 'src/B.php'], $this->runner->runs[1]['command']);
         self::assertTrue($this->runner->runs[1]['capture']);
         self::assertTrue($this->runner->runs[1]['withErrors']);
         self::assertSame(" [ERROR] Found 1 error\n", $tester->getDisplay());
@@ -111,7 +111,7 @@ final class StagedCommandTest extends CommandTestCase
         $tester = $this->tester($this->package(), 'staged', [new ProcessResult(0, "src/A.php\0")]);
 
         self::assertSame(0, $tester->execute(['tool' => 'phpstan'], ['decorated' => true]));
-        self::assertSame(['--ansi', '--', 'src/A.php'], \array_slice($this->runner->runs[1]['command'], 3));
+        self::assertSame(['--ansi', '--', 'src/A.php'], \array_slice($this->runner->runs[1]['command'], 4));
     }
 
     public function testPhpStanPassesWhenItExcludesEveryStagedFile(): void
