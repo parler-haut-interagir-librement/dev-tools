@@ -25,6 +25,7 @@ in it when it is reliable and fast enough for every batch; the slower checks are
 | The conventions of a bundle configuration | `conventions` | its own script, warnings only, and `check-packages`: see [Commands](commands.md#check-config) |
 | The locked packages without a release for more than 24 months | `deps:quiet` | its own script, a report: see [Commands](commands.md#quiet) |
 | The Unit suite in random order, its seed printed | `test:random` | its own script, once a night: see [Commands](commands.md#test) |
+| The tests in each timezone of the version matrix | `test:timezones` | its own script, once a night: see [below](#phpunit) |
 
 The root's `phil-dev.php` turns off one of the gates `audit`, `unused`, `normalize`, `twig`, `js`, `apps` and `lsp` with
 `'gates' => ['<name>' => false]`: the gate then says it is off and passes. The fast gates also run on the staged files
@@ -122,7 +123,8 @@ nothing and fails nothing: the generated configuration gives it `reportUnmatched
 
 `config/phpstan.neon` loads the rules of this package described below: the calls to a PSR-3 logger, the phantom types
 of a Doctrine mapping, the application secret as an HMAC key, the chained assignments, the private or static properties
-declared again, and an array merged into itself in a loop.
+declared again, and an array merged into itself in a loop. The rule on the queries of Doctrine waits behind a switch:
+see [below](#a-query-is-built-from-literal-strings).
 
 `config/phpstan-symfony-ux.php` adds the rule of this package on the names of components, then the rules of
 `kocal/phpstan-symfony-ux`, one by one, so that a new rule of that package is a decision. They look at a class only
@@ -276,6 +278,55 @@ n² copies. The parts are collected and merged once after the loop, `array_merge
 closure or a function inside the loop is not looked at, since the loop does not run it. The witness is
 `ArrayMergeInLoop.php`.
 
+### A query is built from literal strings
+
+`SqlLiteralRule` reports `phil.sqlLiteral` on SQL or DQL given to Doctrine that is not a literal string. It looks at
+the query of `Connection::prepare()`, `executeQuery()`, `executeCacheQuery()`, `executeStatement()`, `fetch*()` and
+`iterate*()`; the table and the keys of the data and the criteria of `Connection::insert()`, `update()` and `delete()`;
+the DQL of `EntityManagerInterface::createQuery()` and the SQL of `createNativeQuery()`; every argument of the DBAL
+query builder's `select()`, `addSelect()`, `from()`, the joins, the `where()`, `having()` and `groupBy()` families,
+`orderBy()`, `addOrderBy()`, `set()`, `update()`, `delete()`, `insert()` and `values()`, an array's keys and values
+included; and every argument of the ORM query builder's `select()`, `addSelect()`, `orWhere()`, the `having()` family,
+`groupBy()`, `addGroupBy()`, `orderBy()`, `addOrderBy()` and `set()`. The rest of the ORM query builder, `from()`, the
+joins, `where()`, `andWhere()`, `update()` and `delete()`, is checked by the stubs of phpstan-doctrine under its
+`literalString` parameter. Those stubs also cover the connection of DBAL 4, but phpstan-doctrine picks them by the
+version installed beside PHPStan, in `vendor-bin/phpstan`, which holds no DBAL: the rule covers the connection itself.
+
+Accepted: a literal string, an integer, a class string, null, an expression object of the ORM (`Expr\*`) or a
+`CompositeExpression`, and an array of those. A value reaches the query as a bound parameter; an identifier comes from
+a constant, or from the one validator of names that checks it and declares what it returns:
+
+```php
+/**
+ * @return literal-string
+ */
+private static function tableName(string $name): string
+{
+    if (1 !== preg_match('/^[a-z][a-z0-9_]{0,62}$/', $name)) {
+        throw new InvalidTableName($name);
+    }
+
+    /** @var literal-string $name */
+    return $name;
+}
+```
+
+`grep -rn '@var literal-string'` then lists every place where a string becomes a literal one, to be reviewed. An
+expression object is trusted as it is: what it was built from is the taint analysis's to follow (see
+[Security checks](security.md#the-taint-analysis)).
+
+The rule and the `literalString` stubs wait behind one switch, `phil.sqlLiteral`, off in `config/phpstan.neon`. A
+project turns it on in its own `phpstan.neon` once each validator of names it keeps declares `@return literal-string`,
+with no baseline:
+
+```neon
+parameters:
+    phil:
+        sqlLiteral: true
+```
+
+`doctrine.literalString` follows the switch. This package keeps it on for itself. The witness is `SqlLiteral.php`.
+
 ### The rules of `kocal/phpstan-symfony-ux`
 
 | On | The rules check |
@@ -417,6 +468,12 @@ error or exception handler behind.
 `#[CoversClass]` or `#[CoversNothing]` (`requireCoverageMetadata`): coverage counts only what a test sets out to test,
 and Infection replays only the tests that cover a mutant. `ergebnis/phpunit-slow-test-detector` lists the tests above
 half a second; a test slow on purpose says so with `#[MaximumDuration]`.
+
+A test holds in any timezone. `composer test:timezones` runs the suites once in each timezone of
+`config/matrix.json`, America/Toronto, behind UTC, and Asia/Kathmandu, ahead of it by five hours and three quarters:
+a test that builds a date without a timezone, or reads back what a database stored, fails there when it holds only in
+UTC. It is a script of its own, once a night, until the suites that fail outside UTC are fixed; `phil-dev test
+--timezone=<name>` runs one timezone. See [Commands](commands.md#test).
 
 ## Infection
 

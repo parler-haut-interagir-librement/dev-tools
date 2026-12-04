@@ -9,7 +9,35 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ## Unreleased
 
+### Added
+
+- `SqlLiteralRule` (`phil.sqlLiteral`): the SQL or DQL given to Doctrine is a literal string, an integer, a class
+  string, null or an expression object — the query of `Connection::prepare()`, `executeQuery()`,
+  `executeCacheQuery()`, `executeStatement()`, `fetch*()` and `iterate*()`, the table and the keys of the data and
+  criteria of `insert()`, `update()` and `delete()`, the DQL and native SQL of an entity manager, and the fragments of
+  the query builders of DBAL and the ORM that the `literalString` stubs of phpstan-doctrine leave out. The rule and
+  `doctrine.literalString` wait behind one switch, `phil.sqlLiteral`, off in `config/phpstan.neon`: a project turns it
+  on once each validator of names it keeps declares `@return literal-string`, with no baseline. This package turns it
+  on. Its witness is `tests/Witnesses/PhpStan/SqlLiteral.php`. See `doc/quality-gates.md`.
+- `phil-dev taint` loads `resources/psalm/sql.phpstub`, the SQL sinks the Doctrine plugin of Psalm leaves out: every
+  fragment given to the query builders of DBAL and the ORM, and the DQL and native SQL of an entity manager; an
+  identifier the connection or its platform quotes escapes the taint. It also loads
+  `resources/psalm/request-input.phpstub`, which makes the query, the form body, the cookies and the raw body of a
+  Symfony request a taint source: Psalm's own Symfony plugin is never enabled, since Psalm reads the `composer.json`
+  beside the generated configuration. An integration test proves that a value of the request given to `orderBy()`,
+  `where()`, `createQuery()`, `createNativeQuery()` or `fetchOne()` is reported as `TaintedSql`, and that a sort
+  picked among literals, a bound parameter and a quoted identifier are not. See `doc/security.md`.
+- `phil-dev test --timezone=<name>`, repeatable, and `--timezones`, which adds the `timezones` of
+  `config/matrix.json`, America/Toronto and Asia/Kathmandu: the tests run once in each, with `date.timezone` set by
+  ParaTest for its workers or by PHPUnit for itself; every pass runs, and the command fails naming the timezones that
+  failed. `Matrix::timezones()` reads them, each checked against the timezones PHP knows. The `test:timezones`
+  Composer script, which `phil-dev init` writes, runs every suite this way, once a night. See `doc/commands.md` and
+  `doc/version-matrix.md`.
+
 ### Changed
+
+- `phil-dev taint` prints what Psalm wrote when it gives no JSON report — an error, or the report of another
+  `--output-format` given after `--` — before it fails: the message used to send the reader to run it again.
 
 - `phil-dev staged phpstan` runs PHPStan with `--memory-limit=1G`, its parallel workers too: under the 128 MB a
   `php.ini` often sets, a worker crashed and the pre-commit hook failed. The `phpstan` Composer script `phil-dev init`

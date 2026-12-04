@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=cf1b9b6e215131ec46a60a070c77d5d50e8c55b5dc9f2681f776348c8d4153b4 -->
+<!-- phil-dev source-sha256=4a8befd3f6c5cbf06a126ea959fd2ff327ab042c88674cc417b7df32083b8996 -->
 # Les vérifications de sécurité
 
 Six vérifications cherchent ce dont une vulnérabilité est faite : une dépendance visée par un avis de sécurité, une
@@ -52,6 +52,25 @@ fourni avec Psalm, modélise DBAL et l'ORM : la configuration générée le char
 installe `doctrine/dbal`, `doctrine/orm`, `doctrine/persistence` ou `doctrine/collections`, quoi qu'exige le
 `composer.json` de la racine. Les paquets sont des bibliothèques : `markAllNonInternalCodeAsApi` traite chaque classe
 qui n'est pas marquée `@internal` comme une API.
+
+Le plugin suit les requêtes de `Connection`. `resources/psalm/sql.phpstub` ajoute les puits qu'il laisse de côté :
+chaque fragment donné aux constructeurs de requêtes de DBAL et de l'ORM — une expression choisie, une table, une
+jointure et sa condition, un prédicat, un tri, les valeurs d'une insertion — et le DQL et le SQL natif d'un
+gestionnaire d'entités ; un identifiant que la connexion ou sa plateforme met entre guillemets échappe à la
+propagation. `resources/psalm/request-input.phpstub` fait de ce qu'un client envoie par une requête Symfony une
+source : une valeur de sa chaîne de requête, de son corps de formulaire ou de ses témoins, et son corps brut. Le plugin
+Symfony de Psalm en déclare autant, mais Psalm active le plugin d'une bibliothèque depuis le `composer.json` voisin de
+sa configuration, et celle qui est générée se trouve sous `var/phil-dev/`.
+
+```php
+$builder->orderBy($request->query->getString('sort'));                       // TaintedSql
+$builder->orderBy(match ($request->query->getString('sort')) { 'title' => 'title', default => 'id' });
+$builder->where('title = :title')->setParameter('title', $request->query->getString('title'));
+```
+
+La règle `phil.sqlLiteral` de PHPStan (voir [Les portes de qualité](quality-gates.md#une-requête-est-faite-de-chaînes-littérales))
+exige une chaîne littérale partout où la requête de Doctrine est construite : les deux se complètent, Psalm suivant ce
+qu'apporte une requête HTTP, PHPStan ce qu'apportent la configuration ou toute autre chaîne.
 
 ```php
 $pdo->query("SELECT body FROM notes WHERE title = '".$_GET['title']."'"); // TaintedSql

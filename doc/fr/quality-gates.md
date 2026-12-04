@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=d2253eb165d9e2cd79c686288a222da9e899c81c43ad99c37d15a3a5e6514f54 -->
+<!-- phil-dev source-sha256=bddd85b64e523dd6fcb857b30c47c45e35580d0d1a7bdd717499481b4583ec68 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -26,6 +26,7 @@ vérifications plus lentes sont des scripts à part.
 | Les conventions de la configuration d'un bundle | `conventions` | son propre script, avertissements seulement, et `check-packages` : voir [Les commandes](commands.md#check-config) |
 | Les paquets verrouillés sans version depuis plus de 24 mois | `deps:quiet` | son propre script, un rapport : voir [Les commandes](commands.md#quiet) |
 | La suite Unit dans un ordre aléatoire, sa graine affichée | `test:random` | son propre script, une fois par nuit : voir [Les commandes](commands.md#test) |
+| Les tests dans chaque fuseau horaire de la matrice des versions | `test:timezones` | son propre script, une fois par nuit : voir [plus bas](#phpunit) |
 
 Le `phil-dev.php` de la racine désactive l'une des portes `audit`, `unused`, `normalize`, `twig`, `js`, `apps` et `lsp`
 avec `'gates' => ['<name>' => false]` : la porte dit alors qu'elle est désactivée et passe. Les portes rapides
@@ -130,7 +131,8 @@ fait rien échouer : la configuration générée lui donne `reportUnmatched: fal
 
 `config/phpstan.neon` charge les règles de ce paquet décrites plus bas : les appels à un journaliseur PSR-3, les types
 fantômes d'un mapping Doctrine, le secret de l'application comme clé HMAC, les affectations en chaîne, les propriétés
-privées ou statiques déclarées de nouveau, et un tableau fusionné dans lui-même dans une boucle.
+privées ou statiques déclarées de nouveau, et un tableau fusionné dans lui-même dans une boucle. La règle sur les
+requêtes de Doctrine attend derrière un interrupteur : voir [plus bas](#une-requête-est-faite-de-chaînes-littérales).
 
 `config/phpstan-symfony-ux.php` ajoute la règle de ce paquet sur les noms des composants, puis les règles de
 `kocal/phpstan-symfony-ux`, une par une, pour qu'une nouvelle règle de ce paquet soit une décision. Elles ne regardent
@@ -290,6 +292,56 @@ parties coûtent n² copies. Les parties sont recueillies et fusionnées une seu
 `array_merge(...$parts)`, ou ajoutées avec `[]=`. Une fermeture ou une fonction dans la boucle n'est pas regardée,
 puisque la boucle ne l'exécute pas. Le témoin est `ArrayMergeInLoop.php`.
 
+### Une requête est faite de chaînes littérales
+
+`SqlLiteralRule` signale `phil.sqlLiteral` sur du SQL ou du DQL donné à Doctrine qui n'est pas une chaîne littérale.
+Elle regarde la requête de `Connection::prepare()`, `executeQuery()`, `executeCacheQuery()`, `executeStatement()`,
+`fetch*()` et `iterate*()` ; la table et les clés des données et des critères de `Connection::insert()`, `update()` et
+`delete()` ; le DQL de `EntityManagerInterface::createQuery()` et le SQL de `createNativeQuery()` ; chaque argument de
+`select()`, `addSelect()`, `from()`, des jointures, des familles `where()`, `having()` et `groupBy()`, de `orderBy()`,
+`addOrderBy()`, `set()`, `update()`, `delete()`, `insert()` et `values()` du constructeur de requêtes de DBAL, clés et
+valeurs d'un tableau comprises ; et chaque argument de `select()`, `addSelect()`, `orWhere()`, de la famille
+`having()`, de `groupBy()`, `addGroupBy()`, `orderBy()`, `addOrderBy()` et `set()` du constructeur de requêtes de
+l'ORM. Le reste du constructeur de l'ORM, `from()`, les jointures, `where()`, `andWhere()`, `update()` et `delete()`,
+est vérifié par les stubs de phpstan-doctrine sous son paramètre `literalString`. Ces stubs couvrent aussi la connexion
+de DBAL 4, mais phpstan-doctrine les choisit selon la version installée à côté de PHPStan, dans `vendor-bin/phpstan`,
+qui n'a pas DBAL : la règle couvre elle-même la connexion.
+
+Acceptés : une chaîne littérale, un entier, une *class-string*, null, un objet d'expression de l'ORM (`Expr\*`) ou une
+`CompositeExpression`, et un tableau de ceux-là. Une valeur atteint la requête comme paramètre lié ; un identifiant
+vient d'une constante, ou du seul validateur de noms qui le vérifie et déclare ce qu'il rend :
+
+```php
+/**
+ * @return literal-string
+ */
+private static function tableName(string $name): string
+{
+    if (1 !== preg_match('/^[a-z][a-z0-9_]{0,62}$/', $name)) {
+        throw new InvalidTableName($name);
+    }
+
+    /** @var literal-string $name */
+    return $name;
+}
+```
+
+`grep -rn '@var literal-string'` liste alors chaque endroit où une chaîne devient littérale, à revoir. Un objet
+d'expression est cru tel quel : ce dont il est fait revient à l'analyse de propagation (voir
+[Les vérifications de sécurité](security.md#lanalyse-de-propagation)).
+
+La règle et les stubs `literalString` attendent derrière un seul interrupteur, `phil.sqlLiteral`, éteint dans
+`config/phpstan.neon`. Un projet l'allume dans son propre `phpstan.neon` une fois que chaque validateur de noms qu'il
+garde déclare `@return literal-string`, sans base de référence :
+
+```neon
+parameters:
+    phil:
+        sqlLiteral: true
+```
+
+`doctrine.literalString` suit l'interrupteur. Ce paquet le garde allumé pour lui-même. Le témoin est `SqlLiteral.php`.
+
 ### Les règles de `kocal/phpstan-symfony-ux`
 
 | Sur | Les règles vérifient |
@@ -440,6 +492,12 @@ d'exceptions.
 `#[CoversClass]` ou `#[CoversNothing]` (`requireCoverageMetadata`) : la couverture ne compte que ce qu'un test entend
 tester, et Infection ne rejoue que les tests qui couvrent un mutant. `ergebnis/phpunit-slow-test-detector` liste les
 tests qui dépassent une demi-seconde ; un test lent à dessein le dit avec `#[MaximumDuration]`.
+
+Un test tient dans n'importe quel fuseau horaire. `composer test:timezones` exécute les suites une fois dans chaque
+fuseau de `config/matrix.json`, America/Toronto, derrière UTC, et Asia/Kathmandu, devant lui de cinq heures trois
+quarts : un test qui construit une date sans fuseau, ou relit ce qu'une base a stocké, y échoue quand il ne tient
+qu'en UTC. C'est un script à part, une fois par nuit, jusqu'à ce que les suites qui échouent hors UTC soient corrigées ;
+`phil-dev test --timezone=<name>` exécute un seul fuseau. Voir [Les commandes](commands.md#test).
 
 ## Infection
 
