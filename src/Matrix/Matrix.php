@@ -12,6 +12,10 @@ use Phil\DevTools\Files;
 /**
  * The versions of PHP and Symfony every package is tested on, from `config/matrix.json`: always the floor the packages
  * enforce, and the next version from its first release candidate. No script names a version; each reads them here.
+ *
+ * The matrix also names the timezones the tests pass in besides the one PHP is configured with (`timezones`): a test
+ * that holds only in UTC fails in a timezone west of it, such as America/Toronto, or off by a fraction of an hour, such
+ * as Asia/Kathmandu.
  */
 final readonly class Matrix
 {
@@ -20,8 +24,9 @@ final readonly class Matrix
 
     /**
      * @param array<string, list<Version>> $versions
+     * @param list<string>                 $timezones
      */
-    private function __construct(private array $versions)
+    private function __construct(private array $versions, private array $timezones)
     {
     }
 
@@ -57,7 +62,17 @@ final readonly class Matrix
             }
         }
 
-        return new self($versions);
+        return new self($versions, self::timezonesOf($file, $data['timezones'] ?? []));
+    }
+
+    /**
+     * The timezones the tests pass in, each a name PHP knows, such as America/Toronto.
+     *
+     * @return list<string>
+     */
+    public function timezones(): array
+    {
+        return $this->timezones;
     }
 
     /**
@@ -102,6 +117,27 @@ final readonly class Matrix
         }
 
         return ['min' => $floor, 'max' => $newest + 99];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function timezonesOf(string $file, mixed $entries): array
+    {
+        if (!\is_array($entries) || !array_is_list($entries)) {
+            throw new InvalidManifest(\sprintf('%s: "timezones" is a list of timezone names, such as America/Toronto.', $file));
+        }
+
+        $known = timezone_identifiers_list();
+
+        foreach ($entries as $entry) {
+            if (!\is_string($entry) || !\in_array($entry, $known, true)) {
+                throw new InvalidManifest(\sprintf('%s: "%s" is not a timezone PHP knows.', $file, \is_string($entry) ? $entry : get_debug_type($entry)));
+            }
+        }
+
+        /** @var list<string> $entries */
+        return $entries;
     }
 
     private static function version(string $file, string $product, mixed $entry): Version

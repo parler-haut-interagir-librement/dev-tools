@@ -266,4 +266,53 @@ final class TestCommandTest extends CommandTestCase
         self::assertStringNotContainsString('random', $this->runner->commands()[0]);
         self::assertSame('', $tester->getDisplay());
     }
+
+    public function testOnePassInEachTimezoneOfTheMatrix(): void
+    {
+        $root = $this->package();
+        $this->put($root.'/vendor/bin/paratest', '');
+        $tester = $this->tester($root, 'test', [new ProcessResult(0), new ProcessResult(0), new ProcessResult(0)]);
+
+        self::assertSame(0, $tester->execute(['--suite' => 'Unit', '--timezone' => ['UTC'], '--timezones' => true, 'arguments' => ['--filter=X']]));
+        self::assertSame([
+            $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=UTC' --testsuite=Unit --filter=X",
+            $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=America/Toronto' --testsuite=Unit --filter=X",
+            $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=Asia/Kathmandu' --testsuite=Unit --filter=X",
+        ], $this->runner->commands());
+        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp'], $this->runner->runs[2]['environment']);
+        self::assertSame("Timezone UTC\nTimezone America/Toronto\nTimezone Asia/Kathmandu\n", $tester->getDisplay());
+    }
+
+    public function testEveryPassRunsAndTheFailedOnesAreNamed(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'test', [new ProcessResult(1), new ProcessResult(0), new ProcessResult(2)]);
+
+        self::assertSame(1, $tester->execute(['--timezone' => ['Asia/Kathmandu', 'UTC', 'America/Toronto', 'UTC']]));
+        self::assertSame([
+            $root.'/vendor/bin/phpunit -d date.timezone=Asia/Kathmandu',
+            $root.'/vendor/bin/phpunit -d date.timezone=UTC',
+            $root.'/vendor/bin/phpunit -d date.timezone=America/Toronto',
+        ], $this->runner->commands());
+        self::assertSame("Timezone Asia/Kathmandu\nTimezone UTC\nTimezone America/Toronto\nThe tests fail in Asia/Kathmandu, America/Toronto.\n", $tester->getDisplay());
+    }
+
+    public function testATimezoneWithARandomOrder(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'test', [new ProcessResult(0)]);
+
+        self::assertSame(0, $tester->execute(['--timezone' => ['Pacific/Chatham'], '--random' => '7']));
+        self::assertSame([$root.'/vendor/bin/phpunit -d date.timezone=Pacific/Chatham --order-by=random --random-order-seed=7'], $this->runner->commands());
+    }
+
+    public function testAnUnknownTimezoneIsRefused(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'test');
+
+        self::assertSame(2, $tester->execute(['--timezone' => ['UTC', 'Mars/Olympus']]));
+        self::assertSame("--timezone takes a timezone PHP knows, such as America/Toronto: \"Mars/Olympus\" is not one.\n", $tester->getDisplay());
+        self::assertSame([], $this->runner->runs);
+    }
 }
