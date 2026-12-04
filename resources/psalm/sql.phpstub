@@ -1,0 +1,415 @@
+<?php
+
+// The SQL sinks of `phil-dev taint` that the Doctrine plugin of Psalm leaves out: the query builders of DBAL and the
+// ORM, whose every fragment — a selected expression, a table, a join and its condition, a predicate, a sort — reaches
+// the query as it is written, and the DQL and the native SQL an entity manager turns into a query. The plugin already
+// models the queries of `Connection` (`prepare()`, `executeQuery()`, `executeStatement()`, `fetch*()`, `iterate*()`)
+// and `Connection::quote()`.
+//
+// Escapes: an identifier quoted by the connection or its platform no longer carries the SQL taint. Psalm 7.15 passes
+// no taint through these methods of a library in any case; the escape says what they guarantee, for the day it does.
+// A value is never quoted into a query: it is bound as a parameter, which no sink sees.
+//
+// Each class keeps the declaration of its library; the methods it does not list keep theirs. The signatures are those
+// of DBAL 4 and ORM 3, widened where the plugin's stubs accept more.
+
+namespace Doctrine\DBAL {
+    use Doctrine\DBAL\Types\Type;
+
+    /**
+     * @phpstan-type WrapperParameterType = string|Type|ParameterType|ArrayParameterType
+     * @phpstan-type WrapperParameterTypeArray = array<int<0, max>, WrapperParameterType>|array<string, WrapperParameterType>
+     */
+    class Connection
+    {
+        /** @psalm-taint-escape sql */
+        public function quoteIdentifier(string $identifier): string {}
+
+        /** @psalm-taint-escape sql */
+        public function quoteSingleIdentifier(string $identifier): string {}
+    }
+}
+
+namespace Doctrine\DBAL\Platforms {
+    abstract class AbstractPlatform
+    {
+        /** @psalm-taint-escape sql */
+        public function quoteIdentifier(string $identifier): string {}
+
+        /** @psalm-taint-escape sql */
+        public function quoteSingleIdentifier(string $str): string {}
+    }
+}
+
+namespace Doctrine\DBAL\Query {
+    use Doctrine\DBAL\Query\Expression\CompositeExpression;
+
+    class QueryBuilder
+    {
+        /**
+         * @param string|string[]|null $select
+         * @param string ...$selects
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $select
+         * @psalm-taint-sink sql $selects
+         */
+        public function select($select = null, ...$selects): self {}
+
+        /**
+         * @param string|string[]|null $select
+         * @param string ...$selects
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $select
+         * @psalm-taint-sink sql $selects
+         */
+        public function addSelect($select = null, ...$selects): self {}
+
+        /** @psalm-taint-sink sql $table */
+        public function delete(string $table): self {}
+
+        /** @psalm-taint-sink sql $table */
+        public function update(string $table): self {}
+
+        /** @psalm-taint-sink sql $table */
+        public function insert(string $table): self {}
+
+        /**
+         * @psalm-taint-sink sql $table
+         * @psalm-taint-sink sql $alias
+         */
+        public function from(string $table, ?string $alias = null): self {}
+
+        /**
+         * @psalm-taint-sink sql $fromAlias
+         * @psalm-taint-sink sql $join
+         * @psalm-taint-sink sql $alias
+         * @psalm-taint-sink sql $condition
+         */
+        public function join(string $fromAlias, string $join, string $alias, ?string $condition = null): self {}
+
+        /**
+         * @psalm-taint-sink sql $fromAlias
+         * @psalm-taint-sink sql $join
+         * @psalm-taint-sink sql $alias
+         * @psalm-taint-sink sql $condition
+         */
+        public function innerJoin(string $fromAlias, string $join, string $alias, ?string $condition = null): self {}
+
+        /**
+         * @psalm-taint-sink sql $fromAlias
+         * @psalm-taint-sink sql $join
+         * @psalm-taint-sink sql $alias
+         * @psalm-taint-sink sql $condition
+         */
+        public function leftJoin(string $fromAlias, string $join, string $alias, ?string $condition = null): self {}
+
+        /**
+         * @psalm-taint-sink sql $fromAlias
+         * @psalm-taint-sink sql $join
+         * @psalm-taint-sink sql $alias
+         * @psalm-taint-sink sql $condition
+         */
+        public function rightJoin(string $fromAlias, string $join, string $alias, ?string $condition = null): self {}
+
+        /**
+         * @psalm-taint-sink sql $key
+         * @psalm-taint-sink sql $value
+         */
+        public function set(string $key, string $value): self {}
+
+        /**
+         * @param CompositeExpression|string $predicate
+         * @param CompositeExpression|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function where($predicate, ...$predicates): self {}
+
+        /**
+         * @param CompositeExpression|string $predicate
+         * @param CompositeExpression|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function andWhere($predicate, ...$predicates): self {}
+
+        /**
+         * @param CompositeExpression|string $predicate
+         * @param CompositeExpression|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function orWhere($predicate, ...$predicates): self {}
+
+        /**
+         * @param string|string[] $predicate
+         * @param string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function groupBy($predicate, ...$predicates): self {}
+
+        /**
+         * @param string|string[] $predicate
+         * @param string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function addGroupBy($predicate, ...$predicates): self {}
+
+        /**
+         * @param array<string, mixed> $values
+         *
+         * @psalm-taint-sink sql $values
+         */
+        public function values(array $values): self {}
+
+        /**
+         * @param CompositeExpression|string $predicate
+         * @param CompositeExpression|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function having($predicate, ...$predicates): self {}
+
+        /**
+         * @param CompositeExpression|string $predicate
+         * @param CompositeExpression|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function andHaving($predicate, ...$predicates): self {}
+
+        /**
+         * @param CompositeExpression|string $predicate
+         * @param CompositeExpression|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function orHaving($predicate, ...$predicates): self {}
+
+        /**
+         * @psalm-taint-sink sql $sort
+         * @psalm-taint-sink sql $order
+         */
+        public function orderBy(string $sort, ?string $order = null): self {}
+
+        /**
+         * @psalm-taint-sink sql $sort
+         * @psalm-taint-sink sql $order
+         */
+        public function addOrderBy(string $sort, ?string $order = null): self {}
+    }
+}
+
+namespace Doctrine\ORM {
+    use Doctrine\ORM\Query\Expr;
+    use Doctrine\ORM\Query\ResultSetMapping;
+
+    interface EntityManagerInterface extends \Doctrine\Persistence\ObjectManager
+    {
+        /** @psalm-taint-sink sql $dql */
+        public function createQuery(string $dql = ''): Query;
+
+        /** @psalm-taint-sink sql $sql */
+        public function createNativeQuery(string $sql, ResultSetMapping $rsm): NativeQuery;
+    }
+
+    class EntityManager implements EntityManagerInterface
+    {
+        /** @psalm-taint-sink sql $dql */
+        public function createQuery(string $dql = ''): Query {}
+
+        /** @psalm-taint-sink sql $sql */
+        public function createNativeQuery(string $sql, ResultSetMapping $rsm): NativeQuery {}
+    }
+
+    class QueryBuilder
+    {
+        /**
+         * @param Expr\Func|string|array<Expr\Func|string>|null $select
+         * @param Expr\Func|string ...$selects
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $select
+         * @psalm-taint-sink sql $selects
+         */
+        public function select($select = null, ...$selects): self {}
+
+        /**
+         * @param Expr\Func|string|array<Expr\Func|string>|null $select
+         * @param Expr\Func|string ...$selects
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $select
+         * @psalm-taint-sink sql $selects
+         */
+        public function addSelect($select = null, ...$selects): self {}
+
+        /**
+         * @psalm-taint-sink sql $delete
+         * @psalm-taint-sink sql $alias
+         */
+        public function delete(?string $delete = null, ?string $alias = null): static {}
+
+        /**
+         * @psalm-taint-sink sql $update
+         * @psalm-taint-sink sql $alias
+         */
+        public function update(?string $update = null, ?string $alias = null): static {}
+
+        /**
+         * @psalm-taint-sink sql $from
+         * @psalm-taint-sink sql $alias
+         * @psalm-taint-sink sql $indexBy
+         */
+        public function from(string $from, string $alias, ?string $indexBy = null): static {}
+
+        /**
+         * @psalm-taint-sink sql $join
+         * @psalm-taint-sink sql $alias
+         * @psalm-taint-sink sql $conditionType
+         * @psalm-taint-sink sql $condition
+         * @psalm-taint-sink sql $indexBy
+         */
+        public function join(string $join, string $alias, ?string $conditionType = null, string|Expr\Comparison|Expr\Composite|Expr\Func|null $condition = null, ?string $indexBy = null): static {}
+
+        /**
+         * @psalm-taint-sink sql $join
+         * @psalm-taint-sink sql $alias
+         * @psalm-taint-sink sql $conditionType
+         * @psalm-taint-sink sql $condition
+         * @psalm-taint-sink sql $indexBy
+         */
+        public function innerJoin(string $join, string $alias, ?string $conditionType = null, string|Expr\Comparison|Expr\Composite|Expr\Func|null $condition = null, ?string $indexBy = null): static {}
+
+        /**
+         * @psalm-taint-sink sql $join
+         * @psalm-taint-sink sql $alias
+         * @psalm-taint-sink sql $conditionType
+         * @psalm-taint-sink sql $condition
+         * @psalm-taint-sink sql $indexBy
+         */
+        public function leftJoin(string $join, string $alias, ?string $conditionType = null, string|Expr\Comparison|Expr\Composite|Expr\Func|null $condition = null, ?string $indexBy = null): static {}
+
+        /**
+         * @psalm-taint-sink sql $key
+         * @psalm-taint-sink sql $value
+         */
+        public function set(string $key, mixed $value): static {}
+
+        /**
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string $predicate
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function where($predicate, ...$predicates): self {}
+
+        /**
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string $predicate
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function andWhere($predicate, ...$predicates): self {}
+
+        /**
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string $predicate
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function orWhere($predicate, ...$predicates): self {}
+
+        /** @psalm-taint-sink sql $groupBy */
+        public function groupBy(string $groupBy): static {}
+
+        /** @psalm-taint-sink sql $groupBy */
+        public function addGroupBy(string $groupBy): static {}
+
+        /**
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string $predicate
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function having($predicate, ...$predicates): self {}
+
+        /**
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string $predicate
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function andHaving($predicate, ...$predicates): self {}
+
+        /**
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string $predicate
+         * @param Expr\Base|Expr\Comparison|Expr\Func|string ...$predicates
+         *
+         * @return static
+         *
+         * @psalm-taint-sink sql $predicate
+         * @psalm-taint-sink sql $predicates
+         */
+        public function orHaving($predicate, ...$predicates): self {}
+
+        /**
+         * @psalm-taint-sink sql $sort
+         * @psalm-taint-sink sql $order
+         */
+        public function orderBy(string|Expr\OrderBy $sort, ?string $order = null): static {}
+
+        /**
+         * @psalm-taint-sink sql $sort
+         * @psalm-taint-sink sql $order
+         */
+        public function addOrderBy(string|Expr\OrderBy $sort, ?string $order = null): static {}
+    }
+}

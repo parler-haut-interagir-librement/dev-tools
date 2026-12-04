@@ -44,6 +44,22 @@ final class TaintCommandTest extends CommandTestCase
         $tester = $this->tester($this->package(), 'taint', [new ProcessResult(255, 'Fatal error')]);
 
         self::assertSame(1, $tester->execute([]));
-        self::assertSame("Psalm gave no report: run it with --output-format=console to see why.\n", $tester->getDisplay());
+        self::assertSame("Fatal error\nPsalm gave no JSON report: what it printed, if anything, is above.\n", $tester->getDisplay());
+    }
+
+    public function testTheOutputOfAnotherFormatIsShownAsItIs(): void
+    {
+        $tester = $this->tester($this->package(), 'taint', [new ProcessResult(2, "\nERROR: TaintedSql - src/A.php:3:5 - <b>Detected</b>\n\n")]);
+
+        self::assertSame(1, $tester->execute(['arguments' => ['--output-format=console']]));
+        self::assertSame("ERROR: TaintedSql - src/A.php:3:5 - <b>Detected</b>\nPsalm gave no JSON report: what it printed, if anything, is above.\n", $tester->getDisplay());
+    }
+
+    public function testNothingPrintedAndNoReport(): void
+    {
+        $tester = $this->tester($this->package(), 'taint', [new ProcessResult(255, " \n")]);
+
+        self::assertSame(1, $tester->execute([]));
+        self::assertSame("Psalm gave no JSON report: what it printed, if anything, is above.\n", $tester->getDisplay());
     }
 }
