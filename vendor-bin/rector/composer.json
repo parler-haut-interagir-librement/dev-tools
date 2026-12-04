@@ -1,6 +1,7 @@
 {
     "require": {
         "php": ">=8.5",
+        "phpstan/phpstan": "~2.3.7",
         "rector/rector": "^2.9.2"
     },
     "config": {
