@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=b21d576fc0cd3943f6e2eeb373a3804fcd1d324f07831eb16b9d38c42ce754eb -->
+<!-- phil-dev source-sha256=9ea6931de0fe056b292872165bcd07f4aa9e25c2c3dba3fe6de3d16e88e1417f -->
 # Configuration
 
 ## L'empilement
@@ -103,7 +103,7 @@ return [
 | | `default`, `configs` | Racine seulement : la valeur par défaut remplacée ; des configurations Deptrac de plus. |
 | `arkitect` | `namespaces` | Les espaces de noms admis en plus de ceux de `autoload`. |
 | | `rules` | Un appelable qui renvoie des règles Arkitect de plus. |
-| `docs` | `public` | Fixé une fois le paquet scindé vers son dépôt public : le CHANGELOG peut alors employer chaque section, et le miroir français est bloquant à moins que `translations` dise autre chose. |
+| `docs` | `public` | Fixé une fois le paquet scindé vers son dépôt public : le CHANGELOG peut alors employer chaque section, et le miroir français est bloquant à moins que `translations` dise autre chose. Un CHANGELOG qui date une version (`## [8.2.0] - 2026-11-29`) peut employer chaque section sans lui. |
 | | `forbidden` | Racine seulement : les expressions régulières des termes qu'aucun paquet ne nomme. |
 | | `language` | `en`, la valeur par défaut, ou `fr` : la langue que lit cspell ; Vale ne lit que l'anglais. Celle de la racine est la valeur par défaut de ses membres. |
 | | `words` | Les mots que cspell accepte en plus de la liste commune ; ceux de la racine s'appliquent à chaque membre. |

@@ -58,7 +58,9 @@ Le Gnome Archiviste; a Parler Haut Interagir Librement project" for `phil/*`, an
 Until the product is launched publicly — until the packages are split to their public repositories —, a CHANGELOG keeps
 one "Added" section, ordered from the core to the integrations, that describes the current state: a change is folded
 into the entry it changes, never written as "Changed" or "Fixed". Once a package is public, its `phil-dev.php` sets
-`'docs' => ['public' => true]` and the usual sections follow.
+`'docs' => ['public' => true]` and the usual sections follow. A CHANGELOG that already dates a release, such as
+`## [8.2.0] - 2026-11-29` in a published template or `## [0.1.0-alpha] - 2026-11-29`, has been published: the usual
+sections follow there too, without the setting.
 
 ## The documentation checks
 

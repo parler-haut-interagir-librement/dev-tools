@@ -101,7 +101,7 @@ return [
 | | `default`, `configs` | Root only: the default replaced; extra Deptrac configurations. |
 | `arkitect` | `namespaces` | Namespaces admitted besides those of `autoload`. |
 | | `rules` | A callable returning extra Arkitect rules. |
-| `docs` | `public` | Set once the package is split to its public repository: the CHANGELOG may then use every section, and the French mirror blocks unless `translations` says otherwise. |
+| `docs` | `public` | Set once the package is split to its public repository: the CHANGELOG may then use every section, and the French mirror blocks unless `translations` says otherwise. A CHANGELOG that dates a release (`## [8.2.0] - 2026-11-29`) may use every section without it. |
 | | `forbidden` | Root only: regular expressions of the terms no package names. |
 | | `language` | `en`, the default, or `fr`: the language cspell reads; Vale reads English only. The root's is its members' default. |
 | | `words` | Words cspell accepts besides the shared list; the root's apply to every member. |
