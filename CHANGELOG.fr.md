@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e8c7f5df4cf8e86031940195f222c38c746e6eff84a51518cff046fb1266244b -->
+<!-- phil-dev source-sha256=3f6070e42aead58b98b1c831d5e495f4221b744d0e6265baae03f3e50bbb0781 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -46,6 +46,25 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 - `phil-dev staged phpstan` lance PHPStan avec `--memory-limit=1G`, ses processus parallèles aussi : sous les 128 Mo
   que fixe souvent un `php.ini`, un processus plantait et le hook de pré-commit échouait. Le script Composer `phpstan`
   qu'écrit `phil-dev init` passe la même limite à l'analyse complète.
+- `phil-dev check-docs` laisse un CHANGELOG qui date une version, comme `## [8.2.0] - 2026-11-29` ou
+  `## 0.4.0-alpha - 2026-12-02`, employer chaque section sans `docs.public` : un gabarit publié, WebSymfony ou
+  WebSkeleton en 8.2.0, range ses changements sous « Changed » et « Security ».
+- `phpunit/phpunit` est tenu en 13.4 dans `require-dev` : PHPUnit 13.5 casse ParaTest 7.30.0
+  (`ReorderPipeline::fromConfiguration()` prend quatre arguments), et `composer test` échouait. La borne part quand
+  ParaTest suit.
+
+### Corrigé
+
+- `phil-dev fuzz` n'écrit jamais le corpus validé d'une cible : php-fuzzer effaçait une entrée dès qu'il en trouvait
+  une plus courte aux mêmes caractéristiques, un germe nommé parmi elles. Le fuzzer travaille sur une copie,
+  `var/phil-dev/fuzz/<name>/corpus/`, rafraîchie depuis les germes avant chaque exécution, où les entrées qu'il trouve
+  servent aux exécutions suivantes. Voir `doc/security.md`.
+- `phil-dev bench` suit `PHIL_DEV_PACKAGES` dans un monodépôt : PHPBench lit les répertoires `tests/` des membres
+  qu'elle nomme au lieu du `runner.path` de `phpbench.json`, et une exécution dont les membres n'en ont aucun ne
+  mesure rien. Voir `doc/benchmarks.md`.
+- Une commande dont `phil-dev` lit la sortie s'exécute à la verbosité normale : sous `-q`, Symfony Console exporte
+  `SHELL_VERBOSITY=-1`, PHPStan n'écrivait alors aucun rapport JSON, et `phil-dev witnesses -q`, donc
+  `composer -q phpstan`, échouait.
 
 ## 0.4.0-alpha - 2026-12-02
 
