@@ -64,6 +64,8 @@ final class FuzzCommandTest extends CommandTestCase
         mkdir($seeds.'/nested', recursive: true);
         file_put_contents($seeds.'/seed-empty.txt', '');
         file_put_contents($seeds.'/nested/seed-table.txt', 'new table');
+        mkdir($seeds.'/fresh');
+        file_put_contents($seeds.'/fresh/seed-list.txt', 'list');
         mkdir($copy.'/nested', recursive: true);
         file_put_contents($copy.'/nested/seed-table.txt', 'old table');
         file_put_contents($copy.'/0f3a9c0f3a9c0f3a9c0f3a9c0f3a9c00.txt', 'found');
@@ -74,7 +76,8 @@ final class FuzzCommandTest extends CommandTestCase
         self::assertSame('', file_get_contents($copy.'/seed-empty.txt'));
         self::assertSame('new table', file_get_contents($copy.'/nested/seed-table.txt'));
         self::assertSame('found', file_get_contents($copy.'/0f3a9c0f3a9c0f3a9c0f3a9c0f3a9c00.txt'));
-        self::assertSame(['.', '..', 'nested', 'seed-empty.txt'], scandir($seeds));
+        self::assertSame('list', file_get_contents($copy.'/fresh/seed-list.txt'));
+        self::assertSame(['.', '..', 'fresh', 'nested', 'seed-empty.txt'], scandir($seeds));
         self::assertSame(['.', '..', 'seed-table.txt'], scandir($seeds.'/nested'));
     }
 

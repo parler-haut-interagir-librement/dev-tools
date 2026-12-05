@@ -70,7 +70,8 @@ final class FuzzCommand extends WorkspaceCommand
 
             $corpus = $work.'/'.self::WORKING_CORPUS;
 
-            foreach ([$work, $target['corpus'], $corpus] as $directory) {
+            // The working copy lies under $work, which its mkdir creates as well.
+            foreach ([$target['corpus'], $corpus] as $directory) {
                 if (!is_dir($directory)) {
                     mkdir($directory, recursive: true);
                 }
