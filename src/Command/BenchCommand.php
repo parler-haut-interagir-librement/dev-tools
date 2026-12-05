@@ -13,7 +13,8 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'bench', description: 'Runs the benchmarks, stores them as the baseline, or compares them with it', help: <<<'TXT'
-    Runs PHPBench, installed in vendor-bin/phpbench, with the phpbench.json of the root.
+    Runs PHPBench, installed in vendor-bin/phpbench, with the phpbench.json of the root. In a monorepo,
+    PHIL_DEV_PACKAGES narrows the run to the tests/ directories of the members it names.
 
     --baseline stores the run under the tag phil_baseline, in var/phpbench: timings belong to the machine that
     measured them, so the baseline stays on it, made on the commit the comparison starts from.
@@ -53,8 +54,40 @@ final class BenchCommand extends WorkspaceCommand
 
         /** @var list<string> $arguments */
         $arguments = $input->getArgument('arguments');
+        $paths = $this->paths();
 
-        return $this->runner->run([...$command, ...$arguments], $root->dir)->exitCode;
+        if ([] === $paths) {
+            $output->writeln('No benchmark in the packages PHIL_DEV_PACKAGES names: nothing to run.');
+
+            return self::SUCCESS;
+        }
+
+        return $this->runner->run([...$command, ...$arguments, ...($paths ?? [])], $root->dir)->exitCode;
+    }
+
+    /**
+     * The directories PHPBench reads when PHIL_DEV_PACKAGES narrows a monorepo: the tests/ of each member it names that
+     * has one. Null otherwise, for the runner.path of phpbench.json.
+     *
+     * @return list<string>|null
+     */
+    private function paths(): ?array
+    {
+        $workspace = $this->workspace();
+
+        if (!$workspace->isMonorepo() || !$workspace->isNarrowed()) {
+            return null;
+        }
+
+        $paths = [];
+
+        foreach ($workspace->targets() as $package) {
+            if (is_dir($package->path('tests'))) {
+                $paths[] = $package->path('tests');
+            }
+        }
+
+        return $paths;
     }
 
     private function threshold(mixed $value): int

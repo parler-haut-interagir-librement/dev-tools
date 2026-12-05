@@ -1,8 +1,10 @@
-<!-- phil-dev source-sha256=02664732ee1afaa41c7d231bbc12a48f6b90574239f4b46ea3d219ec1928b8f0 -->
+<!-- phil-dev source-sha256=f13c3adf69f48fa57c96d523bcab150d81248f9d61c0357614e750488dc63250 -->
 # Les bancs d'essai
 
 PHPBench mesure les sujets des fichiers `*Bench.php`, avec la configuration commune de `config/phpbench.json` : cinq
-itérations de cent révolutions, après un échauffement, avec le rapport `phil`.
+itérations de cent révolutions, après un échauffement, avec le rapport `phil`. Dans un monodépôt, `PHIL_DEV_PACKAGES`
+restreint l'exécution aux répertoires `tests/` des membres qu'elle nomme, et une exécution dont les membres n'en ont
+aucun ne mesure rien.
 
 | Script | Ce qu'il exécute |
 |---|---|
