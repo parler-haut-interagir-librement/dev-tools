@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=4a8befd3f6c5cbf06a126ea959fd2ff327ab042c88674cc417b7df32083b8996 -->
+<!-- phil-dev source-sha256=e711da07b7d818bffa61a26d4784d7e9adf01ddcd307be9809edc4d7ddacd330 -->
 # Les vérifications de sécurité
 
 Six vérifications cherchent ce dont une vulnérabilité est faite : une dépendance visée par un avis de sécurité, une
@@ -150,8 +150,11 @@ $config->setMaxLen(4096);
 
 `phil-dev fuzz [targets…] [--budget=SECONDS] [--max-runs=N]` soumet chaque cible au fuzzing pendant son budget :
 `--budget`, sinon le `fuzz.budget` du manifeste, sinon 60 secondes. Le corpus d'une cible est `<corpus>/<name>` : ses
-germes, validés, et les entrées que le fuzzer ajoute quand elles atteignent du nouveau code, validées quand elles
-valent la peine d'être gardées. Un plantage fait échouer l'exécution et laisse son entrée dans
+germes, validés, que l'exécution n'écrit jamais. php-fuzzer efface une entrée de son corpus dès qu'il en trouve une
+plus courte aux mêmes caractéristiques : il travaille donc sur une copie, `var/phil-dev/fuzz/<name>/corpus/`,
+rafraîchie depuis les germes avant chaque exécution. Les entrées qu'il y ajoute sous leur MD5 quand elles atteignent du
+nouveau code servent aux exécutions suivantes, et celle qui vaut la peine d'être gardée se copie dans le corpus sous un
+nom qui dit ce qu'elle montre. Un plantage fait échouer l'exécution et laisse son entrée dans
 `var/phil-dev/fuzz/<name>/` ; il devient un test unitaire une fois que l'analyseur le traite.
 
 ### Des chaînes tirées d'une expression régulière

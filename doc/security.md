@@ -144,9 +144,12 @@ $config->setMaxLen(4096);
 ```
 
 `phil-dev fuzz [targets…] [--budget=SECONDS] [--max-runs=N]` fuzzes each target for its budget: `--budget`, else the
-manifest's `fuzz.budget`, else 60 seconds. The corpus of a target is `<corpus>/<name>`: its seeds, committed, and the
-inputs the fuzzer adds when they reach new code, committed when they are worth keeping. A crash fails the run and
-leaves its input in `var/phil-dev/fuzz/<name>/`; it becomes a unit test once the parser handles it.
+manifest's `fuzz.budget`, else 60 seconds. The corpus of a target is `<corpus>/<name>`: its seeds, committed, which
+the run never writes. php-fuzzer deletes an input of its corpus once it finds a shorter one with the same features, so
+it works on a copy, `var/phil-dev/fuzz/<name>/corpus/`, refreshed from the seeds before each run: the inputs it adds
+there under their MD5 when they reach new code serve the next runs, and one worth keeping is copied into the corpus
+under a name that says what it shows. A crash fails the run and leaves its input in `var/phil-dev/fuzz/<name>/`; it
+becomes a unit test once the parser handles it.
 
 ### Strings drawn from a regular expression
 
