@@ -42,6 +42,24 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 - `phil-dev staged phpstan` runs PHPStan with `--memory-limit=1G`, its parallel workers too: under the 128 MB a
   `php.ini` often sets, a worker crashed and the pre-commit hook failed. The `phpstan` Composer script `phil-dev init`
   writes passes the same limit to the full analysis.
+- `phil-dev check-docs` lets a CHANGELOG that dates a release, such as `## [8.2.0] - 2026-11-29` or
+  `## 0.4.0-alpha - 2026-12-02`, use every section without `docs.public`: a published template, WebSymfony or
+  WebSkeleton at 8.2.0, lists its changes under "Changed" and "Security".
+- `phpunit/phpunit` is held at 13.4 in `require-dev`: PHPUnit 13.5 breaks ParaTest 7.30.0
+  (`ReorderPipeline::fromConfiguration()` takes four arguments), and `composer test` failed. The bound goes once
+  ParaTest follows.
+
+### Fixed
+
+- `phil-dev fuzz` never writes the committed corpus of a target: php-fuzzer deleted an input once it found a shorter
+  one with the same features, a named seed among them. The fuzzer works on a copy, `var/phil-dev/fuzz/<name>/corpus/`,
+  refreshed from the seeds before each run, where the inputs it finds serve the next runs. See `doc/security.md`.
+- `phil-dev bench` follows `PHIL_DEV_PACKAGES` in a monorepo: PHPBench reads the `tests/` directories of the members it
+  names instead of the `runner.path` of `phpbench.json`, and a run whose members have none measures nothing. See
+  `doc/benchmarks.md`.
+- A command whose output `phil-dev` reads runs at the normal verbosity: under `-q`, Symfony Console exports
+  `SHELL_VERBOSITY=-1`, PHPStan then wrote no JSON report, and `phil-dev witnesses -q`, so `composer -q phpstan`,
+  failed.
 
 ## 0.4.0-alpha - 2026-12-02
 

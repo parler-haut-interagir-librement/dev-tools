@@ -1,7 +1,9 @@
 # Benchmarks
 
 PHPBench measures the subjects of the `*Bench.php` files, with the shared configuration of `config/phpbench.json`:
-five iterations of a hundred revolutions, after a warm-up, with the `phil` report.
+five iterations of a hundred revolutions, after a warm-up, with the `phil` report. In a monorepo, `PHIL_DEV_PACKAGES`
+narrows the run to the `tests/` directories of the members it names, and a run whose members have none measures
+nothing.
 
 | Script | What it runs |
 |---|---|

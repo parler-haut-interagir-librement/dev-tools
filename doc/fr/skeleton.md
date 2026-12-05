@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=598f1399b39309a30bbb585487825df1a3f23b24ec7338a93e1185ccd606b120 -->
+<!-- phil-dev source-sha256=bd0143e81ea024224d9230b7cdd47230485d139d4f986cc5b27349209b9c935e -->
 # Le squelette d'un paquet
 
 `phil-dev new <vendor/name> [--bundle] [--planned]` écrit l'ensemble de fichiers qu'a chaque paquet, à partir des
@@ -62,7 +62,9 @@ Le Gnome Archiviste; a Parler Haut Interagir Librement project » pour `phil/*`,
 Jusqu'au lancement public du produit — jusqu'à ce que les paquets soient scindés vers leurs dépôts publics —, un
 CHANGELOG garde une seule section « Added », ordonnée du cœur vers les intégrations, qui décrit l'état actuel : un
 changement est intégré à l'entrée qu'il change, jamais écrit comme « Changed » ou « Fixed ». Une fois un paquet public,
-son `phil-dev.php` fixe `'docs' => ['public' => true]` et les sections habituelles suivent.
+son `phil-dev.php` fixe `'docs' => ['public' => true]` et les sections habituelles suivent. Un CHANGELOG qui date déjà
+une version, comme `## [8.2.0] - 2026-11-29` dans un gabarit publié ou `## [0.1.0-alpha] - 2026-11-29`, a été publié :
+les sections habituelles y suivent aussi, sans ce réglage.
 
 ## Les vérifications de la documentation
 

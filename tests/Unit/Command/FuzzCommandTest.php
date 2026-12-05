@@ -30,8 +30,8 @@ final class FuzzCommandTest extends CommandTestCase
 
         self::assertSame(1, $tester->execute([]));
         self::assertSame([
-            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/tests/Fuzz/markup.php '.$root.'/tests/Fuzz/corpus/markup',
-            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/tests/Fuzz/css.php '.$root.'/tests/Fuzz/corpus/css',
+            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/tests/Fuzz/markup.php '.$root.'/var/phil-dev/fuzz/markup/corpus',
+            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/tests/Fuzz/css.php '.$root.'/var/phil-dev/fuzz/css/corpus',
         ], $this->runner->commands());
         self::assertSame([30, 30], array_column($this->runner->runs, 'timeout'));
         self::assertSame([$root.'/var/phil-dev/fuzz/markup', $root.'/var/phil-dev/fuzz/css'], array_column($this->runner->runs, 'directory'));
@@ -47,8 +47,38 @@ final class FuzzCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'fuzz');
 
         self::assertSame(0, $tester->execute(['targets' => ['css'], '--budget' => '5', '--max-runs' => '100']));
-        self::assertSame([$root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/css.php '.$root.'/fuzz/css --max-runs 100'], $this->runner->commands());
+        self::assertSame([$root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/css.php '.$root.'/var/phil-dev/fuzz/css/corpus --max-runs 100'], $this->runner->commands());
         self::assertSame(5, $this->runner->runs[0]['timeout']);
+        self::assertDirectoryExists($root.'/fuzz/css');
+    }
+
+    /**
+     * php-fuzzer deletes an input of its corpus once it finds a shorter one with the same features: it works on a copy
+     * under var/, refreshed from the seeds before each run, and the committed corpus is never written.
+     */
+    public function testTheFuzzerWorksOnACopyOfTheSeeds(): void
+    {
+        $root = $this->package(['fuzz' => ['targets' => ['markup' => 'markup.php']]]);
+        $seeds = $root.'/tests/Fuzz/corpus/markup';
+        $copy = $root.'/var/phil-dev/fuzz/markup/corpus';
+        mkdir($seeds.'/nested', recursive: true);
+        file_put_contents($seeds.'/seed-empty.txt', '');
+        file_put_contents($seeds.'/nested/seed-table.txt', 'new table');
+        mkdir($seeds.'/fresh');
+        file_put_contents($seeds.'/fresh/seed-list.txt', 'list');
+        mkdir($copy.'/nested', recursive: true);
+        file_put_contents($copy.'/nested/seed-table.txt', 'old table');
+        file_put_contents($copy.'/0f3a9c0f3a9c0f3a9c0f3a9c0f3a9c00.txt', 'found');
+
+        self::assertSame(0, $this->tester($root, 'fuzz')->execute([]));
+
+        self::assertSame([$root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/markup.php '.$copy], $this->runner->commands());
+        self::assertSame('', file_get_contents($copy.'/seed-empty.txt'));
+        self::assertSame('new table', file_get_contents($copy.'/nested/seed-table.txt'));
+        self::assertSame('found', file_get_contents($copy.'/0f3a9c0f3a9c0f3a9c0f3a9c0f3a9c00.txt'));
+        self::assertSame('list', file_get_contents($copy.'/fresh/seed-list.txt'));
+        self::assertSame(['.', '..', 'fresh', 'nested', 'seed-empty.txt'], scandir($seeds));
+        self::assertSame(['.', '..', 'seed-table.txt'], scandir($seeds.'/nested'));
     }
 
     public function testABudgetOfOneSecond(): void

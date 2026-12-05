@@ -36,7 +36,7 @@
         "brianium/paratest": "^7.27",
         "ergebnis/phpunit-slow-test-detector": "^2.27",
         "phpstan/phpstan": "^2.3",
-        "phpunit/phpunit": "^13.4",
+        "phpunit/phpunit": "~13.4.0",
         "psr/log": "^3.0",
         "shipmonk/composer-dependency-analyser": "^1.8",
         "symfony/browser-kit": "^8.2",

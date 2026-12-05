@@ -8,7 +8,7 @@ use Phil\DevTools\Workspace\Package;
 
 /**
  * The documentation checks every PHIL and Tilttek package passes: the file set, its links, its tables, its index, a
- * CHANGELOG of one "Added" section until the packages are public, the licence holder's wording, and the terms a package never
+ * CHANGELOG of one "Added" section until the package is public or has a dated release, the licence holder's wording, and the terms a package never
  * names.
  *
  * It checks the floor, not the content: whether what a document says is true is for a reader.
@@ -52,6 +52,13 @@ final readonly class DocsChecker
         'phil' => 'a Parler Haut Interagir Librement project',
         'tilttek' => 'a Tilttek project',
     ];
+
+    /**
+     * The heading of a dated release in a CHANGELOG, as Keep a Changelog writes it, with or without brackets:
+     * `## [1.2.0] - 2026-11-29` or `## 1.2.0 - 2026-11-29`, a pre-release such as `0.1.0-alpha` or `8.2.0-RC1`
+     * included. `## [Unreleased]` has no date.
+     */
+    private const string RELEASE_HEADING = '/^##\s+(?:\[(?&version)\]|(?&version))\s+-\s+\d{4}-\d{2}-\d{2}\s*$(?(DEFINE)(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?))/';
 
     /** @var list<string> */
     private const array README_SECTIONS = ['## Documentation', '## Requirements', '## Contributing', '## License'];
@@ -345,7 +352,9 @@ final readonly class DocsChecker
 
     /**
      * Until the packages are launched publicly — split to their public repositories —, a CHANGELOG has one "Added"
-     * section: a change is folded into the entry that describes the current state. `docs.public` lifts the rule.
+     * section: a change is folded into the entry that describes the current state. `docs.public` lifts the rule, and so
+     * does a release the CHANGELOG already dates, such as `## [8.2.0] - 2026-11-29` in a published template: from then
+     * on the usual sections follow.
      *
      * @return list<Finding>
      */
@@ -357,10 +366,18 @@ final readonly class DocsChecker
             return [];
         }
 
+        $lines = $this->proseLines($this->read($changelog));
+
+        foreach ($lines as $line) {
+            if (1 === preg_match(self::RELEASE_HEADING, $line)) {
+                return [];
+            }
+        }
+
         $findings = [];
         $added = false;
 
-        foreach ($this->proseLines($this->read($changelog)) as $number => $line) {
+        foreach ($lines as $number => $line) {
             if (1 !== preg_match('/^###\s+(.+?)\s*$/', $line, $heading)) {
                 continue;
             }

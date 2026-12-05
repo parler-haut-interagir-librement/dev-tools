@@ -13,6 +13,7 @@ use Phil\DevTools\Tests\Unit\Support\TemporaryDirectory;
 use Phil\DevTools\Workspace\Package;
 use Phil\DevTools\Workspace\PackageRole;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -354,6 +355,78 @@ final class DocsCheckerTest extends TestCase
         $this->put($dir.'/phil-dev.php', "<?php return ['docs' => ['public' => true]];");
 
         self::assertSame([], $this->check($dir));
+    }
+
+    /**
+     * A published template, such as WebSymfony at 8.2.0, lists its changes under the usual sections once its CHANGELOG
+     * dates a release, without `docs.public`.
+     */
+    public function testTheChangelogOfAPackageWithADatedRelease(): void
+    {
+        $dir = $this->package();
+        $this->put($dir.'/CHANGELOG.md', "# Changelog\n\n## [Unreleased]\n\n### Changed\n- x\n\n### Security\n- y\n\n## [8.2.0] - 2026-11-29\n\n### Added\n- z\n");
+
+        self::assertSame([], $this->check($dir));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function releaseHeadings(): iterable
+    {
+        yield 'a release' => ['## [8.2.0] - 2026-11-29'];
+        yield 'an alpha' => ['## [0.1.0-alpha] - 2026-11-29'];
+        yield 'a release candidate' => ['## [8.2.0-RC1] - 2026-11-25'];
+        yield 'with trailing spaces' => ['##  [1.0.0]  -  2026-01-01  '];
+        yield 'without brackets' => ['## 0.4.0-alpha - 2026-12-02'];
+    }
+
+    #[DataProvider('releaseHeadings')]
+    public function testADatedReleaseLiftsTheRule(string $heading): void
+    {
+        $dir = $this->package();
+        $this->put($dir.'/CHANGELOG.md', "# Changelog\n\n### Fixed\n- x\n\n".$heading."\n\n### Added\n- y\n");
+
+        self::assertSame([], $this->check($dir));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function headingsThatAreNotReleases(): iterable
+    {
+        yield 'unreleased' => ['## [Unreleased]'];
+        yield 'without a date' => ['## [8.2.0]'];
+        yield 'a level-four heading' => ['#### [8.2.0] - 2026-11-29'];
+        yield 'a level-one heading' => ['# [8.2.0] - 2026-11-29'];
+        yield 'two-part version' => ['## [8.2] - 2026-11-29'];
+        yield 'a date that is not one' => ['## [8.2.0] - 2026-11'];
+        yield 'text after the date' => ['## [8.2.0] - 2026-11-29 (yanked)'];
+        yield 'text before the heading' => ['x ## [8.2.0] - 2026-11-29'];
+        yield 'text before the version' => ['## v[8.2.0] - 2026-11-29'];
+        yield 'a prefix in the version' => ['## [v8.2.0] - 2026-11-29'];
+        yield 'text after the version' => ['## [8.2.0 beta] - 2026-11-29'];
+        yield 'an empty pre-release' => ['## [8.2.0-] - 2026-11-29'];
+        yield 'a dash without spaces' => ['## [8.2.0]-2026-11-29'];
+        yield 'an opening bracket alone' => ['## [8.2.0 - 2026-11-29'];
+        yield 'a closing bracket alone' => ['## 8.2.0] - 2026-11-29'];
+    }
+
+    #[DataProvider('headingsThatAreNotReleases')]
+    public function testOtherHeadingsKeepTheRule(string $heading): void
+    {
+        $dir = $this->package();
+        $this->put($dir.'/CHANGELOG.md', "# Changelog\n\n".$heading."\n\n### Added\n- x\n\n### Fixed\n- y\n");
+
+        self::assertSame(['[changelog] CHANGELOG.md:8: "Fixed": a package not yet public lists additions only'], $this->check($dir));
+    }
+
+    public function testADatedReleaseInAFenceIsNotOne(): void
+    {
+        $dir = $this->package();
+        $this->put($dir.'/CHANGELOG.md', "# Changelog\n\n### Added\n- x\n\n### Fixed\n- y\n\n```\n## [8.2.0] - 2026-11-29\n```\n");
+
+        self::assertSame(['[changelog] CHANGELOG.md:6: "Fixed": a package not yet public lists additions only'], $this->check($dir));
     }
 
     public function testTheHolderOfTheVendor(): void

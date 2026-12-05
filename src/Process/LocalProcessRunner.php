@@ -17,6 +17,11 @@ final class LocalProcessRunner implements ProcessRunner
      */
     private const int POLL_MICROSECONDS = 50_000;
 
+    /**
+     * The variable through which a Symfony console application passes `-q` and `-v` to the processes it starts.
+     */
+    private const string VERBOSITY = 'SHELL_VERBOSITY';
+
     public function run(array $command, string $directory, array $environment = [], ?int $timeout = null): ProcessResult
     {
         $process = $this->open($command, [], $directory, $environment, $pipes);
@@ -49,6 +54,10 @@ final class LocalProcessRunner implements ProcessRunner
 
     public function capture(array $command, string $directory, array $environment = [], bool $withErrors = false): ProcessResult
     {
+        // A captured output is read, not shown: `phil-dev -q` exports SHELL_VERBOSITY=-1, and a Symfony console command
+        // such as PHPStan would then write nothing, its JSON report included.
+        $environment = [self::VERBOSITY => '0', ...$environment];
+
         if ($withErrors) {
             return $this->captureWithErrors($command, $directory, $environment);
         }

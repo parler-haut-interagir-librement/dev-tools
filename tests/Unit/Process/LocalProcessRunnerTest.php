@@ -33,6 +33,31 @@ final class LocalProcessRunnerTest extends TestCase
         self::assertSame(realpath(sys_get_temp_dir()).'|probe|inherited|an argument; with $hell', $result->output);
     }
 
+    /**
+     * `phil-dev -q` exports SHELL_VERBOSITY=-1; a captured command, whose output is read, runs at the normal
+     * verbosity, unless the caller names one. A command that is only run keeps the inherited one.
+     */
+    public function testACapturedCommandIgnoresTheQuietVerbosityOfPhilDev(): void
+    {
+        $probe = [\PHP_BINARY, '-r', 'echo getenv("SHELL_VERBOSITY");'];
+        putenv('SHELL_VERBOSITY=-1');
+
+        try {
+            $runner = new LocalProcessRunner();
+            self::assertSame('0', $runner->capture($probe, sys_get_temp_dir())->output);
+            self::assertSame('0', $runner->capture($probe, sys_get_temp_dir(), withErrors: true)->output);
+            self::assertSame('2', $runner->capture($probe, sys_get_temp_dir(), ['SHELL_VERBOSITY' => '2'])->output);
+            self::assertSame('3', $runner->capture($probe, sys_get_temp_dir(), ['SHELL_VERBOSITY' => '3'], true)->output);
+
+            $file = sys_get_temp_dir().'/phil-dev-verbosity-'.getmypid();
+            $runner->run([\PHP_BINARY, '-r', 'file_put_contents($argv[1], getenv("SHELL_VERBOSITY"));', $file], sys_get_temp_dir());
+            self::assertSame('-1', file_get_contents($file));
+            unlink($file);
+        } finally {
+            putenv('SHELL_VERBOSITY');
+        }
+    }
+
     public function testItCapturesTheErrorsWithTheOutputOnRequest(): void
     {
         $directory = sys_get_temp_dir();
