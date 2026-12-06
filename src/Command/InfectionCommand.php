@@ -30,7 +30,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 
     The changed files narrow the run to the packages that hold them, as PHIL_DEV_PACKAGES would: only their tests
     run, to collect the coverage and against each mutant, and only their code is covered. Infection and its initial
-    test run get the memory limit of the root's infection.memoryLimit, 4G by default.
+    test run get the memory limit of the root's infection.memoryLimit, 4G by default, and XDEBUG_MODE=coverage,
+    without which Xdebug 3 collects no coverage; PCOV ignores it.
 
     Run from the directory of a member of a monorepo that has no Infection of its own under vendor-bin/, it
     runs from the monorepo's root on that member alone, as PHIL_DEV_PACKAGES would narrow it.
@@ -42,6 +43,12 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class InfectionCommand extends WorkspaceCommand
 {
     public const string BASE_VARIABLE = 'PHIL_DEV_BASE_REF';
+
+    /**
+     * Xdebug 3 collects no coverage unless its mode says so, and Infection then stops before the first mutant: the run
+     * sets the mode to `coverage`, which PCOV ignores.
+     */
+    public const string XDEBUG_VARIABLE = 'XDEBUG_MODE';
 
     #[Override]
     protected function configure(): void
@@ -120,7 +127,7 @@ final class InfectionCommand extends WorkspaceCommand
             // After --: an option whose value is optional, such as --ignore-msi-with-no-mutations, takes the next
             // argument that is not an option, so it would take the first path and Infection would mutate everything.
             ...([] === $paths ? [] : ['--', ...$paths]),
-        ], $workspace->root->dir, $this->testEnvironment())->exitCode;
+        ], $workspace->root->dir, [...$this->testEnvironment(), self::XDEBUG_VARIABLE => 'coverage'])->exitCode;
     }
 
     /**

@@ -190,7 +190,8 @@ that builder. The warnings fail nothing; `--strict` makes them fail the command.
 
 Generates `var/phil-dev/infection.json` — see [Quality gates](quality-gates.md#infection) — and runs Infection on the
 Unit suite with `--threads=max`, one process per core but one, under the memory limit of the root's
-`infection.memoryLimit`, `4G` by default. `--changed` mutates only the PHP files added, modified or renamed since the
+`infection.memoryLimit`, `4G` by default, and with `XDEBUG_MODE=coverage`, without which Xdebug 3 collects no coverage
+and Infection stops before the first mutant; PCOV ignores it. `--changed` mutates only the PHP files added, modified or renamed since the
 point where the branch left the base ref, committed or not, and the untracked files git does not ignore: the ref given,
 else `PHIL_DEV_BASE_REF`, else whichever of `origin/main` and `main` the branch left last, else `main`. Nothing changed
 passes; a git command that fails stops it with an error instead. In a monorepo, `--changed` also runs only the tests of

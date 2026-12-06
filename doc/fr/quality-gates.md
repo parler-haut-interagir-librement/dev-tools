@@ -1,9 +1,9 @@
-<!-- phil-dev source-sha256=bddd85b64e523dd6fcb857b30c47c45e35580d0d1a7bdd717499481b4583ec68 -->
+<!-- phil-dev source-sha256=2c8db3c873c6904116bf1b7cc5e1165075aaeaac43c8b80390afb7586a9a27fc -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
 avis de sécurité, les paquets inutilisés, le `composer.json` normalisé, le style de code de PHP, des gabarits Twig et
-des scripts, PHPStan, Rector, Deptrac, Arkitect, les applications de test fonctionnel, les diagnostics de Symfony
+des scripts, les catalogues de traduction, PHPStan, Rector, Deptrac, Arkitect, les applications de test fonctionnel, les diagnostics de Symfony
 Language Tools, les tests et Infection. Une porte y figure quand elle est fiable et assez rapide pour chaque lot ; les
 vérifications plus lentes sont des scripts à part.
 
@@ -11,6 +11,7 @@ vérifications plus lentes sont des scripts à part.
 |---|---|---|
 | Analyse des dépendances, avis de sécurité, paquets inutilisés, `composer.json` normalisé | `deps`, `deps:audit`, `deps:unused`, `deps:normalize` | les portes |
 | PHP-CS-Fixer, Twig-CS-Fixer, Biome | `cs`, `twig`, `js` | les portes |
+| Les catalogues de traduction de chaque paquet | `catalogs` | les portes : voir [plus bas](#les-catalogues-de-traduction) |
 | PHPStan et ses témoins, Rector, Deptrac, Arkitect | `phpstan`, `rector`, `deptrac`, `arkitect` | les portes |
 | Le conteneur, les expressions, les traductions et le YAML de chaque application de test fonctionnel | `lint:apps` | les portes |
 | Les diagnostics de Symfony Language Tools sur chaque application Symfony | `lsp` | les portes |
@@ -22,7 +23,6 @@ vérifications plus lentes sont des scripts à part.
 | La prose de la documentation, les points chauds | `docs:lint`, `hotspots` | leurs propres scripts : voir [Le travail dans un monodépôt](workflow.md) |
 | L'ensemble des fichiers et les liens de la documentation | `docs` | son propre script et les hooks : voir [Le squelette d'un paquet](skeleton.md#les-vérifications-de-la-documentation) |
 | Le miroir français de la documentation | `docs:translations` | son propre script et les hooks : voir [plus bas](#le-miroir-français-de-la-documentation) |
-| Les catalogues de traduction de chaque paquet | `catalogs` | son propre script : voir [plus bas](#les-catalogues-de-traduction) |
 | Les conventions de la configuration d'un bundle | `conventions` | son propre script, avertissements seulement, et `check-packages` : voir [Les commandes](commands.md#check-config) |
 | Les paquets verrouillés sans version depuis plus de 24 mois | `deps:quiet` | son propre script, un rapport : voir [Les commandes](commands.md#quiet) |
 | La suite Unit dans un ordre aléatoire, sa graine affichée | `test:random` | son propre script, une fois par nuit : voir [Les commandes](commands.md#test) |
@@ -370,6 +370,7 @@ sécurisés, laxistes et non sûrs face au temps — et ceux-ci, chacun avec son
 | `phil.parseUrl` | `parse_url()` et `FILTER_VALIDATE_URL` : une adresse est analysée et validée par `phil/url`, selon la norme URL de WHATWG que suivent les navigateurs | oui |
 | `phil.processState` | `setlocale()`, `putenv()`, `date_default_timezone_set()`, `ini_set()` : ce qu'ils fixent survit à la requête dans un *worker* ; la locale va aux formateurs intl, le fuseau horaire à la date. `exit` et `die` : un `exit` arrête le *worker*, pas la requête. `header()`, `setcookie()`, `http_response_code()`, `session_start()` : ils écrivent autour de la `Response`. `register_shutdown_function()` : elle s'exécute quand le *worker* s'arrête. Les superglobales `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, `$_SESSION`, `$_SERVER` et `$_ENV` : la requête vient de la `Request`, la configuration du conteneur | oui |
 | `phil.componentDispatcher` | l'`EventDispatcherInterface` du composant | non |
+| `phil.systemTime` | l'heure du système : `time()`, `microtime()`, `new DateTimeImmutable()` et `new DateTime()` sans moment ou avec `now`, `date()` et `gmdate()` sans horodatage, `strtotime()` sans horodatage de base, `date_create()` et `date_create_immutable()` sans moment ; le code de production lit l'heure d'une horloge PSR-20, qu'un test fige, et mesure une durée avec `hrtime()` | oui, et les bancs d'essai et les cibles de fuzz |
 
 Les nouvelles règles de `phil.processState` permettent, outre les suites de tests, les tests qui servent une
 application par un contrôleur frontal qui leur est propre : un routeur du serveur intégré sous `tests/Browser`, un

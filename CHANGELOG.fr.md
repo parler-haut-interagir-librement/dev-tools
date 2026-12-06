@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=3f6070e42aead58b98b1c831d5e495f4221b744d0e6265baae03f3e50bbb0781 -->
+<!-- phil-dev source-sha256=7c826f6af35e6a4abe0f2f258b693732308cc07d6a515ae7437bdd51d1495a6f -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -12,6 +12,18 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ### Ajouté
 
+- `phil.systemTime` dans `config/phpstan-disallowed.neon` : le code de production lit l'heure d'une horloge PSR-20,
+  jamais du système — `time()`, `microtime()`, `new DateTimeImmutable()` et `new DateTime()` sans moment ou avec
+  `now`, `date()` et `gmdate()` sans horodatage, `strtotime()` sans horodatage de base, `date_create()` et
+  `date_create_immutable()` sans moment sont signalés hors des suites de tests, des bancs d'essai et des cibles de fuzz.
+  Une durée se mesure avec `hrtime()`. Six témoins sous `tests/Witnesses/PhpStan` prouvent que les règles se
+  déclenchent toujours. Un projet qui gardait sa propre copie de ces règles peut la retirer. Voir
+  `doc/quality-gates.md`.
+- Un bundle qui exige un autre bundle voit sa couche d'intégration quand il exige ou suggère l'un des paquets qu'intègre
+  ce bundle — suggérés et non exigés : depuis son infrastructure, son intégration et sa classe de bundle quand il exige
+  ce paquet, depuis son intégration et sa classe de bundle seulement quand il le suggère et a sa propre intégration.
+  L'intégration `Infrastructure/Doctrine` d'un bundle qui suggère `doctrine/dbal` peut contenir un type de base
+  qu'étendent les bundles qui emploient DBAL. Voir `doc/dependencies.md`.
 - `SqlLiteralRule` (`phil.sqlLiteral`) : le SQL ou le DQL donné à Doctrine est une chaîne littérale, un entier, une
   *class-string*, null ou un objet d'expression — la requête de `Connection::prepare()`, `executeQuery()`,
   `executeCacheQuery()`, `executeStatement()`, `fetch*()` et `iterate*()`, la table et les clés des données et des
@@ -39,6 +51,15 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ### Modifié
 
+- `composer gates` exécute `catalogs`, `phil-dev check-catalogs`, après `js` : `Initializer::GATES` le contient, et
+  `phil-dev init --force` l'écrit dans les `gates` d'un projet ; un projet qui garde ses propres `gates` y ajoute
+  `@catalogs`.
+- `phil-dev infection` exécute Infection avec `XDEBUG_MODE=coverage` : sans elle, Xdebug 3 ne collectait aucune
+  couverture et Infection s'arrêtait avant le premier mutant. PCOV ignore la variable. Voir `doc/commands.md`.
+- Toute couche de Deptrac qui voit `Forbidden` — une application, une infrastructure, une intégration, une classe de
+  bundle — voit aussi chaque couche `Allowed…` : le `allow` d'un paquet retirait son espace de noms de `Forbidden` pour
+  tous les paquets, et l'infrastructure des autres, qui l'y voyait, était signalée à chaque usage (2 832 violations de
+  Doctrine DBAL dans le monodépôt public). Les cinq `allow` de DBAL et celui de `Psr\Log` peuvent alors partir.
 - `phil-dev taint` affiche ce que Psalm a écrit quand il ne rend pas de rapport JSON — une erreur, ou le rapport d'un
   autre `--output-format` donné après `--` — avant d'échouer : le message renvoyait le lecteur à une nouvelle
   exécution.
@@ -55,6 +76,13 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ### Corrigé
 
+- Une couche `Suggested…` de Deptrac laisse de côté ce que couvrent la valeur par défaut et chaque `allow`, et une
+  couche `Allowed…` ce que couvre la valeur par défaut, pour qu'une classe ne soit que dans une seule couche générée :
+  un bundle qui suggère `doctrine/orm` créait une couche `SuggestedDoctrineORM` qui contenait aussi les attributs
+  `Doctrine\ORM\Mapping` qu'une racine permet par défaut, et le domaine de chaque autre bundle, qui ne voit pas cette
+  couche, était signalé pour les attributs de ses entités. Un `allow` que la valeur par défaut couvre déjà, comme
+  `^Psr\\Log\\.*`, ne crée plus de couche. Un test de régression construit cet espace de travail. Voir
+  `doc/dependencies.md`.
 - `phil-dev fuzz` n'écrit jamais le corpus validé d'une cible : php-fuzzer effaçait une entrée dès qu'il en trouvait
   une plus courte aux mêmes caractéristiques, un germe nommé parmi elles. Le fuzzer travaille sur une copie,
   `var/phil-dev/fuzz/<name>/corpus/`, rafraîchie depuis les germes avant chaque exécution, où les entrées qu'il trouve

@@ -8,6 +8,7 @@
 | `Workspace\MemberAutoloader` | Adds the members' PSR-4 prefixes, from their own `composer.json`, to Composer's `ClassLoader`. |
 | `Config\Tooling` | What the shared configurations of PHP-CS-Fixer, Rector, PHPStan and Arkitect read. |
 | `Config\DeptracConfig`, `Layer`, `LayerKind` | The generated Deptrac configuration. |
+| `Config\NamespaceExpression` | The namespace a regular expression of a layer starts with, and an expression narrowed by those that start inside it, so that a class sits in one generated layer only. |
 | `Config\Integrations` | The optional integrations of the bundles: the directories a bundle's `Integration` layer gathers, and the `Suggested…` layers of the packages it suggests. |
 | `Config\InfectionConfig` | The generated Infection configuration. |
 | `Config\PsalmConfig` | The generated Psalm configuration of the taint analysis. |

@@ -35,8 +35,8 @@ final readonly class Layer
     }
 
     /**
-     * Whether another package may see it at all: anything but an integration, which only its own bundle class
-     * references.
+     * Whether another package may see it as one of its dependencies: anything but an integration, which only its own
+     * bundle class references, and the packages that require its bundle along with one of the packages it integrates.
      */
     public function seenByOthers(): bool
     {

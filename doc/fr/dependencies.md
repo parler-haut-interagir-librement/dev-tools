@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=b18de866bfff43ba91ac546af2b7aedd60030ac45553b7df0570b48ecf27942b -->
+<!-- phil-dev source-sha256=11f6896cea4c9ed38cd0e80d8ddbf5ed6263714b1b97c1ef342d0265295d6192 -->
 # Les dépendances
 
 Ce que chaque code peut utiliser se décide par paquet, dans son propre `phil-dev.php`, à partir d'une valeur par
@@ -20,6 +20,13 @@ monodépôt.
 
 Le `deptrac.default` de la racine remplace la valeur par défaut pour un projet qui a sa propre règle, plus étroite.
 
+Une classe n'est que dans une seule couche générée : une couche `Allowed…` laisse de côté ce que couvre la valeur par
+défaut (`^Symfony\\.*` laisse de côté `^Symfony\\Component\\.*`), et une couche `Suggested…` ce que couvrent la
+valeur par défaut et chaque `allow` — une racine qui permet `^Doctrine\\ORM\\Mapping\\.*` par défaut y garde les
+attributs du mapping, hors de la couche `SuggestedDoctrineORM` d'un bundle qui suggère `doctrine/orm`, pour que les
+entités de chaque domaine puissent les porter. Seule une expression qui commence par un espace de noms,
+`^Vendor\\Name\\…`, est ainsi resserrée.
+
 ## Ce qui est permis à un paquet
 
 Toute autre dépendance est listée par le paquet :
@@ -30,10 +37,15 @@ return [
 ];
 ```
 
-Chaque expression devient une couche, `AllowedLeagueUri`, que seuls les paquets qui la listent peuvent voir ; tout le
-reste tombe dans `Forbidden`. **Ajouter une dépendance hors de la liste d'une bibliothèque est une décision à
-demander**, pas une ligne à ajouter en passant : la liste est le registre de ce qui a été permis à chaque bibliothèque,
-et de la raison pour laquelle elle est courte.
+Chaque expression devient une couche, `AllowedLeagueUri`, que les bibliothèques et les domaines qui la listent peuvent
+voir ; tout le reste tombe dans `Forbidden`. La couche est retirée de `Forbidden` pour tous les paquets, si bien que
+toute couche qui voit `Forbidden` — une application, une infrastructure, une intégration, une classe de bundle — voit
+aussi chaque couche `Allowed…` : le `allow` d'un paquet ne retire jamais rien aux autres. Une expression que la valeur
+par défaut couvre déjà, comme `^Psr\\Log\\.*`, ne crée aucune couche.
+
+**Ajouter une dépendance hors de la liste d'une bibliothèque est une décision à demander**, pas une ligne à ajouter en
+passant : la liste est le registre de ce qui a été permis à chaque bibliothèque, et de la raison pour laquelle elle est
+courte.
 
 ## Les règles par défaut
 
@@ -75,7 +87,14 @@ Un bundle qui a un dossier `Integration` dans l'un de ses espaces de noms reçoi
 | L'`Integration` d'un bundle | tout ce que voit son infrastructure, son infrastructure, et les paquets qu'il suggère |
 | La classe du bundle | tout ce qui précède, son intégration et les paquets qu'il suggère |
 | Son `Domain`, son `Application` et son `Infrastructure` | ni l'intégration ni les paquets qu'il suggère, pas même ceux de `require-dev` |
+| Un paquet qui exige le bundle et exige un paquet qu'il intègre | cette intégration, depuis son infrastructure, son intégration et sa classe de bundle |
+| Un paquet qui exige le bundle et ne fait que suggérer un paquet qu'il intègre | cette intégration, depuis son intégration et sa classe de bundle ; depuis son infrastructure aussi quand il n'a pas d'intégration |
 | Tout autre paquet | jamais cette intégration |
+
+Un paquet qu'intègre le bundle est un paquet qu'il suggère sans l'exiger. La visibilité suit les dépendances que les
+deux déclarent, sans liste à tenir : l'intégration `Infrastructure/Doctrine` d'un bundle qui suggère `doctrine/dbal`
+contient un type de base que les bundles qui l'exigent, avec DBAL, étendent, et un paquet qui ne déclare ni l'un ni
+l'autre n'y touche jamais. `require-dev` ne compte pas.
 
 La classe du bundle fait le branchement : elle vérifie que le paquet est installé avec `class_exists(Outbox::class)`
 et enregistre alors les classes de l'intégration. Chaque classe est nommée par `::class`, jamais par une chaîne :

@@ -117,22 +117,12 @@ final readonly class Integrations
             }
 
             foreach (array_keys(Package::fromDirectory($directory, $relative, PackageRole::Installed)->namespaces) as $namespace) {
-                if (!$this->covered($namespace, $covering)) {
+                if (!NamespaceExpression::covers($covering, $namespace)) {
                     $layers[self::name($namespace)] = '^'.str_replace('\\', '\\\\', $namespace).'\\\\.*';
                 }
             }
         }
 
         return $layers;
-    }
-
-    /**
-     * Whether a regular expression of the default or of an `allow` matches the classes of a namespace.
-     *
-     * @param list<string> $regexes
-     */
-    private function covered(string $namespace, array $regexes): bool
-    {
-        return array_any($regexes, static fn (string $regex): bool => 1 === preg_match('{'.$regex.'}', $namespace.'\\Probe'));
     }
 }
