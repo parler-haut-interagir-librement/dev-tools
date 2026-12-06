@@ -2,7 +2,7 @@
 
 `composer gates` runs them in this order, the order of a continuous integration job: the dependency analysis, the
 advisories, the unused packages, the normalized `composer.json`, the code style of PHP, of the Twig templates and of
-the scripts, PHPStan, Rector, Deptrac, Arkitect, the functional test applications, the diagnostics of Symfony Language
+the scripts, the translation catalogs, PHPStan, Rector, Deptrac, Arkitect, the functional test applications, the diagnostics of Symfony Language
 Tools, the tests and Infection. A gate is
 in it when it is reliable and fast enough for every batch; the slower checks are scripts of their own.
 
@@ -10,6 +10,7 @@ in it when it is reliable and fast enough for every batch; the slower checks are
 |---|---|---|
 | Dependency analysis, advisories, unused packages, normalized `composer.json` | `deps`, `deps:audit`, `deps:unused`, `deps:normalize` | the gates |
 | PHP-CS-Fixer, Twig-CS-Fixer, Biome | `cs`, `twig`, `js` | the gates |
+| The translation catalogs of each package | `catalogs` | the gates: see [below](#the-translation-catalogs) |
 | PHPStan and its witnesses, Rector, Deptrac, Arkitect | `phpstan`, `rector`, `deptrac`, `arkitect` | the gates |
 | The container, the expressions, the translations and the YAML of each functional test application | `lint:apps` | the gates |
 | The diagnostics of Symfony Language Tools on each Symfony application | `lsp` | the gates |
@@ -21,7 +22,6 @@ in it when it is reliable and fast enough for every batch; the slower checks are
 | The prose of the documentation, the hotspots | `docs:lint`, `hotspots` | their own scripts: see [The monorepo workflow](workflow.md) |
 | The file set and the links of the documentation | `docs` | its own script and the hooks: see [The package skeleton](skeleton.md#the-documentation-checks) |
 | The French mirror of the documentation | `docs:translations` | its own script and the hooks: see [below](#the-french-mirror-of-the-documentation) |
-| The translation catalogs of each package | `catalogs` | its own script: see [below](#the-translation-catalogs) |
 | The conventions of a bundle configuration | `conventions` | its own script, warnings only, and `check-packages`: see [Commands](commands.md#check-config) |
 | The locked packages without a release for more than 24 months | `deps:quiet` | its own script, a report: see [Commands](commands.md#quiet) |
 | The Unit suite in random order, its seed printed | `test:random` | its own script, once a night: see [Commands](commands.md#test) |
@@ -355,6 +355,7 @@ non-timing-safe calls — and these, each with its identifier:
 | `phil.parseUrl` | `parse_url()` and `FILTER_VALIDATE_URL`: an address is parsed and validated by `phil/url`, on the WHATWG URL standard browsers follow | yes |
 | `phil.processState` | `setlocale()`, `putenv()`, `date_default_timezone_set()`, `ini_set()`: what they set outlives the request in a worker; the locale goes to the intl formatters, the time zone to the date. `exit` and `die`: an exit stops the worker, not the request. `header()`, `setcookie()`, `http_response_code()`, `session_start()`: they write around the Response. `register_shutdown_function()`: it runs when the worker stops. The superglobals `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, `$_SESSION`, `$_SERVER` and `$_ENV`: the request comes from the Request, the configuration from the container | yes |
 | `phil.componentDispatcher` | the component's `EventDispatcherInterface` | no |
+| `phil.systemTime` | the time of the system: `time()`, `microtime()`, `new DateTimeImmutable()` and `new DateTime()` without a moment or with `now`, `date()` and `gmdate()` without a timestamp, `strtotime()` without a base timestamp, `date_create()` and `date_create_immutable()` without a moment; the production code reads the time from a PSR-20 clock, which a test freezes, and measures a duration with `hrtime()` | yes, and the benchmarks and fuzz targets |
 
 The new rules of `phil.processState` allow, besides the test suites, the tests that serve an application through a
 front controller of their own: a router of the built-in server under `tests/Browser`, a worker script under

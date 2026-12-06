@@ -9,3 +9,16 @@ parameters:
     # This package keeps no SQL: the rule on the queries of Doctrine runs on it all the same.
     phil:
         sqlLiteral: true
+
+    # The system's time (phil.systemTime) in two console commands of this tool, which no worker serves and no test
+    # freezes: the year of the licence of a new package, when --year does not give it, and the moment merge-lot takes
+    # its lock, compared with the lock's age by another process.
+    ignoreErrors:
+        -
+            identifier: phil.systemTime
+            path: src/Command/NewCommand.php
+            count: 1
+        -
+            identifier: phil.systemTime
+            path: src/Command/MergeLotCommand.php
+            count: 2

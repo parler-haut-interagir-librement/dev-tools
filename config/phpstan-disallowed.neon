@@ -173,6 +173,137 @@ parameters:
                 - '*/tests/Worker/*'
                 - '*/tests/Conformance/*'
 
+        # The production code reads the time from a PSR-20 clock, never from the system: a clock is replaced in a test by
+        # Symfony's MockClock, or by ClockSensitiveTrait::mockTime(), which also sets the clock of Clock::get(); the
+        # system is not. A call given its moment or its timestamp reads nothing of the present. A duration is measured
+        # with hrtime(), which no rule forbids. The test suites, benchmarks and fuzz targets may read the system's time.
+        -
+            function:
+                - 'time()'
+                - 'microtime()'
+            message: 'read the time from a PSR-20 clock (ClockInterface::now(), or Symfony\Component\Clock\Clock::get()->now() without one); measure a duration with hrtime()'
+            errorIdentifier: 'phil.systemTime'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Fixture/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+                - '*/tests/Benchmark/*'
+                - '*/tests/Fuzz/*'
+        -
+            function:
+                - 'date()'
+                - 'gmdate()'
+            message: 'format a moment read from a PSR-20 clock, or pass the timestamp: without one, date() reads the time of the system'
+            errorIdentifier: 'phil.systemTime'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Fixture/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+                - '*/tests/Benchmark/*'
+                - '*/tests/Fuzz/*'
+            allowParamsAnywhereAnyValue:
+                - position: 2
+                  name: 'timestamp'
+        -
+            function: 'strtotime()'
+            message: 'compute from a moment read from a PSR-20 clock, or pass the base timestamp: without one, strtotime() reads the time of the system'
+            errorIdentifier: 'phil.systemTime'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Fixture/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+                - '*/tests/Benchmark/*'
+                - '*/tests/Fuzz/*'
+            allowParamsAnywhereAnyValue:
+                - position: 2
+                  name: 'baseTimestamp'
+        -
+            function:
+                - 'date_create()'
+                - 'date_create_immutable()'
+            message: 'read the time from a PSR-20 clock (ClockInterface::now(), or Symfony\Component\Clock\Clock::get()->now() without one): a clock can be frozen in a test, and the system cannot'
+            errorIdentifier: 'phil.systemTime'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Fixture/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+                - '*/tests/Benchmark/*'
+                - '*/tests/Fuzz/*'
+            allowParamsAnywhereAnyValue:
+                - position: 1
+                  name: 'datetime'
+
+    # `new DateTimeImmutable()` and `new DateTimeImmutable('now')` read the time of the system; see phil.systemTime above.
+    # A constructor given another moment reads nothing of the present.
+    disallowedMethodCalls:
+        -
+            method:
+                - 'DateTimeImmutable::__construct()'
+                - 'DateTime::__construct()'
+            message: 'read the time from a PSR-20 clock (ClockInterface::now(), or Symfony\Component\Clock\Clock::get()->now() without one): a clock can be frozen in a test, and the system cannot'
+            errorIdentifier: 'phil.systemTime'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Fixture/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+                - '*/tests/Benchmark/*'
+                - '*/tests/Fuzz/*'
+            allowParamsAnywhereAnyValue:
+                - position: 1
+                  name: 'datetime'
+        -
+            method:
+                - 'DateTimeImmutable::__construct()'
+                - 'DateTime::__construct()'
+            message: 'read the time from a PSR-20 clock (ClockInterface::now(), or Symfony\Component\Clock\Clock::get()->now() without one): a clock can be frozen in a test, and the system cannot'
+            errorIdentifier: 'phil.systemTime'
+            allowIn:
+                - '*/tests/Unit/*'
+                - '*/tests/Integration/*'
+                - '*/tests/Functional/*'
+                - '*/tests/Support/*'
+                - '*/tests/Fixtures/*'
+                - '*/tests/Fixture/*'
+                - '*/tests/Browser/*'
+                - '*/tests/Worker/*'
+                - '*/tests/Conformance/*'
+                - '*/tests/Benchmark/*'
+                - '*/tests/Fuzz/*'
+            allowExceptCaseInsensitiveParams:
+                - position: 1
+                  name: 'datetime'
+                  value: 'now'
+
     # The superglobals belong to the process: a worker or a consumer reads there what its runtime last put, not the
     # request it serves. The request comes from the Request Symfony passes; the configuration, from the container. A
     # console command reads the environment of its own process, and a front controller of the tests, see above, its

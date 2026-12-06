@@ -56,6 +56,7 @@
             "@cs",
             "@twig",
             "@js",
+            "@catalogs",
             "@phpstan",
             "@rector",
             "@deptrac",

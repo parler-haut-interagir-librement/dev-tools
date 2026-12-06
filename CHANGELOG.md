@@ -11,6 +11,17 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ### Added
 
+- `phil.systemTime` in `config/phpstan-disallowed.neon`: the production code reads the time from a PSR-20 clock,
+  never from the system — `time()`, `microtime()`, `new DateTimeImmutable()` and `new DateTime()` without a moment or
+  with `now`, `date()` and `gmdate()` without a timestamp, `strtotime()` without a base timestamp, `date_create()` and
+  `date_create_immutable()` without a moment are reported outside the test suites, the benchmarks and the fuzz
+  targets. A duration is measured with `hrtime()`. Six witnesses under `tests/Witnesses/PhpStan` prove the rules still
+  fire. A project that kept its own copy of these rules can drop it. See `doc/quality-gates.md`.
+- A bundle that requires another bundle sees its integration layer when it requires or suggests one of the packages that
+  bundle integrates — suggested and not required: from its infrastructure, its integration and its bundle class when it
+  requires that package, from its integration and its bundle class only when it suggests it and has an integration of
+  its own. The `Infrastructure/Doctrine` integration of a bundle that suggests `doctrine/dbal` can hold a base type the
+  bundles using DBAL extend. See `doc/dependencies.md`.
 - `SqlLiteralRule` (`phil.sqlLiteral`): the SQL or DQL given to Doctrine is a literal string, an integer, a class
   string, null or an expression object — the query of `Connection::prepare()`, `executeQuery()`,
   `executeCacheQuery()`, `executeStatement()`, `fetch*()` and `iterate*()`, the table and the keys of the data and
@@ -36,6 +47,15 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ### Changed
 
+- `composer gates` runs `catalogs`, `phil-dev check-catalogs`, after `js`: `Initializer::GATES` holds it, and
+  `phil-dev init --force` writes it in the `gates` of a project; a project that keeps its own `gates` adds
+  `@catalogs` there.
+- `phil-dev infection` runs Infection with `XDEBUG_MODE=coverage`: without it, Xdebug 3 collected no coverage and
+  Infection stopped before the first mutant. PCOV ignores the variable. See `doc/commands.md`.
+- Every Deptrac layer that sees `Forbidden` — an application, an infrastructure, an integration, a bundle class — sees
+  every `Allowed…` layer too: the `allow` of one package took its namespace out of `Forbidden` for every package, and
+  the infrastructure of the others, which saw it there, was reported for each use (2,832 violations of Doctrine DBAL in
+  the public monorepo). The five `allow` of DBAL and the one of `Psr\Log` can then go.
 - `phil-dev taint` prints what Psalm wrote when it gives no JSON report — an error, or the report of another
   `--output-format` given after `--` — before it fails: the message used to send the reader to run it again.
 
@@ -51,6 +71,12 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ### Fixed
 
+- A `Suggested…` Deptrac layer leaves out what the default and every `allow` cover, and an `Allowed…` layer what the
+  default covers, so that a class sits in one generated layer only: a bundle that suggests `doctrine/orm` made a
+  `SuggestedDoctrineORM` layer that also held the `Doctrine\ORM\Mapping` attributes a root allows by default, and the
+  domain of every other bundle, which does not see that layer, was reported for the attributes of its entities. An
+  `allow` the default already covers, such as `^Psr\\Log\\.*`, no longer creates a layer. A regression test builds
+  that workspace. See `doc/dependencies.md`.
 - `phil-dev fuzz` never writes the committed corpus of a target: php-fuzzer deleted an input once it found a shorter
   one with the same features, a named seed among them. The fuzzer works on a copy, `var/phil-dev/fuzz/<name>/corpus/`,
   refreshed from the seeds before each run, where the inputs it finds serve the next runs. See `doc/security.md`.

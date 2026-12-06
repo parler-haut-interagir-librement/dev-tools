@@ -46,8 +46,8 @@ final readonly class Initializer
      * @var list<string>
      */
     public const array GATES = [
-        '@deps', '@deps:audit', '@deps:unused', '@deps:normalize', '@cs', '@twig', '@js', '@phpstan', '@rector',
-        '@deptrac', '@arkitect', '@lint:apps', '@lsp', '@test', '@infection',
+        '@deps', '@deps:audit', '@deps:unused', '@deps:normalize', '@cs', '@twig', '@js', '@catalogs', '@phpstan',
+        '@rector', '@deptrac', '@arkitect', '@lint:apps', '@lsp', '@test', '@infection',
     ];
 
     public function __construct(private string $root)

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=86e72efd2b677f235ecc2aaaa730f6dbc3f142cd3d77246dc19e9d0a515b4fcf -->
+<!-- phil-dev source-sha256=320dda1d466ad4ac0909fdcf5e6913a13da486ef4a2ec1bd91e6ac5db45dcec1 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -198,7 +198,8 @@ niveau de ce constructeur. Les avertissements ne font rien échouer ; `--strict`
 
 Génère `var/phil-dev/infection.json` — voir [Les portes de qualité](quality-gates.md#infection) — et exécute
 Infection sur la suite Unit avec `--threads=max`, un processus par cœur moins un, sous la limite de mémoire du
-`infection.memoryLimit` de la racine, `4G` par défaut. `--changed` ne mute que les fichiers PHP ajoutés, modifiés ou
+`infection.memoryLimit` de la racine, `4G` par défaut, et avec `XDEBUG_MODE=coverage`, sans quoi Xdebug 3 ne collecte
+aucune couverture et Infection s'arrête avant le premier mutant ; PCOV l'ignore. `--changed` ne mute que les fichiers PHP ajoutés, modifiés ou
 renommés depuis le point où la branche a quitté la référence de base, validés ou non, et les fichiers non suivis que
 git n'ignore pas : la référence donnée, sinon `PHIL_DEV_BASE_REF`, sinon celle de `origin/main` et de `main` que la
 branche a quittée en dernier, sinon `main`. Rien de changé passe ; une commande git qui échoue l'arrête plutôt avec une
