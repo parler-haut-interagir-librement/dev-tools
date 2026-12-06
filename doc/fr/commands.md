@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=320dda1d466ad4ac0909fdcf5e6913a13da486ef4a2ec1bd91e6ac5db45dcec1 -->
+<!-- phil-dev source-sha256=8764c3450e5de9e650054e10d1921954b8e30ab04141ed110223dfbf2efcb0a2 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -270,8 +270,11 @@ fichiers PHP ajoutés, copiés, modifiés ou renommés, `staged twig-cs-fixer` s
 `--in-dir=packages/`, répétable, garde ceux qui sont sous un dossier. Aucun fichier indexé du type passe. Les noms
 sont lus dans `git diff --cached -z` et remis à l'outil comme arguments distincts, après `--`, jamais par un shell :
 voir [Le travail dans un monodépôt](workflow.md#les-hooks). PHPStan tourne avec `--memory-limit=1G`, ses processus
-parallèles aussi : sous les 128 Mo que fixe souvent un `php.ini`, un processus plante. PHPStan à qui on ne donne que
-des fichiers que sa configuration exclut dit `No files found to analyse.` et échoue ; `staged phpstan` passe alors.
+parallèles aussi : sous les 128 Mo que fixe souvent un `php.ini`, un processus plante. `staged phpstan` laisse de côté
+les fichiers de configuration à la racine de chaque paquet — `phil-dev.php`, `rector.php`, `arkitect.php`,
+`.php-cs-fixer.dist.php`, `composer-dependency-analyser.php` —, qui chargent les classes propres aux outils, comme
+l'analyse complète. PHPStan à qui on ne donne que des fichiers que sa configuration exclut dit
+`No files found to analyse.` et échoue ; `staged phpstan` passe alors, et aussi quand il ne lui reste aucun fichier.
 
 ## hooks
 

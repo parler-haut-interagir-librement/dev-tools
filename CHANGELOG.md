@@ -7,7 +7,7 @@ All notable changes to `phil/dev-tools` will be documented in this file.
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.5.0-alpha - 2026-12-08
 
 ### Added
 
@@ -65,6 +65,9 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 - `phil-dev check-docs` lets a CHANGELOG that dates a release, such as `## [8.2.0] - 2026-11-29` or
   `## 0.4.0-alpha - 2026-12-02`, use every section without `docs.public`: a published template, WebSymfony or
   WebSkeleton at 8.2.0, lists its changes under "Changed" and "Security".
+- The `dev-main` branch alias is `0.5.x-dev`: it said `0.2.x-dev`, which a `^0.4` constraint refuses.
+- `vendor-bin/psalm`, and the one `phil-dev init` writes, require `vimeo/psalm` `^7.29`: the `request_host` model
+  takes the headers of a response out with `@psalm-taint-source none`, which the earlier releases do not read.
 - `phpunit/phpunit` is held at 13.4 in `require-dev`: PHPUnit 13.5 breaks ParaTest 7.30.0
   (`ReorderPipeline::fromConfiguration()` takes four arguments), and `composer test` failed. The bound goes once
   ParaTest follows.
@@ -75,11 +78,27 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
   default covers, so that a class sits in one generated layer only: a bundle that suggests `doctrine/orm` made a
   `SuggestedDoctrineORM` layer that also held the `Doctrine\ORM\Mapping` attributes a root allows by default, and the
   domain of every other bundle, which does not see that layer, was reported for the attributes of its entities. An
-  `allow` the default already covers, such as `^Psr\\Log\\.*`, no longer creates a layer. A regression test builds
-  that workspace. See `doc/dependencies.md`.
+  `allow` the default already covers, such as `^Psr\\Log\\.*`, no longer creates a layer. Two regression tests build
+  those workspaces, one with the manifest trust-levels-bundle had — integrations named, a ruleset of its own, and a
+  sub-namespace of `Doctrine\ORM` another bundle allows: the bundle can keep its `Integration` layer. See
+  `doc/dependencies.md`.
 - `phil-dev fuzz` never writes the committed corpus of a target: php-fuzzer deleted an input once it found a shorter
   one with the same features, a named seed among them. The fuzzer works on a copy, `var/phil-dev/fuzz/<name>/corpus/`,
-  refreshed from the seeds before each run, where the inputs it finds serve the next runs. See `doc/security.md`.
+  refreshed from the seeds before each run, where the inputs it finds serve the next runs. An integration test runs
+  the real php-fuzzer on a target that reduces every seed, and checks the named seeds of the corpus are all still
+  there, unchanged, while the copy lost one. The projects that saw seeds deleted ran 0.4.0-alpha, which had no copy.
+  See `doc/security.md`.
+- The `request_host` taint of `phil-dev taint` no longer comes from the headers of a response:
+  `resources/psalm/request-host.phpstub` put its source on `HeaderBag::get()`, which `ResponseHeaderBag` inherits, and
+  a `Host` header an application read back from its own response — or any header read by a variable name — became a
+  host chosen by the client. `ResponseHeaderBag::get()` opts out with `@psalm-taint-source none`; a call through
+  `HeaderBag`, the type of `Request::$headers`, is still a source. The taint fixture proves both. See
+  `doc/security.md`.
+- `phil-dev staged phpstan` leaves out the configuration files at the root of each package — `phil-dev.php`,
+  `rector.php`, `arkitect.php`, `.php-cs-fixer.dist.php`, `composer-dependency-analyser.php` —, as the full analysis
+  does: they load the tools' own classes, and a staged `phil-dev.php` that skips a Rector rule by its class failed the
+  pre-commit hook with `class.notFound`. Given only such files, it passes without running PHPStan. See
+  `doc/commands.md`.
 - `phil-dev bench` follows `PHIL_DEV_PACKAGES` in a monorepo: PHPBench reads the `tests/` directories of the members it
   names instead of the `runner.path` of `phpbench.json`, and a run whose members have none measures nothing. See
   `doc/benchmarks.md`.

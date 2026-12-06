@@ -3,8 +3,9 @@
 // The taint `request_host` of `phil-dev taint`: the host a request names, which its client chooses, followed to the
 // body of an email, where a link built on it sends the reader — and the token the link carries — to that host.
 //
-// Sources: the methods that return the host or an address built on it; the `Host` and `X-Forwarded-Host` headers and
-// their server variables, read by a literal key, or by a key Psalm cannot tell; an address the router builds with its
+// Sources: the methods that return the host or an address built on it; the `Host` and `X-Forwarded-Host` headers of
+// the request and their server variables, read by a literal key, or by a key Psalm cannot tell — never the headers of a
+// response; an address the router builds with its
 // request context — an absolute URL, a network path, or a reference type Psalm cannot tell. The other keys and the
 // paths escape the taint. Sinks: the body, the template context and the action of an email. A Twig render and the
 // signature of an address pass the taint they are given on.
@@ -18,6 +19,14 @@ namespace Symfony\Component\HttpFoundation {
          * @psalm-taint-source request_host
          * @psalm-taint-escape ($key is 'host'|'Host'|'HOST'|'x-forwarded-host'|'X-Forwarded-Host'|'X-FORWARDED-HOST' ? null : 'request_host')
          */
+        public function get(string $key, ?string $default = null): ?string {}
+    }
+
+    // The headers of a response are written by the application, not by the client: its bag keeps the method it
+    // inherits, without the source of the request's headers.
+    class ResponseHeaderBag extends HeaderBag
+    {
+        /** @psalm-taint-source none */
         public function get(string $key, ?string $default = null): ?string {}
     }
 

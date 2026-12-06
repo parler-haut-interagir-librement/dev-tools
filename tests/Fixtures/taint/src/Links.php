@@ -6,6 +6,7 @@ namespace App;
 
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Environment;
@@ -92,5 +93,15 @@ final class Links
     public function fromTheHostToTheSubject(Request $request, Email $email): void
     {
         $email->subject('Your account at '.$request->getHost());
+    }
+
+    public function fromTheHostHeaderOfAResponse(ResponseHeaderBag $headers, Email $email): void
+    {
+        $email->text('Replayed from '.(string) $headers->get('Host'));
+    }
+
+    public function anyHeaderOfAResponse(ResponseHeaderBag $headers, Email $email, string $name): void
+    {
+        $email->text('Replayed: '.(string) $headers->get($name));
     }
 }

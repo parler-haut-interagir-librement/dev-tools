@@ -81,7 +81,7 @@ final class StagedCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'staged', [new ProcessResult(0, "README.md\0")]);
 
         self::assertSame(0, $tester->execute(['tool' => 'phpstan']));
-        self::assertStringContainsString('No staged .php file: nothing to check.', $tester->getDisplay());
+        self::assertSame("No staged .php file: nothing to check.\n", $tester->getDisplay());
         self::assertCount(1, $this->runner->runs);
     }
 
@@ -116,10 +116,50 @@ final class StagedCommandTest extends CommandTestCase
 
     public function testPhpStanPassesWhenItExcludesEveryStagedFile(): void
     {
-        $tester = $this->tester($this->package(), 'staged', [new ProcessResult(0, "phil-dev.php\0"), new ProcessResult(1, "Note: Using configuration file phpstan.neon.\n\n [ERROR] No files found to analyse.\n")]);
+        $tester = $this->tester($this->package(), 'staged', [new ProcessResult(0, "tests/Fixtures/A.php\0"), new ProcessResult(1, "Note: Using configuration file phpstan.neon.\n\n [ERROR] No files found to analyse.\n")]);
 
         self::assertSame(0, $tester->execute(['tool' => 'phpstan']));
-        self::assertStringContainsString('PHPStan excludes every staged PHP file: nothing to analyse.', $tester->getDisplay());
+        self::assertSame("PHPStan excludes every staged PHP file: nothing to analyse.\n", $tester->getDisplay());
+    }
+
+    /**
+     * Question 9 of round 103: a staged phil-dev.php names a rule of Rector by its class, which PHPStan, without the
+     * vendor-bin of Rector, reported as not found. The configuration files of the root and of the members are left
+     * out, as the full analysis leaves them out; a file of the same name elsewhere is analysed.
+     */
+    public function testPhpStanLeavesOutTheConfigurationFilesOfThePackages(): void
+    {
+        $root = $this->package();
+        $this->package(composer: ['name' => 'phil/slug'], root: $root.'/packages/slug');
+        $staged = "phil-dev.php\0rector.php\0src/A.php\0packages/slug/phil-dev.php\0packages/slug/arkitect.php\0packages/slug/src/phil-dev.php\0packages/slug/composer-dependency-analyser.php\0.php-cs-fixer.dist.php\0";
+
+        foreach (['rector.php', '.php-cs-fixer.dist.php', 'packages/slug/arkitect.php', 'packages/slug/composer-dependency-analyser.php', 'packages/slug/src/phil-dev.php'] as $file) {
+            $this->put($root.'/'.$file, '<?php return [];');
+        }
+
+        $tester = $this->tester($root, 'staged', [new ProcessResult(0, $staged)]);
+
+        self::assertSame(0, $tester->execute(['tool' => 'phpstan']));
+        self::assertSame(['--', 'src/A.php', 'packages/slug/src/phil-dev.php'], \array_slice($this->runner->runs[1]['command'], 5));
+    }
+
+    public function testPhpStanDoesNotRunOnConfigurationFilesAlone(): void
+    {
+        $root = $this->package();
+        $this->put($root.'/rector.php', '<?php return [];');
+        $tester = $this->tester($root, 'staged', [new ProcessResult(0, "phil-dev.php\0rector.php\0")]);
+
+        self::assertSame(0, $tester->execute(['tool' => 'phpstan']));
+        self::assertSame("PHPStan excludes every staged PHP file: nothing to analyse.\n", $tester->getDisplay());
+        self::assertCount(1, $this->runner->runs);
+    }
+
+    public function testPhpCsFixerKeepsTheConfigurationFiles(): void
+    {
+        $root = $this->package();
+        $this->tester($root, 'staged', [new ProcessResult(0, "phil-dev.php\0")])->execute(['tool' => 'php-cs-fixer']);
+
+        self::assertSame(['--', 'phil-dev.php'], \array_slice($this->runner->runs[1]['command'], 4));
     }
 
     public function testThatMessageOnASuccessIsNoSpecialCase(): void
