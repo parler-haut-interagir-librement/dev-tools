@@ -8,7 +8,7 @@ Tous les changements notables de `phil/dev-tools` sont consignés dans ce fichie
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/), et les versions suivent le
 [versionnage sémantique](https://semver.org/).
 
-## Non publié
+## 0.5.0-alpha - 2026-12-08
 
 ### Ajouté
 
@@ -70,6 +70,9 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 - `phil-dev check-docs` laisse un CHANGELOG qui date une version, comme `## [8.2.0] - 2026-11-29` ou
   `## 0.4.0-alpha - 2026-12-02`, employer chaque section sans `docs.public` : un gabarit publié, WebSymfony ou
   WebSkeleton en 8.2.0, range ses changements sous « Changed » et « Security ».
+- L'alias de branche de `dev-main` est `0.5.x-dev` : il disait `0.2.x-dev`, qu'une contrainte `^0.4` refuse.
+- `vendor-bin/psalm`, et celui qu'écrit `phil-dev init`, exigent `vimeo/psalm` `^7.29` : le modèle `request_host`
+  retire les en-têtes d'une réponse par `@psalm-taint-source none`, que les versions précédentes ne lisent pas.
 - `phpunit/phpunit` est tenu en 13.4 dans `require-dev` : PHPUnit 13.5 casse ParaTest 7.30.0
   (`ReorderPipeline::fromConfiguration()` prend quatre arguments), et `composer test` échouait. La borne part quand
   ParaTest suit.
@@ -81,12 +84,28 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
   un bundle qui suggère `doctrine/orm` créait une couche `SuggestedDoctrineORM` qui contenait aussi les attributs
   `Doctrine\ORM\Mapping` qu'une racine permet par défaut, et le domaine de chaque autre bundle, qui ne voit pas cette
   couche, était signalé pour les attributs de ses entités. Un `allow` que la valeur par défaut couvre déjà, comme
-  `^Psr\\Log\\.*`, ne crée plus de couche. Un test de régression construit cet espace de travail. Voir
+  `^Psr\\Log\\.*`, ne crée plus de couche. Deux tests de régression construisent ces espaces de travail, dont un avec
+  le manifeste qu'avait trust-levels-bundle — intégrations nommées, règles propres, et un sous-espace de
+  `Doctrine\ORM` qu'un autre bundle permet : le bundle peut garder sa couche `Integration`. Voir
   `doc/dependencies.md`.
 - `phil-dev fuzz` n'écrit jamais le corpus validé d'une cible : php-fuzzer effaçait une entrée dès qu'il en trouvait
   une plus courte aux mêmes caractéristiques, un germe nommé parmi elles. Le fuzzer travaille sur une copie,
   `var/phil-dev/fuzz/<name>/corpus/`, rafraîchie depuis les germes avant chaque exécution, où les entrées qu'il trouve
-  servent aux exécutions suivantes. Voir `doc/security.md`.
+  servent aux exécutions suivantes. Un test d'intégration lance le vrai php-fuzzer sur une cible qui réduit chaque
+  germe, et vérifie que les germes nommés du corpus sont tous encore là, inchangés, alors que la copie en a perdu un.
+  Les projets qui ont vu des germes effacés tournaient en 0.4.0-alpha, qui n'avait pas de copie. Voir
+  `doc/security.md`.
+- La souillure `request_host` de `phil-dev taint` ne vient plus des en-têtes d'une réponse :
+  `resources/psalm/request-host.phpstub` mettait sa source sur `HeaderBag::get()`, dont hérite `ResponseHeaderBag`, et
+  un en-tête `Host` qu'une application relisait dans sa propre réponse — ou tout en-tête lu par un nom variable —
+  devenait un hôte choisi par le client. `ResponseHeaderBag::get()` s'en retire par `@psalm-taint-source none` ; un
+  appel par `HeaderBag`, le type de `Request::$headers`, reste une source. Le jeu d'essai de la souillure prouve les
+  deux. Voir `doc/security.md`.
+- `phil-dev staged phpstan` laisse de côté les fichiers de configuration à la racine de chaque paquet —
+  `phil-dev.php`, `rector.php`, `arkitect.php`, `.php-cs-fixer.dist.php`, `composer-dependency-analyser.php` —, comme
+  l'analyse complète : ils chargent les classes propres aux outils, et un `phil-dev.php` indexé qui écarte une règle
+  de Rector par sa classe faisait échouer le hook de pré-commit sur `class.notFound`. S'il n'a que de tels fichiers, il
+  passe sans lancer PHPStan. Voir `doc/commands.md`.
 - `phil-dev bench` suit `PHIL_DEV_PACKAGES` dans un monodépôt : PHPBench lit les répertoires `tests/` des membres
   qu'elle nomme au lieu du `runner.path` de `phpbench.json`, et une exécution dont les membres n'en ont aucun ne
   mesure rien. Voir `doc/benchmarks.md`.

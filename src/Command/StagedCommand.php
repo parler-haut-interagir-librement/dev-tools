@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Phil\DevTools\Command;
 
 use Override;
+use Phil\DevTools\Config\Tooling;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -21,8 +22,10 @@ use Symfony\Component\Console\Output\OutputInterface;
     never through a shell: a staged file named with spaces, quotes, a semicolon or a leading dash stays one path.
 
     PHPStan runs with --memory-limit=1G, its workers too: under the 128 MB a php.ini often sets, a worker crashes.
-    Given only files its configuration excludes — excludePaths, a manifest phil-dev.php — it finds nothing to analyse
-    and passes.
+    The configuration files at the root of a package — phil-dev.php, rector.php, arkitect.php, .php-cs-fixer.dist.php,
+    composer-dependency-analyser.php — load the tools' own classes, which PHPStan does not have: like the full
+    analysis, it leaves them out. Given only files it leaves out or its configuration excludes (excludePaths), it
+    finds nothing to analyse and passes.
 
         phil-dev staged php-cs-fixer
         phil-dev staged phpstan --in-dir=packages/
@@ -53,6 +56,8 @@ final class StagedCommand extends WorkspaceCommand
      * What PHPStan writes, and fails on, when each file it was given is excluded from the analysis.
      */
     private const string NOTHING_TO_ANALYSE = 'No files found to analyse.';
+
+    private const string NOTHING_STAGED_TO_ANALYSE = 'PHPStan excludes every staged PHP file: nothing to analyse.';
 
     #[Override]
     protected function configure(): void
@@ -91,11 +96,24 @@ final class StagedCommand extends WorkspaceCommand
             return $this->runner->run([...$command, '--', ...$files], $root)->exitCode;
         }
 
+        // The configuration files of the packages load the tools' own classes, which PHPStan does not have: the full
+        // analysis leaves them out, and so does this one, as PHPStan would analyse every file it is given.
+        $tooling = new Tooling($this->workspace());
+        $files = array_filter($files, fn (string $file): bool => !$tooling->isConfigurationFile($this->workspace()->root->path($file)));
+
+        if ([] === $files) {
+            $output->writeln(self::NOTHING_STAGED_TO_ANALYSE);
+
+            return self::SUCCESS;
+        }
+
+        $command = [...$command, '--', ...$files];
+
         // PHPStan's error output is read, to tell an empty analysis from a failed one.
-        $result = $this->runner->capture([...$command, '--', ...$files], $root, withErrors: true);
+        $result = $this->runner->capture($command, $root, withErrors: true);
 
         if (!$result->successful() && str_contains($result->output, self::NOTHING_TO_ANALYSE)) {
-            $output->writeln('PHPStan excludes every staged PHP file: nothing to analyse.');
+            $output->writeln(self::NOTHING_STAGED_TO_ANALYSE);
 
             return self::SUCCESS;
         }

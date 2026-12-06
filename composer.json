@@ -85,7 +85,7 @@
             "target-directory": "vendor-bin"
         },
         "branch-alias": {
-            "dev-main": "0.2.x-dev"
+            "dev-main": "0.5.x-dev"
         }
     },
     "scripts": {

@@ -95,7 +95,7 @@ Un manifeste ajoute des chemins laissés de côté, et les exceptions connues et
 En plus des propagations que connaît Psalm, l'analyse suit `request_host`, l'hôte que nomme une requête, que son
 client choisit : `Request::getHost()`, `getHttpHost()`, `getSchemeAndHttpHost()`, `getUri()`, `getUriForPath()`,
 l'hôte du contexte de requête du routeur, `UrlHelper::getAbsoluteUrl()` et l'adresse d'un lien de connexion ; les
-en-têtes `Host` et `X-Forwarded-Host` et les variables de serveur `HTTP_HOST`, `SERVER_NAME` et
+en-têtes `Host` et `X-Forwarded-Host` de la requête et les variables de serveur `HTTP_HOST`, `SERVER_NAME` et
 `HTTP_X_FORWARDED_HOST`, ou une clé que Psalm ne peut pas déterminer ; une adresse du routeur qui est absolue, un
 chemin réseau, ou d'un genre que Psalm ne peut pas déterminer. Ses points d'arrivée sont le texte et le HTML d'un
 courriel, le contexte de gabarit d'un courriel à gabarit, et le contenu et l'action d'un courriel de notification ; un
@@ -108,8 +108,10 @@ $email->text($this->origin.$this->urls->generate('reset', ['token' => $token]));
 ```
 
 Psalm signale un tel chemin comme `TaintedCustom`. Un lien dans un courriel est construit sur une adresse que fixe la
-configuration, jamais sur la requête. Le modèle est le stub `resources/psalm/request-host.phpstub`, que nomme le
-`psalm.xml` généré avec la propagation personnalisée.
+configuration, jamais sur la requête. Les en-têtes d'une réponse, que l'application écrit, ne sont pas une source :
+`ResponseHeaderBag::get()` s'en retire par `@psalm-taint-source none`, que Psalm lit depuis la 7.29. Un sac d'en-têtes
+typé `HeaderBag`, comme `Request::$headers`, reste une source. Le modèle est le stub
+`resources/psalm/request-host.phpstub`, que nomme le `psalm.xml` généré avec la propagation personnalisée.
 
 ## Le fuzzing
 

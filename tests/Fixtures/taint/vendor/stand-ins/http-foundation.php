@@ -37,6 +37,10 @@ class HeaderBag implements \IteratorAggregate, \Countable, \Stringable
     }
 }
 
+class ResponseHeaderBag extends HeaderBag
+{
+}
+
 class Request
 {
     public ServerBag $server;

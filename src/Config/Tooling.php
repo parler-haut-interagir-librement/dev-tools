@@ -123,6 +123,18 @@ final readonly class Tooling
     }
 
     /**
+     * Whether a path, absolute, is one of the configuration files at the root of a package the workspace knows, analysed
+     * or not: the code style covers them, PHPStan leaves them out, since they load the tools' own classes.
+     */
+    public function isConfigurationFile(string $path): bool
+    {
+        return array_any(
+            $this->workspace->known(),
+            static fn (Package $package): bool => array_any(self::ROOT_FILES, static fn (string $file): bool => $package->path($file) === $path),
+        );
+    }
+
+    /**
      * The patterns PHP-CS-Fixer leaves out (`notPath`, relative to each directory read), from each manifest's
      * `cs.exclude`.
      *

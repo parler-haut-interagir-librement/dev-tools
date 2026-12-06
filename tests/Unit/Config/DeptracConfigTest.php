@@ -362,6 +362,35 @@ final class DeptracConfigTest extends TestCase
     }
 
     /**
+     * Question 21 of round 104: trust-levels-bundle gave up its `Integration` layer, which made `SuggestedDoctrineORM`
+     * hold the mapping attributes of every entity of the monorepo. With its manifest as it was — integrations named,
+     * its own ruleset, and Doctrine DBAL allowed by another bundle —, the suggested layer leaves out the mapping the
+     * root's default allows and the tools another bundle is allowed, and no domain meets a class of it.
+     */
+    public function testASuggestedLayerLeavesOutTheSubNamespacesAlreadyCovered(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/root"}');
+        $this->put($root.'/phil-dev.php', "<?php return ['deptrac' => ['default' => ['^Psr\\\\\\\\Log\\\\\\\\LoggerInterface$', '^Symfony\\\\\\\\Component\\\\\\\\.*', '^Psr\\\\\\\\.*', '^Doctrine\\\\\\\\ORM\\\\\\\\Mapping\\\\\\\\.*']]];");
+        $this->put($root.'/packages/trust-levels-bundle/composer.json', '{"name": "phil/trust-levels-bundle", "type": "symfony-bundle", "require": {"doctrine/dbal": "*"}, "suggest": {"doctrine/orm": "x"}, "autoload": {"psr-4": {"Phil\\\\TrustLevelsBundle\\\\": "src/"}}}');
+        $this->put($root.'/packages/trust-levels-bundle/phil-dev.php', "<?php return ['deptrac' => ['integrations' => ['Infrastructure/Doctrine'], 'ruleset' => ['PhilTrustLevelsBundleIntegration' => ['PhilTrustLevelsBundleDomain', 'DefaultAllowed', 'Forbidden', 'SuggestedDoctrineORM', 'AllowedDoctrineDBAL']]]];");
+        $this->put($root.'/packages/rules-bundle/composer.json', '{"name": "phil/rules-bundle", "type": "symfony-bundle", "autoload": {"psr-4": {"Phil\\\\RulesBundle\\\\": "src/"}}}');
+        $this->put($root.'/packages/rules-bundle/phil-dev.php', "<?php return ['deptrac' => ['allow' => ['^Doctrine\\\\\\\\DBAL\\\\\\\\.*', '^Doctrine\\\\\\\\ORM\\\\\\\\Tools\\\\\\\\.*']]];");
+        $this->put($root.'/vendor/doctrine/orm/composer.json', '{"name": "doctrine/orm", "autoload": {"psr-4": {"Doctrine\\\\ORM\\\\": "src/"}}}');
+        $config = new DeptracConfig(Workspace::load($root))->build()['deptrac'];
+        $layers = array_column($config['layers'], 'collectors', 'name');
+
+        self::assertSame([['type' => 'classLike', 'value' => '^(?!Doctrine\\\\ORM\\\\Mapping\\\\.*)(?!Doctrine\\\\ORM\\\\Tools\\\\.*)Doctrine\\\\ORM\\\\.*']], $layers['SuggestedDoctrineORM']);
+        self::assertSame(['DefaultAllowed'], $this->layersHolding($config['layers'], 'Doctrine\\ORM\\Mapping\\Entity'));
+        self::assertSame(['AllowedDoctrineORMTools'], $this->layersHolding($config['layers'], 'Doctrine\\ORM\\Tools\\SchemaTool'));
+        self::assertSame(['SuggestedDoctrineORM'], $this->layersHolding($config['layers'], 'Doctrine\\ORM\\SomeEntityManager'));
+        self::assertSame(['SuggestedDoctrineORM'], $this->layersHolding($config['layers'], 'Doctrine\\ORM\\MappingException'));
+        self::assertSame(['DefaultAllowed'], $config['ruleset']['PhilTrustLevelsBundleDomain']);
+        self::assertSame(['DefaultAllowed', 'AllowedDoctrineDBAL', 'AllowedDoctrineORMTools'], $config['ruleset']['PhilRulesBundleDomain']);
+        self::assertSame(['PhilTrustLevelsBundleDomain', 'DefaultAllowed', 'Forbidden', 'SuggestedDoctrineORM', 'AllowedDoctrineDBAL', 'AllowedDoctrineORMTools'], $config['ruleset']['PhilTrustLevelsBundleIntegration']);
+    }
+
+    /**
      * Question 105: an `allow` took its namespace out of `Forbidden` for every package, and the layers of the others
      * that saw it through `Forbidden` lost it; an `allow` the default covers made a second layer of the same classes.
      */

@@ -257,8 +257,11 @@ added, copied, modified or renamed, `staged twig-cs-fixer` on the Twig templates
 keeps those under a directory. Nothing staged of the type passes. The names are read from `git diff --cached -z` and
 handed to the tool as arguments of their own, after `--`, never through a shell: see
 [The monorepo workflow](workflow.md#the-hooks). PHPStan runs with `--memory-limit=1G`, its parallel workers too:
-under the 128 MB a `php.ini` often sets, a worker crashes. PHPStan given only files its configuration excludes says
-`No files found to analyse.` and fails; `staged phpstan` passes then.
+under the 128 MB a `php.ini` often sets, a worker crashes. `staged phpstan` leaves out the configuration files at the
+root of each package — `phil-dev.php`, `rector.php`, `arkitect.php`, `.php-cs-fixer.dist.php`,
+`composer-dependency-analyser.php` —, which load the tools' own classes, as the full analysis does. PHPStan given only
+files its configuration excludes says `No files found to analyse.` and fails; `staged phpstan` passes then, and when
+it is left with no file at all.
 
 ## hooks
 
