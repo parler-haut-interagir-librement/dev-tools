@@ -81,7 +81,7 @@ final class StagedCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'staged', [new ProcessResult(0, "README.md\0")]);
 
         self::assertSame(0, $tester->execute(['tool' => 'phpstan']));
-        self::assertStringContainsString('No staged .php file: nothing to check.', $tester->getDisplay());
+        self::assertSame("No staged .php file: nothing to check.\n", $tester->getDisplay());
         self::assertCount(1, $this->runner->runs);
     }
 
