@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e711da07b7d818bffa61a26d4784d7e9adf01ddcd307be9809edc4d7ddacd330 -->
+<!-- phil-dev source-sha256=86f7609edc57e01a9682efc239b904830bf80dc35484d646ba28abb470e56ea3 -->
 # Les vérifications de sécurité
 
 Six vérifications cherchent ce dont une vulnérabilité est faite : une dépendance visée par un avis de sécurité, une

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=320dda1d466ad4ac0909fdcf5e6913a13da486ef4a2ec1bd91e6ac5db45dcec1 -->
+<!-- phil-dev source-sha256=8764c3450e5de9e650054e10d1921954b8e30ab04141ed110223dfbf2efcb0a2 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
