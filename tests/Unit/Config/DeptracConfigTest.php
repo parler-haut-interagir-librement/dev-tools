@@ -8,6 +8,7 @@ use Phil\DevTools\Config\DeptracConfig;
 use Phil\DevTools\Config\Integrations;
 use Phil\DevTools\Config\Layer;
 use Phil\DevTools\Config\LayerKind;
+use Phil\DevTools\Config\NamespaceExpression;
 use Phil\DevTools\Config\YamlWriter;
 use Phil\DevTools\Exception\InvalidManifest;
 use Phil\DevTools\Tests\Unit\Support\TemporaryDirectory;
@@ -23,6 +24,7 @@ use Symfony\Component\Yaml\Yaml;
 #[CoversClass(Integrations::class)]
 #[CoversClass(Layer::class)]
 #[CoversClass(LayerKind::class)]
+#[CoversClass(NamespaceExpression::class)]
 #[CoversClass(YamlWriter::class)]
 final class DeptracConfigTest extends TestCase
 {
@@ -74,9 +76,9 @@ final class DeptracConfigTest extends TestCase
             'ExampleApp' => ['DefaultAllowed'],
             'PhilSlug' => ['DefaultAllowed', 'AllowedEguliasEmailValidator', 'PhilResource'],
             'PhilSlugBundleDomain' => ['DefaultAllowed', 'PhilSlug', 'PhilResource'],
-            'PhilSlugBundleApplication' => ['PhilSlugBundleDomain', 'DefaultAllowed', 'Forbidden', 'PhilSlug', 'PhilResource'],
-            'PhilSlugBundleInfrastructure' => ['PhilSlugBundleDomain', 'PhilSlugBundleApplication', 'DefaultAllowed', 'Forbidden', 'PhilSlug', 'PhilResource', 'TilttekDice'],
-            'PhilSlugBundle' => ['PhilSlugBundleDomain', 'PhilSlugBundleApplication', 'PhilSlugBundleInfrastructure', 'DefaultAllowed', 'Forbidden', 'PhilSlug', 'PhilResource', 'TilttekDice'],
+            'PhilSlugBundleApplication' => ['PhilSlugBundleDomain', 'DefaultAllowed', 'Forbidden', 'PhilSlug', 'PhilResource', 'AllowedEguliasEmailValidator', 'Allowed2'],
+            'PhilSlugBundleInfrastructure' => ['PhilSlugBundleDomain', 'PhilSlugBundleApplication', 'DefaultAllowed', 'Forbidden', 'PhilSlug', 'PhilResource', 'TilttekDice', 'AllowedEguliasEmailValidator', 'Allowed2'],
+            'PhilSlugBundle' => ['PhilSlugBundleDomain', 'PhilSlugBundleApplication', 'PhilSlugBundleInfrastructure', 'DefaultAllowed', 'Forbidden', 'PhilSlug', 'PhilResource', 'TilttekDice', 'AllowedEguliasEmailValidator', 'Allowed2'],
             'TilttekDice' => ['DefaultAllowed'],
             'PhilResource' => ['DefaultAllowed', 'AllowedEguliasEmailValidator', 'Allowed2'],
         ], $ruleset);
@@ -334,6 +336,120 @@ final class DeptracConfigTest extends TestCase
         self::assertSame(['ADomain', 'BDomain', 'AApplication', 'BApplication', 'AInfrastructure', 'BInfrastructure', 'AIntegration', 'BIntegration', 'DefaultAllowed', 'Forbidden'], $ruleset['A']);
     }
 
+    /**
+     * Question 104: a bundle that suggests doctrine/orm gets a `SuggestedDoctrineORM` layer, which used to hold the
+     * mapping attributes the root's default allows as well; the domain of another bundle, which sees the default and
+     * not that layer, was reported for each attribute of its entities.
+     */
+    public function testASuggestedLayerLeavesOutWhatTheDefaultAllows(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/root"}');
+        $this->put($root.'/phil-dev.php', "<?php return ['deptrac' => ['default' => ['^Symfony\\\\\\\\Component\\\\\\\\.*', '^Psr\\\\\\\\.*', '^Doctrine\\\\\\\\ORM\\\\\\\\Mapping\\\\\\\\.*']]];");
+        $this->put($root.'/packages/trust-bundle/composer.json', '{"name": "phil/trust-bundle", "type": "symfony-bundle", "suggest": {"doctrine/orm": "x"}, "autoload": {"psr-4": {"Phil\\\\TrustBundle\\\\": "src/"}}}');
+        $this->put($root.'/packages/trust-bundle/src/Integration/.keep', '');
+        $this->put($root.'/packages/forum-bundle/composer.json', '{"name": "phil/forum-bundle", "type": "symfony-bundle", "autoload": {"psr-4": {"Phil\\\\ForumBundle\\\\": "src/"}}}');
+        $this->put($root.'/vendor/doctrine/orm/composer.json', '{"name": "doctrine/orm", "autoload": {"psr-4": {"Doctrine\\\\ORM\\\\": "src/"}}}');
+        $config = new DeptracConfig(Workspace::load($root))->build()['deptrac'];
+        $layers = array_column($config['layers'], 'collectors', 'name');
+
+        self::assertSame([['type' => 'classLike', 'value' => '^(?!Doctrine\\\\ORM\\\\Mapping\\\\.*)Doctrine\\\\ORM\\\\.*']], $layers['SuggestedDoctrineORM']);
+        self::assertSame(['DefaultAllowed'], $this->layersHolding($config['layers'], 'Doctrine\\ORM\\Mapping\\Column'));
+        self::assertSame(['SuggestedDoctrineORM'], $this->layersHolding($config['layers'], 'Doctrine\\ORM\\SomeManager'));
+        self::assertSame(['Forbidden'], $this->layersHolding($config['layers'], 'Doctrine\\DBAL\\SomeConnection'));
+        self::assertSame(['DefaultAllowed'], $config['ruleset']['PhilForumBundleDomain']);
+        self::assertContains('SuggestedDoctrineORM', $config['ruleset']['PhilForumBundleInfrastructure']);
+    }
+
+    /**
+     * Question 105: an `allow` took its namespace out of `Forbidden` for every package, and the layers of the others
+     * that saw it through `Forbidden` lost it; an `allow` the default covers made a second layer of the same classes.
+     */
+    public function testTheAllowedLayersAreSeenByWhatSeesForbidden(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/root"}');
+        $this->put($root.'/packages/rules-bundle/composer.json', '{"name": "phil/rules-bundle", "type": "symfony-bundle", "autoload": {"psr-4": {"Phil\\\\RulesBundle\\\\": "src/"}}}');
+        $this->put($root.'/packages/rules-bundle/phil-dev.php', "<?php return ['deptrac' => ['allow' => ['^Doctrine\\\\\\\\DBAL\\\\\\\\.*', '^Psr\\\\\\\\Log\\\\\\\\.*', '^Symfony\\\\\\\\.*']]];");
+        $this->put($root.'/packages/webhook-bundle/composer.json', '{"name": "phil/webhook-bundle", "type": "symfony-bundle", "autoload": {"psr-4": {"Phil\\\\WebhookBundle\\\\": "src/"}}}');
+        $this->put($root.'/packages/lib/composer.json', '{"name": "phil/lib", "autoload": {"psr-4": {"Phil\\\\Lib\\\\": "src/"}}}');
+        $config = new DeptracConfig(Workspace::load($root))->build()['deptrac'];
+        $layers = array_column($config['layers'], 'collectors', 'name');
+        $ruleset = $config['ruleset'];
+
+        self::assertArrayNotHasKey('AllowedPsrLog', $layers);
+        self::assertSame(['DefaultAllowed'], $this->layersHolding($config['layers'], 'Psr\\Log\\SomeLogger'));
+        self::assertSame([['type' => 'classLike', 'value' => '^(?!Symfony\\\\Component\\\\.*)(?!Symfony\\\\Contracts\\\\.*)(?!Symfony\\\\Polyfill\\\\.*)Symfony\\\\.*']], $layers['AllowedSymfony']);
+        self::assertSame(['DefaultAllowed'], $this->layersHolding($config['layers'], 'Symfony\\Component\\Clock\\Clock'));
+        self::assertSame(['AllowedSymfony'], $this->layersHolding($config['layers'], FrameworkBundle::class));
+        self::assertSame(['AllowedDoctrineDBAL'], $this->layersHolding($config['layers'], 'Doctrine\\DBAL\\SomeConnection'));
+
+        self::assertSame(['DefaultAllowed', 'AllowedDoctrineDBAL', 'AllowedSymfony'], $ruleset['PhilRulesBundleDomain']);
+        self::assertSame(['DefaultAllowed'], $ruleset['PhilWebhookBundleDomain']);
+        self::assertSame(['DefaultAllowed'], $ruleset['PhilLib']);
+        self::assertSame(['PhilWebhookBundleDomain', 'DefaultAllowed', 'Forbidden', 'AllowedDoctrineDBAL', 'AllowedSymfony'], $ruleset['PhilWebhookBundleApplication']);
+        self::assertSame(['PhilWebhookBundleDomain', 'PhilWebhookBundleApplication', 'DefaultAllowed', 'Forbidden', 'AllowedDoctrineDBAL', 'AllowedSymfony'], $ruleset['PhilWebhookBundleInfrastructure']);
+        self::assertSame(['PhilWebhookBundleDomain', 'PhilWebhookBundleApplication', 'PhilWebhookBundleInfrastructure', 'DefaultAllowed', 'Forbidden', 'AllowedDoctrineDBAL', 'AllowedSymfony'], $ruleset['PhilWebhookBundle']);
+    }
+
+    /**
+     * Question 106: the integration of a bundle is seen by a package that requires the bundle and requires or suggests
+     * one of the packages it integrates, as `IdentifierType` of ddd-bundle is extended by the bundles that use DBAL.
+     */
+    public function testAnIntegrationIsSeenByThePackagesThatDeclareWhatItIntegrates(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/root"}');
+        $this->put($root.'/packages/ddd-bundle/composer.json', '{"name": "phil/ddd-bundle", "type": "symfony-bundle", "require": {"phil/core": "*"}, "suggest": {"doctrine/dbal": "x", "phil/core": "x"}, "autoload": {"psr-4": {"Phil\\\\DddBundle\\\\": "src/"}}}');
+        $this->put($root.'/packages/ddd-bundle/phil-dev.php', "<?php return ['deptrac' => ['integrations' => ['Infrastructure/Doctrine']]];");
+        $this->put($root.'/packages/core/composer.json', '{"name": "phil/core", "autoload": {"psr-4": {"Phil\\\\Core\\\\": "src/"}}}');
+        $bundles = [
+            'requiring' => '"require": {"doctrine/dbal": "*", "phil/core": "*", "phil/ddd-bundle": "*"}',
+            'suggesting' => '"require": {"phil/ddd-bundle": "*"}, "suggest": {"doctrine/dbal": "x"}',
+            'plain' => '"require": {"phil/ddd-bundle": "*", "phil/core": "*"}, "suggest": {"loupe/loupe": "x"}',
+            'sealed' => '"require": {"phil/ddd-bundle": "*"}, "suggest": {"doctrine/dbal": "x"}',
+            'dev' => '"require-dev": {"phil/ddd-bundle": "*", "doctrine/dbal": "*"}',
+        ];
+
+        foreach ($bundles as $name => $dependencies) {
+            $namespace = 'Phil\\\\'.ucfirst($name).'Bundle\\\\';
+            $this->put($root.'/packages/'.$name.'-bundle/composer.json', '{"name": "phil/'.$name.'-bundle", "type": "symfony-bundle", '.$dependencies.', "autoload": {"psr-4": {"'.$namespace.'": "src/"}}}');
+        }
+
+        $this->put($root.'/packages/sealed-bundle/src/Integration/.keep', '');
+        $ruleset = new DeptracConfig(Workspace::load($root))->build()['deptrac']['ruleset'];
+        $sees = static fn (string $layer): bool => \in_array('PhilDddBundleIntegration', $ruleset[$layer], true);
+
+        self::assertSame([false, false, true, true], array_map($sees, ['PhilRequiringBundleDomain', 'PhilRequiringBundleApplication', 'PhilRequiringBundleInfrastructure', 'PhilRequiringBundle']));
+        // Without an integration of its own, a package that suggests the integrated package touches it from its
+        // infrastructure.
+        self::assertSame([false, true, true], array_map($sees, ['PhilSuggestingBundleApplication', 'PhilSuggestingBundleInfrastructure', 'PhilSuggestingBundle']));
+        self::assertSame([false, false, false], array_map($sees, ['PhilPlainBundleApplication', 'PhilPlainBundleInfrastructure', 'PhilPlainBundle']));
+        self::assertSame([false, true, true], array_map($sees, ['PhilSealedBundleInfrastructure', 'PhilSealedBundleIntegration', 'PhilSealedBundle']));
+        self::assertSame([false, false], array_map($sees, ['PhilDevBundleInfrastructure', 'PhilDevBundle']));
+        self::assertNotContains('PhilDddBundleIntegration', $ruleset['PhilDddBundleInfrastructure']);
+    }
+
+    public function testTheNamespaceAnExpressionStartsWith(): void
+    {
+        self::assertSame('League\\Uri', NamespaceExpression::namespaceOf('^League\\\\Uri\\\\.*'));
+        self::assertSame('Psr\\Log', NamespaceExpression::namespaceOf('^Psr\\\\Log\\\\LoggerInterface$'));
+        self::assertSame('League', NamespaceExpression::namespaceOf('^League\\\\(Uri|Csv)\\\\.*'));
+        self::assertNull(NamespaceExpression::namespaceOf('League\\\\Uri\\\\.*'));
+        self::assertNull(NamespaceExpression::namespaceOf('^League.*'));
+    }
+
+    public function testAnExpressionNarrowedByThoseInsideIt(): void
+    {
+        $others = ['^Doctrine\\\\ORM\\\\Mapping\\\\.*', '^Doctrine\\\\ORMX\\\\.*', '^Doctrine\\\\.*', '[a-z]+', '^Doctrine\\\\ORM\\\\.*', '^Doctrine\\\\ORM\\\\Tools$'];
+
+        self::assertSame('^(?!Doctrine\\\\ORM\\\\Mapping\\\\.*)(?!Doctrine\\\\ORM\\\\Tools$)Doctrine\\\\ORM\\\\.*', NamespaceExpression::narrowed('^Doctrine\\\\ORM\\\\.*', $others));
+        self::assertSame('[a-z]+', NamespaceExpression::narrowed('[a-z]+', $others));
+        self::assertSame('^Loupe\\\\Loupe\\\\.*', NamespaceExpression::narrowed('^Loupe\\\\Loupe\\\\.*', $others));
+        self::assertTrue(NamespaceExpression::covers(['^Psr\\\\.*'], 'Psr\\Log'));
+        self::assertFalse(NamespaceExpression::covers(['^Psr\\\\Log\\\\.*'], 'Psr'));
+    }
+
     public function testTheNameOfASuggestedLayer(): void
     {
         self::assertSame('SuggestedLoupeLoupe', Integrations::name('Loupe\\Loupe'));
@@ -419,6 +535,30 @@ final class DeptracConfigTest extends TestCase
         $this->put($root.'/vendor/symfony/console/composer.json', '{"name": "symfony/console", "autoload": {"psr-4": {"Symfony\\\\Component\\\\Console\\\\": ""}}}');
 
         return $root;
+    }
+
+    /**
+     * The generated layers whose collectors match a class.
+     *
+     * @param list<array{name: string, collectors: list<array{type: string, value: string}>}> $layers
+     *
+     * @return list<string>
+     */
+    private function layersHolding(array $layers, string $class): array
+    {
+        $names = [];
+
+        foreach ($layers as $layer) {
+            foreach ($layer['collectors'] as $collector) {
+                if (1 === preg_match('{'.$collector['value'].'}', $class)) {
+                    $names[] = $layer['name'];
+
+                    break;
+                }
+            }
+        }
+
+        return $names;
     }
 
     public function testTheLayerName(): void

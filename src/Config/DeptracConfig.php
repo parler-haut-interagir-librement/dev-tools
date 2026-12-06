@@ -19,9 +19,15 @@ use Phil\DevTools\Workspace\Workspace;
  *   polyfills and the PSR interfaces — a library uses an existing component rather than reinventing what it does. The
  *   root's `deptrac.default` replaces it.
  * - Each package's `deptrac.allow` lists the other dependencies it is allowed, decided for that package: each becomes
- *   an `Allowed…` layer that only the packages allowing it see.
+ *   an `Allowed…` layer that the libraries and domains allowing it see, and every layer that sees `Forbidden`, the
+ *   rest of the world it was taken from. An `allow` the default already covers (`^Psr\Log\.*` under `^Psr\.*`)
+ *   creates no layer.
  * - `Forbidden` is the rest of the world, closed by a negative lookahead: a dependency added tomorrow falls there
  *   without anyone having to think of putting it there, and allowing it is a decision.
+ * - A class is in one generated layer only: an `Allowed…` layer leaves out the classes of the default, and a
+ *   `Suggested…` layer those of the default and of every `allow` (`^Doctrine\ORM\.*` leaves out a default
+ *   `^Doctrine\ORM\Mapping\.*`), so that a domain that sees the default never meets them in a layer it does not
+ *   see. Only an expression that starts with a namespace (`^Vendor\Name\…`) is narrowed so.
  *
  * A library sees the default, what it is allowed and the libraries it requires — never a bundle. A bundle's domain
  * sees the same, and the domains it requires; its application sees everything but the infrastructure of what it
@@ -38,7 +44,9 @@ use Phil\DevTools\Workspace\Workspace;
  *   read from `vendor/<name>/composer.json`; a namespace the default or an `allow` already covers stays there;
  * - its domain, application and infrastructure see neither the integration nor those packages, even those of
  *   `require-dev`;
- * - only its bundle class sees the integration, which no other package sees;
+ * - only its bundle class sees the integration, and another package only when it requires the bundle and requires
+ *   or suggests one of the packages the bundle integrates — its infrastructure, integration and bundle class when it
+ *   requires that package, its integration and bundle class when it only suggests it;
  * - every other layer that sees `Forbidden` sees the `Suggested…` layers too, the rest of the world they were taken
  *   from.
  */
@@ -89,7 +97,18 @@ final readonly class DeptracConfig
         $generated = [];
 
         foreach ([...$layers, self::DEFAULT => $default, ...$allowed, ...$suggested] as $name => $regexes) {
-            $generated[] = ['name' => $name, 'collectors' => $this->collectors($regexes)];
+            // What the default covers leaves an `Allowed…` layer, and what the default or an `allow` covers a
+            // `Suggested…` one: a class sits in one generated layer only.
+            $narrowing = match (true) {
+                isset($allowed[$name]) => $default,
+                isset($suggested[$name]) => $covering,
+                default => [],
+            };
+
+            $generated[] = ['name' => $name, 'collectors' => $this->collectors(array_map(
+                static fn (string $regex): string => NamespaceExpression::narrowed($regex, $narrowing),
+                $regexes,
+            ))];
 
             foreach ($regexes as $regex) {
                 $lookaheads .= '(?!'.ltrim($regex, '^').')';
@@ -150,11 +169,9 @@ final readonly class DeptracConfig
      */
     public static function allowedName(string $regex, int $position): string
     {
-        if (1 === preg_match('/^\^((?:[A-Za-z0-9_]+\\\\\\\\)+)/', $regex, $match)) {
-            return 'Allowed'.str_replace('\\', '', $match[1]);
-        }
+        $namespace = NamespaceExpression::namespaceOf($regex);
 
-        return 'Allowed'.$position;
+        return 'Allowed'.(null === $namespace ? $position : self::name($namespace));
     }
 
     /**
@@ -191,7 +208,7 @@ final readonly class DeptracConfig
     }
 
     /**
-     * A layer per dependency some package is allowed, each once, by name.
+     * A layer per dependency some package is allowed, each once, by name, but those the default already covers.
      *
      * @param list<string> $default
      *
@@ -203,7 +220,13 @@ final readonly class DeptracConfig
 
         foreach ($this->workspace->known() as $package) {
             foreach ($package->manifest->strings('deptrac', 'allow') as $regex) {
-                if (!\in_array($regex, $default, true) && !\in_array([$regex], $layers, true)) {
+                $namespace = NamespaceExpression::namespaceOf($regex);
+
+                if (\in_array($regex, $default, true) || (null !== $namespace && NamespaceExpression::covers($default, $namespace))) {
+                    continue;
+                }
+
+                if (!\in_array([$regex], $layers, true)) {
                     $layers[self::allowedName($regex, \count($layers) + 1)] = [$regex];
                 }
             }
@@ -326,8 +349,9 @@ final readonly class DeptracConfig
     /**
      * The rules of each layer of a package: the defaults, replaced layer by layer by the manifest's `deptrac.ruleset`.
      *
-     * Every rule that sees `Forbidden` also sees the `Suggested…` layers of the other packages; the integration and
-     * the bundle class of a package that integrates see its own suggested packages as well.
+     * Every rule that sees `Forbidden` also sees every `Allowed…` layer and the `Suggested…` layers of the other
+     * packages; the integration and the bundle class of a package that integrates see its own suggested packages as
+     * well.
      *
      * @param array<string, list<string>> $allowed
      * @param array<string, list<string>> $suggested the `Suggested…` layers of every package
@@ -359,9 +383,10 @@ final readonly class DeptracConfig
 
         $others = array_diff(array_keys($suggested), $integrated);
 
+        // The `Allowed…` and `Suggested…` layers were taken out of `Forbidden`: what sees it sees them.
         foreach ($rules as $layer => $visible) {
             if (\in_array(self::FORBIDDEN, $visible, true)) {
-                $rules[$layer] = [...$visible, ...$others, ...\in_array($layer, $integrating, true) ? $integrated : []];
+                $rules[$layer] = [...$visible, ...array_keys($allowed), ...$others, ...\in_array($layer, $integrating, true) ? $integrated : []];
             }
         }
 
@@ -415,6 +440,7 @@ final readonly class DeptracConfig
         $libraries = $this->names(array_filter($required, static fn (Layer $layer): bool => LayerKind::Library === $layer->kind));
         $domains = $this->names(array_filter($required, static fn (Layer $layer): bool => $layer->seenByDomains()));
         $services = $this->names(array_filter($required, static fn (Layer $layer): bool => $layer->seenByApplications()));
+        [$sealed, $suggestedSealed] = $this->integrationsSeenBy($package);
         $own = [];
         $rules = [];
 
@@ -427,13 +453,48 @@ final readonly class DeptracConfig
                 LayerKind::Library => [self::DEFAULT, ...$allowed, ...$libraries],
                 LayerKind::Domain => [self::DEFAULT, ...$allowed, ...$domains],
                 LayerKind::Application => [...$own['Domain'] ?? [], self::DEFAULT, ...$allowed, self::FORBIDDEN, ...$services],
-                LayerKind::Infrastructure => [...$own['Domain'] ?? [], ...$own['Application'] ?? [], self::DEFAULT, ...$allowed, self::FORBIDDEN, ...$everything],
-                LayerKind::Integration => [...$own['Domain'] ?? [], ...$own['Application'] ?? [], ...$own['Infrastructure'] ?? [], self::DEFAULT, ...$allowed, self::FORBIDDEN, ...$everything],
-                LayerKind::Bundle => [...$own['Domain'] ?? [], ...$own['Application'] ?? [], ...$own['Infrastructure'] ?? [], ...$own['Integration'] ?? [], self::DEFAULT, ...$allowed, self::FORBIDDEN, ...$everything],
+                LayerKind::Infrastructure => [...$own['Domain'] ?? [], ...$own['Application'] ?? [], self::DEFAULT, ...$allowed, self::FORBIDDEN, ...$everything, ...$sealed],
+                LayerKind::Integration => [...$own['Domain'] ?? [], ...$own['Application'] ?? [], ...$own['Infrastructure'] ?? [], self::DEFAULT, ...$allowed, self::FORBIDDEN, ...$everything, ...$sealed, ...$suggestedSealed],
+                LayerKind::Bundle => [...$own['Domain'] ?? [], ...$own['Application'] ?? [], ...$own['Infrastructure'] ?? [], ...$own['Integration'] ?? [], self::DEFAULT, ...$allowed, self::FORBIDDEN, ...$everything, ...$sealed, ...$suggestedSealed],
             };
         }
 
         return $rules;
+    }
+
+    /**
+     * The integration layers of the bundles a package requires that it may see, as the dependencies both declare: those
+     * of a bundle one of whose integrated packages — suggested and not required — the package requires itself, which
+     * its infrastructure, its integration and its bundle class see; and those of a bundle one of whose integrated
+     * packages it only suggests, which only its integration and its bundle class see when it integrates, and its
+     * infrastructure too when it does not.
+     *
+     * @return array{list<string>, list<string>} the layers its infrastructure sees, then those only its integration
+     *                                           and bundle class see
+     */
+    private function integrationsSeenBy(Package $package): array
+    {
+        $required = [];
+        $suggested = [];
+
+        foreach ($package->requires as $name) {
+            $dependency = $this->workspace->byName($name);
+
+            if (!$dependency instanceof Package || !$this->integrations->integrates($dependency)) {
+                continue;
+            }
+
+            $integrated = array_diff($dependency->suggests, $dependency->requires);
+            $layers = array_map(static fn (string $namespace): string => self::name($namespace).Integrations::DIRECTORY, array_keys($dependency->namespaces));
+
+            if ([] !== array_intersect($integrated, $package->requires)) {
+                array_push($required, ...$layers);
+            } elseif ([] !== array_intersect($integrated, $package->suggests)) {
+                array_push($suggested, ...$layers);
+            }
+        }
+
+        return $this->integrations->integrates($package) ? [$required, $suggested] : [[...$required, ...$suggested], []];
     }
 
     /**

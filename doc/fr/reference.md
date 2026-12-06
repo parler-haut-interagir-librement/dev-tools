@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=2e6b28b44f2f2fd033850f86f7faa0176627f878fdd0568b706c42696d3e2da9 -->
+<!-- phil-dev source-sha256=e080de8103c95b83185f117ad44d0018d4d2be5c84e77eef2b0cc7cf14493616 -->
 # Référence
 
 | Type | Rôle |
@@ -9,6 +9,7 @@
 | `Workspace\MemberAutoloader` | Ajoute au `ClassLoader` de Composer les préfixes PSR-4 des membres, lus dans leur propre `composer.json`. |
 | `Config\Tooling` | Ce que lisent les configurations communes de PHP-CS-Fixer, de Rector, de PHPStan et d'Arkitect. |
 | `Config\DeptracConfig`, `Layer`, `LayerKind` | La configuration de Deptrac générée. |
+| `Config\NamespaceExpression` | L'espace de noms par lequel commence une expression rationnelle d'une couche, et une expression resserrée par celles qui commencent à l'intérieur, pour qu'une classe ne soit que dans une seule couche générée. |
 | `Config\Integrations` | Les intégrations facultatives des bundles : les dossiers que regroupe la couche `Integration` d'un bundle, et les couches `Suggested…` des paquets qu'il suggère. |
 | `Config\InfectionConfig` | La configuration d'Infection générée. |
 | `Config\PsalmConfig` | La configuration de Psalm générée pour l'analyse de propagation. |

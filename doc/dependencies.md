@@ -18,6 +18,12 @@ A library never depends on a bundle — neither a `Symfony\Bundle\…` class nor
 
 The root's `deptrac.default` replaces the default for a project with a narrower rule of its own.
 
+A class sits in one generated layer only: an `Allowed…` layer leaves out what the default covers (`^Symfony\\.*`
+leaves out `^Symfony\\Component\\.*`), and a `Suggested…` layer what the default and every `allow` cover — a root
+that allows `^Doctrine\\ORM\\Mapping\\.*` by default keeps the mapping attributes there, out of the
+`SuggestedDoctrineORM` layer of a bundle that suggests `doctrine/orm`, so that the entities of every domain may carry
+them. Only an expression that starts with a namespace, `^Vendor\\Name\\…`, is narrowed so.
+
 ## What a package is allowed
 
 Any other dependency is listed by the package:
@@ -28,9 +34,14 @@ return [
 ];
 ```
 
-Each expression becomes a layer, `AllowedLeagueUri`, that only the packages listing it may see; everything else falls in
-`Forbidden`. **Adding a dependency outside a library's list is a decision to ask for**, not a line to add on the way:
-the list is the record of what each library was allowed, and why it is short.
+Each expression becomes a layer, `AllowedLeagueUri`, that the libraries and domains listing it may see; everything else
+falls in `Forbidden`. The layer is taken out of `Forbidden` for every package, so every layer that sees `Forbidden` —
+an application, an infrastructure, an integration, a bundle class — sees every `Allowed…` layer too: one package's
+`allow` never takes anything away from the others. An expression the default already covers, such as
+`^Psr\\Log\\.*`, creates no layer.
+
+**Adding a dependency outside a library's list is a decision to ask for**, not a line to add on the way: the list is
+the record of what each library was allowed, and why it is short.
 
 ## The default rules
 
@@ -71,7 +82,14 @@ suggested packages are taken out of reach of the rest of its code:
 | A bundle's `Integration` | everything its infrastructure sees, its infrastructure, and the packages it suggests |
 | The bundle class | everything above, its integration and the packages it suggests |
 | Its `Domain`, `Application` and `Infrastructure` | neither the integration nor the packages it suggests, even those of `require-dev` |
+| A package that requires the bundle and requires a package it integrates | that integration, from its infrastructure, its integration and its bundle class |
+| A package that requires the bundle and only suggests a package it integrates | that integration, from its integration and its bundle class; from its infrastructure too when it has no integration |
 | Any other package | never that integration |
+
+A package the bundle integrates is one it suggests without requiring it. The visibility follows the dependencies both
+declare, with no list to keep: the `Infrastructure/Doctrine` integration of a bundle that suggests `doctrine/dbal`
+holds a base type the bundles requiring it and DBAL extend, and a package that declares neither never reaches it.
+`require-dev` does not count.
 
 The bundle class is the wiring: it checks that the package is installed with `class_exists(Outbox::class)` and
 registers the classes of the integration then. Every class is named by `::class`, never by a string: PHPStan checks the
