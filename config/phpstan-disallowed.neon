@@ -133,7 +133,9 @@ parameters:
         -
             function:
                 - 'header()'
+                - 'header_remove()'
                 - 'setcookie()'
+                - 'setrawcookie()'
                 - 'http_response_code()'
             message: 'set the header, the cookie or the status on the Response: these functions write around it, on the process a worker keeps, where listeners, tests and caches never see them'
             errorIdentifier: 'phil.processState'

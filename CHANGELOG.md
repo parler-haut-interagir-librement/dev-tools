@@ -7,6 +7,14 @@ All notable changes to `phil/dev-tools` will be documented in this file.
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- `phil.processState` forbids `header_remove()` and `setrawcookie()` too, beside `header()` and `setcookie()`: they
+  write around the Response as well. Each has its witness under `tests/Witnesses/PhpStan`. See
+  `doc/quality-gates.md`.
+
 ## 0.5.0-alpha - 2026-12-08
 
 ### Added
