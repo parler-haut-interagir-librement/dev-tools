@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=4fb73013fdcdc1d4fc34de7a68be75b77f61a65d0c996da490c1fd903ee41316 -->
+<!-- phil-dev source-sha256=62a854c3710b7fac0c00a17cd6d2599726e3a9302498c37ad732196661586503 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -9,12 +9,6 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 [versionnage sémantique](https://semver.org/).
 
 ## Non publié
-
-### Modifié
-
-- `phil.processState` interdit aussi `header_remove()` et `setrawcookie()`, à côté de `header()` et `setcookie()` :
-  elles écrivent elles aussi autour de la `Response`. Chacune a son témoin sous `tests/Witnesses/PhpStan`. Voir
-  `doc/fr/quality-gates.md`.
 
 ## 0.5.0-alpha - 2026-12-08
 
@@ -59,6 +53,9 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ### Modifié
 
+- `phil.processState` interdit aussi `header_remove()` et `setrawcookie()`, à côté de `header()` et `setcookie()` :
+  elles écrivent elles aussi autour de la `Response`. Chacune a son témoin sous `tests/Witnesses/PhpStan`. Voir
+  `doc/fr/quality-gates.md`.
 - `composer gates` exécute `catalogs`, `phil-dev check-catalogs`, après `js` : `Initializer::GATES` le contient, et
   `phil-dev init --force` l'écrit dans les `gates` d'un projet ; un projet qui garde ses propres `gates` y ajoute
   `@catalogs`.

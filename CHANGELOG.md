@@ -9,12 +9,6 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ## Unreleased
 
-### Changed
-
-- `phil.processState` forbids `header_remove()` and `setrawcookie()` too, beside `header()` and `setcookie()`: they
-  write around the Response as well. Each has its witness under `tests/Witnesses/PhpStan`. See
-  `doc/quality-gates.md`.
-
 ## 0.5.0-alpha - 2026-12-08
 
 ### Added
@@ -55,6 +49,9 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ### Changed
 
+- `phil.processState` forbids `header_remove()` and `setrawcookie()` too, beside `header()` and `setcookie()`: they
+  write around the Response as well. Each has its witness under `tests/Witnesses/PhpStan`. See
+  `doc/quality-gates.md`.
 - `composer gates` runs `catalogs`, `phil-dev check-catalogs`, after `js`: `Initializer::GATES` holds it, and
   `phil-dev init --force` writes it in the `gates` of a project; a project that keeps its own `gates` adds
   `@catalogs` there.
