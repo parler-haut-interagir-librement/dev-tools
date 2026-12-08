@@ -40,6 +40,7 @@ final class ArchivePatternTest extends TestCase
         yield 'what comes before a double star is kept' => ['a/**/b', 'c/b', false];
         yield 'a double star inside a segment' => ['a**b', 'axyb', true];
         yield 'what follows a double star is kept' => ['a**b', 'axc', false];
+        yield 'what comes before a double star inside a segment is kept' => ['a**b', 'xyb', false];
         yield 'what comes before a question mark is kept' => ['a?c', 'abc', true];
         yield 'what comes before a question mark must match' => ['a?c', 'zbc', false];
         yield 'a class of one character alone' => ['[b]', 'b', true];
@@ -54,6 +55,8 @@ final class ArchivePatternTest extends TestCase
         yield 'a range is not a dash' => ['[a-c]', '-', false];
         yield 'a range after two characters is not a dash' => ['[xya-c]', '-', false];
         yield 'a range after two characters' => ['[xya-c]', 'b', true];
+        yield 'a dash after a range is a dash' => ['[a-c-e]', '-', true];
+        yield 'the end of a range starts no other' => ['[a-c-e]', 'd', false];
         yield 'a bracket last is literal' => ['a[', 'a[', true];
     }
 }
