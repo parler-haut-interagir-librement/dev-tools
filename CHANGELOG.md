@@ -9,34 +9,7 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ## Unreleased
 
-### Changed
-
-- In a monorepo, `phil-dev fuzz` names each target after its package, without the vendor: `text-diff:three-way-merge`,
-  worked on under `var/phil-dev/fuzz/text-diff/three-way-merge/`; its corpus stays in its package under the target's own
-  name. Two members may both declare a `merge` target, where the last one replaced the other. An argument names a target
-  in full, or by its own name when a single package declares it. See `doc/security.md`.
-- `phil-dev infection` no longer lets Infection show the mutants: `--show-mutations=0`, and on a failed run the text log
-  `var/infection/infection.log` is printed as it is. See `doc/commands.md`.
-- `PHIL_DEV_ROOT` must name a directory, `COMPOSER_BINARY` a file, and the base ref of `infection --changed` must not
-  start with a dash; each check carries the `@psalm-taint-escape` of what it makes safe, and `composer taint` finds no
-  tainted path in this package, down from 89. See `doc/security.md`.
-
-### Fixed
-
-- `phil-dev infection` stopped on `Incorrectly nested style tag found` while showing an escaped mutant whose line held a
-  character of more than one byte and a tag such as `<error>`: Infection's colouring placed its tags by bytes where it
-  counted characters.
-- `phil-dev infection` on a package without a source directory, such as a package of data, wrote `"source": []`, which
-  Infection's schema refuses: it now has nothing to mutate and passes, and the generated configuration always holds
-  `source` as an object.
-- Two members of a monorepo that declared a fuzz target of the same name: the last one replaced the other without a
-  word. Two members whose names match without their vendor, and that declare the same target, now fail the run.
-- `composer -q test` left with code 2 and nothing on screen: ParaTest read the `SHELL_VERBOSITY=-1` that `phil-dev -q`
-  exports. The tests run at the normal verbosity, and `-q` passes `--no-progress`.
-- `phil-dev normalize` runs Composer with `--no-interaction`: it never waits on a standard input left open.
-- Four lines over 120 characters in `doc/commands.md`, `doc/quality-gates.md` and their mirrors failed `docs:lint`.
-
-## 0.5.0-alpha - 2026-12-08
+The next version is 0.5.0-alpha.
 
 ### Added
 
@@ -103,6 +76,15 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 - `phpunit/phpunit` is held at 13.4 in `require-dev`: PHPUnit 13.5 breaks ParaTest 7.30.0
   (`ReorderPipeline::fromConfiguration()` takes four arguments), and `composer test` failed. The bound goes once
   ParaTest follows.
+- In a monorepo, `phil-dev fuzz` names each target after its package, without the vendor: `text-diff:three-way-merge`,
+  worked on under `var/phil-dev/fuzz/text-diff/three-way-merge/`; its corpus stays in its package under the target's own
+  name. Two members may both declare a `merge` target, where the last one replaced the other. An argument names a target
+  in full, or by its own name when a single package declares it. See `doc/security.md`.
+- `phil-dev infection` no longer lets Infection show the mutants: `--show-mutations=0`, and on a failed run the text log
+  `var/infection/infection.log` is printed as it is. See `doc/commands.md`.
+- `PHIL_DEV_ROOT` must name a directory, `COMPOSER_BINARY` a file, and the base ref of `infection --changed` must not
+  start with a dash; each check carries the `@psalm-taint-escape` of what it makes safe, and `composer taint` finds no
+  tainted path in this package, down from 89. See `doc/security.md`.
 
 ### Fixed
 
@@ -137,6 +119,18 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 - A command whose output `phil-dev` reads runs at the normal verbosity: under `-q`, Symfony Console exports
   `SHELL_VERBOSITY=-1`, PHPStan then wrote no JSON report, and `phil-dev witnesses -q`, so `composer -q phpstan`,
   failed.
+- `phil-dev infection` stopped on `Incorrectly nested style tag found` while showing an escaped mutant whose line held a
+  character of more than one byte and a tag such as `<error>`: Infection's colouring placed its tags by bytes where it
+  counted characters.
+- `phil-dev infection` on a package without a source directory, such as a package of data, wrote `"source": []`, which
+  Infection's schema refuses: it now has nothing to mutate and passes, and the generated configuration always holds
+  `source` as an object.
+- Two members of a monorepo that declared a fuzz target of the same name: the last one replaced the other without a
+  word. Two members whose names match without their vendor, and that declare the same target, now fail the run.
+- `composer -q test` left with code 2 and nothing on screen: ParaTest read the `SHELL_VERBOSITY=-1` that `phil-dev -q`
+  exports. The tests run at the normal verbosity, and `-q` passes `--no-progress`.
+- `phil-dev normalize` runs Composer with `--no-interaction`: it never waits on a standard input left open.
+- Four lines over 120 characters in `doc/commands.md`, `doc/quality-gates.md` and their mirrors failed `docs:lint`.
 
 ## 0.4.0-alpha - 2026-12-02
 
