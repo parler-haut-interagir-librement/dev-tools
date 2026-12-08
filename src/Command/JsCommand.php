@@ -54,12 +54,10 @@ final class JsCommand extends WorkspaceCommand
         $workspace = $this->workspace();
         $directories = new Tooling($workspace)->scriptDirectories();
         $fix = true === $input->getOption('fix');
-        $tested = $fix ? [] : array_values(array_filter($workspace->analysed(), static fn (Package $package): bool => is_dir($package->path(self::TESTS))));
+        $tested = $fix ? [] : array_filter($workspace->analysed(), static fn (Package $package): bool => is_dir($package->path(self::TESTS)));
 
         if ([] === $directories && [] === $tested) {
             $output->writeln('No script: nothing to check.');
-
-            return self::SUCCESS;
         }
 
         $exitCode = [] === $directories ? self::SUCCESS : $this->biome($workspace, $directories, $fix);

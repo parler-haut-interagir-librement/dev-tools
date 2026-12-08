@@ -136,7 +136,7 @@ final class FuzzCommand extends WorkspaceCommand
                     throw new InvalidManifest(\sprintf('fuzz.targets of %s maps a name to the PHP file of the target.', $package->name));
                 }
 
-                $fullName = $workspace->isMonorepo() ? substr($package->name, (int) strrpos($package->name, '/') + 1).self::PACKAGE_SEPARATOR.$name : $name;
+                $fullName = $workspace->isMonorepo() ? basename($package->name).self::PACKAGE_SEPARATOR.$name : $name;
 
                 if (isset($targets[$fullName])) {
                     throw new InvalidManifest(\sprintf('Two packages declare the fuzz target %s; one of them renames it.', $fullName));

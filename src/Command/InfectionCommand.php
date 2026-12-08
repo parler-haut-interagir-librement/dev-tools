@@ -78,7 +78,7 @@ final class InfectionCommand extends WorkspaceCommand
 
         if (false !== $changed) {
             if (\is_string($changed) && '' !== $changed) {
-                $base = self::gitRef($changed);
+                $base = $this->gitRef($changed);
                 $since = $this->mergeBase($base);
             } else {
                 [$base, $since] = $this->defaultBase();
@@ -266,7 +266,7 @@ final class InfectionCommand extends WorkspaceCommand
      *
      * @psalm-taint-escape shell
      */
-    private static function gitRef(string $ref): string
+    private function gitRef(string $ref): string
     {
         if (str_starts_with($ref, '-')) {
             throw new InvalidGitRef(\sprintf('The base ref "%s" starts with a dash, which git would read as an option.', $ref));
@@ -297,7 +297,7 @@ final class InfectionCommand extends WorkspaceCommand
         $variable = getenv(self::BASE_VARIABLE);
 
         if (\is_string($variable) && '' !== $variable) {
-            $ref = self::gitRef($variable);
+            $ref = $this->gitRef($variable);
 
             return [$ref, $this->mergeBase($ref)];
         }

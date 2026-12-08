@@ -150,6 +150,63 @@ final class ArchiveRulesTest extends TestCase
         self::assertTrue($rules->excludes('spec', true));
     }
 
+    public function testACommentOrAnAttributeAloneLeavesNothingOut(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/.gitattributes', "#src export-ignore\nexport-ignore\n  /bin   export-ignore\n");
+        $rules = ArchiveRules::of($root, []);
+
+        self::assertFalse($rules->excludes('#src', true));
+        self::assertFalse($rules->excludes('export-ignore', false));
+        self::assertTrue($rules->excludes('bin', true));
+    }
+
+    public function testThePathsAsWrittenAroundThem(): void
+    {
+        $rules = ArchiveRules::of($this->temporaryDirectory(), ['archive' => ['exclude' => ['/tests']]]);
+
+        self::assertTrue($rules->excludes(' tests ', true));
+        self::assertTrue($rules->excludes('././tests', true));
+    }
+
+    public function testAPathTheAutoloadNamesButThePackageLacksIsSkippedForTheNext(): void
+    {
+        $root = $this->package("/tests export-ignore\n");
+        $composer = $this->composer(['autoload-dev' => ['psr-4' => ['A\\' => ['spec/', 'tests/']]]]);
+
+        self::assertSame(['the archive leaves out tests/ (autoload-dev psr-4), through "/tests" in .gitattributes'], ArchiveRules::of($root, $composer)->missing($root, $composer));
+    }
+
+    public function testEveryPathOfANamespace(): void
+    {
+        $root = $this->package("/src export-ignore\n/tests export-ignore\n");
+        $composer = $this->composer(['autoload' => ['psr-4' => ['A\\' => ['src/', 'tests/']]]]);
+
+        self::assertSame([
+            'the archive leaves out src/ (autoload psr-4), through "/src" in .gitattributes',
+            'the archive leaves out tests/ (autoload psr-4), through "/tests" in .gitattributes',
+        ], ArchiveRules::of($root, $composer)->missing($root, $composer));
+    }
+
+    public function testTheAutoloadDevWithoutAnAutoload(): void
+    {
+        $root = $this->package("/tests export-ignore\n");
+        $composer = ['autoload' => 'none', 'autoload-dev' => ['psr-4' => ['A\\' => 'tests/']]];
+
+        self::assertSame(['the archive leaves out tests/ (autoload-dev psr-4), through "/tests" in .gitattributes'], ArchiveRules::of($root, $composer)->missing($root, $composer));
+    }
+
+    public function testAPathKeepsTheFirstReasonItIsRequiredFor(): void
+    {
+        $root = $this->package("/src export-ignore\n/README.md export-ignore\n");
+        $composer = $this->composer(['autoload' => ['psr-4' => ['A\\' => 'src/'], 'files' => ['README.md']], 'autoload-dev' => ['classmap' => ['src/']]]);
+
+        self::assertSame([
+            'the archive leaves out src/ (autoload psr-4), through "/src" in .gitattributes',
+            'the archive leaves out README.md (autoload files), through "/README.md" in .gitattributes',
+        ], ArchiveRules::of($root, $composer)->missing($root, $composer));
+    }
+
     public function testAnArchiveSectionThatIsNotAList(): void
     {
         $root = $this->temporaryDirectory();

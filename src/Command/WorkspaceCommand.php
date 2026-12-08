@@ -171,7 +171,7 @@ abstract class WorkspaceCommand extends Command
     {
         $binary = getenv('COMPOSER_BINARY');
 
-        return \is_string($binary) && '' !== $binary ? [\PHP_BINARY, self::composerBinary($binary)] : ['composer'];
+        return \is_string($binary) && '' !== $binary ? [\PHP_BINARY, $this->composerBinary($binary)] : ['composer'];
     }
 
     /**
@@ -180,7 +180,7 @@ abstract class WorkspaceCommand extends Command
      *
      * @psalm-taint-escape shell
      */
-    private static function composerBinary(string $binary): string
+    private function composerBinary(string $binary): string
     {
         if (!is_file($binary)) {
             throw new WorkspaceNotFound(\sprintf('COMPOSER_BINARY names %s, which is not a file.', $binary));

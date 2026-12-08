@@ -87,6 +87,13 @@ final class InfectionConfigTest extends TestCase
         self::assertSame(['@default' => true], $config['mutators']);
     }
 
+    public function testTheTextLog(): void
+    {
+        $root = $this->fixture('monorepo');
+
+        self::assertSame($root.'/var/infection/infection.log', new InfectionConfig(Workspace::load($root))->textLog());
+    }
+
     public function testADataPackageKeepsASourceObjectWithoutDirectories(): void
     {
         $root = $this->temporaryDirectory();

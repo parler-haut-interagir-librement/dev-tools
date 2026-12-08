@@ -73,11 +73,13 @@ final class StampTranslationsCommandTest extends CommandTestCase
     {
         $root = $this->monorepo();
         $this->put($root.'/packages/cards/CHANGELOG.fr.md', '# Journal');
+        $this->put($root.'/packages/cards/CONTRIBUTING.md', '# Contributing');
+        $this->put($root.'/packages/cards/CONTRIBUTING.fr.md', '# Contribuer');
         $this->put($root.'/packages/cards/ORPHAN.fr.md', '# Orphelin');
         $tester = $this->tester($root, 'stamp-translations');
 
         self::assertSame(0, $tester->execute(['packages' => ['cards']]));
-        self::assertSame("packages/cards: CHANGELOG.fr.md\n1 stamped.\n", $tester->getDisplay());
+        self::assertSame("packages/cards: CHANGELOG.fr.md\npackages/cards: CONTRIBUTING.fr.md\n2 stamped.\n", $tester->getDisplay());
         self::assertSame(SourceStamp::fingerprint((string) file_get_contents($root.'/packages/cards/CHANGELOG.md')), SourceStamp::read((string) file_get_contents($root.'/packages/cards/CHANGELOG.fr.md')));
         self::assertSame('# Orphelin', file_get_contents($root.'/packages/cards/ORPHAN.fr.md'));
     }
