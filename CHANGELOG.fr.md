@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=40e414e57d2adff97d3c35d755eab6fdc025a00d0254016dc8caa9674dcb4321 -->
+<!-- phil-dev source-sha256=4fb73013fdcdc1d4fc34de7a68be75b77f61a65d0c996da490c1fd903ee41316 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -7,6 +7,14 @@ Tous les changements notables de `phil/dev-tools` sont consignés dans ce fichie
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/), et les versions suivent le
 [versionnage sémantique](https://semver.org/).
+
+## Non publié
+
+### Modifié
+
+- `phil.processState` interdit aussi `header_remove()` et `setrawcookie()`, à côté de `header()` et `setcookie()` :
+  elles écrivent elles aussi autour de la `Response`. Chacune a son témoin sous `tests/Witnesses/PhpStan`. Voir
+  `doc/fr/quality-gates.md`.
 
 ## 0.5.0-alpha - 2026-12-08
 

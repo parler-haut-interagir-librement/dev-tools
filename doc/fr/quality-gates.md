@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=2c8db3c873c6904116bf1b7cc5e1165075aaeaac43c8b80390afb7586a9a27fc -->
+<!-- phil-dev source-sha256=1fd87d88cb0dc7e83bf410391f56233a6731300d6706a5bc57c4dded5ffbcc61 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -368,7 +368,7 @@ sécurisés, laxistes et non sûrs face au temps — et ceux-ci, chacun avec son
 | `phil.dump` | `var_dump()`, `print_r()`, `var_export()`, `dd()`, `dump()` | oui |
 | `phil.weakRandom` | `uniqid()`, `rand()`, `mt_rand()`, `shuffle()`, `array_rand()` | non |
 | `phil.parseUrl` | `parse_url()` et `FILTER_VALIDATE_URL` : une adresse est analysée et validée par `phil/url`, selon la norme URL de WHATWG que suivent les navigateurs | oui |
-| `phil.processState` | `setlocale()`, `putenv()`, `date_default_timezone_set()`, `ini_set()` : ce qu'ils fixent survit à la requête dans un *worker* ; la locale va aux formateurs intl, le fuseau horaire à la date. `exit` et `die` : un `exit` arrête le *worker*, pas la requête. `header()`, `setcookie()`, `http_response_code()`, `session_start()` : ils écrivent autour de la `Response`. `register_shutdown_function()` : elle s'exécute quand le *worker* s'arrête. Les superglobales `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, `$_SESSION`, `$_SERVER` et `$_ENV` : la requête vient de la `Request`, la configuration du conteneur | oui |
+| `phil.processState` | `setlocale()`, `putenv()`, `date_default_timezone_set()`, `ini_set()` : ce qu'ils fixent survit à la requête dans un *worker* ; la locale va aux formateurs intl, le fuseau horaire à la date. `exit` et `die` : un `exit` arrête le *worker*, pas la requête. `header()`, `header_remove()`, `setcookie()`, `setrawcookie()`, `http_response_code()`, `session_start()` : ils écrivent autour de la `Response`. `register_shutdown_function()` : elle s'exécute quand le *worker* s'arrête. Les superglobales `$_GET`, `$_POST`, `$_COOKIE`, `$_FILES`, `$_REQUEST`, `$_SESSION`, `$_SERVER` et `$_ENV` : la requête vient de la `Request`, la configuration du conteneur | oui |
 | `phil.componentDispatcher` | l'`EventDispatcherInterface` du composant | non |
 | `phil.systemTime` | l'heure du système : `time()`, `microtime()`, `new DateTimeImmutable()` et `new DateTime()` sans moment ou avec `now`, `date()` et `gmdate()` sans horodatage, `strtotime()` sans horodatage de base, `date_create()` et `date_create_immutable()` sans moment ; le code de production lit l'heure d'une horloge PSR-20, qu'un test fige, et mesure une durée avec `hrtime()` | oui, et les bancs d'essai et les cibles de fuzz |
 
