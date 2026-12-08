@@ -87,6 +87,18 @@ final class InfectionConfigTest extends TestCase
         self::assertSame(['@default' => true], $config['mutators']);
     }
 
+    public function testADataPackageKeepsASourceObjectWithoutDirectories(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/data"}');
+
+        $config = new InfectionConfig(Workspace::load($root));
+
+        self::assertSame([], $config->directories());
+        self::assertSame(['directories' => []], $config->build()['source']);
+        self::assertStringContainsString("\"source\": {\n        \"directories\": []\n    },", $config->json());
+    }
+
     public function testTheTimeoutIsInfectionsOwnWhenNoPackageSetsOne(): void
     {
         self::assertArrayNotHasKey('timeout', new InfectionConfig(Workspace::load($this->fixture('monorepo')))->build());

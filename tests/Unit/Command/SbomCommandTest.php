@@ -33,10 +33,10 @@ final class SbomCommandTest extends CommandTestCase
         $this->put($work.'/composer.lock', '{"stale": true}');
         $tester = $this->tester($root, 'sbom', [new ProcessResult(0), new ProcessResult(4)]);
 
-        self::assertSame(1, $this->withEnvironment('COMPOSER_BINARY', '/opt/composer.phar', static fn (): int => $tester->execute(['packages' => ['slug']])));
+        self::assertSame(1, $this->withEnvironment('COMPOSER_BINARY', __FILE__, static fn (): int => $tester->execute(['packages' => ['slug']])));
         self::assertSame([
-            \PHP_BINARY.' /opt/composer.phar update --no-install --no-interaction --no-progress --no-plugins --no-scripts --quiet',
-            \PHP_BINARY.' /opt/composer.phar --working-dir='.$root.'/vendor-bin/sbom'.self::OPTIONS.$root.'/var/phil-dev/sbom/phil-slug.cdx.json '.$work.'/composer.json',
+            \PHP_BINARY.' '.__FILE__.' update --no-install --no-interaction --no-progress --no-plugins --no-scripts --quiet',
+            \PHP_BINARY.' '.__FILE__.' --working-dir='.$root.'/vendor-bin/sbom'.self::OPTIONS.$root.'/var/phil-dev/sbom/phil-slug.cdx.json '.$work.'/composer.json',
         ], $this->runner->commands());
         self::assertSame([$work, $root], array_column($this->runner->runs, 'directory'));
         self::assertFileDoesNotExist($work.'/composer.lock');

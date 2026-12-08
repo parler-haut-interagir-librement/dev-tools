@@ -8,10 +8,26 @@ use Phil\DevTools\Command\TestCommand;
 use Phil\DevTools\Process\ProcessResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Console\Output\OutputInterface;
 
 #[CoversClass(TestCommand::class)]
 final class TestCommandTest extends CommandTestCase
 {
+    /**
+     * Round 99: composer -q test left with code 2 and nothing on screen, ParaTest having read SHELL_VERBOSITY=-1.
+     */
+    public function testQuietHidesTheProgressAndKeepsTheTestsAtTheNormalVerbosity(): void
+    {
+        $root = $this->package();
+        $this->put($root.'/vendor/bin/paratest', '');
+        $tester = $this->tester($root, 'test');
+
+        $this->withEnvironment('SHELL_VERBOSITY', '-1', static fn (): int => $tester->execute(['arguments' => ['--filter=X']], ['verbosity' => OutputInterface::VERBOSITY_QUIET]));
+
+        self::assertSame([$root.'/vendor/bin/paratest --no-progress --filter=X'], $this->runner->commands());
+        self::assertSame('0', $this->runner->runs[0]['environment']['SHELL_VERBOSITY']);
+    }
+
     public function testParaTestWhenItIsInstalled(): void
     {
         $root = $this->package();
@@ -21,7 +37,7 @@ final class TestCommandTest extends CommandTestCase
         self::assertSame(2, $tester->execute(['--suite' => 'Unit', 'arguments' => ['--filter=X']]));
         self::assertSame([$root.'/vendor/bin/paratest --testsuite=Unit --filter=X'], $this->runner->commands());
         self::assertSame($root, $this->runner->runs[0]['directory']);
-        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp'], $this->runner->runs[0]['environment']);
+        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp', 'SHELL_VERBOSITY' => '0'], $this->runner->runs[0]['environment']);
         self::assertDirectoryExists($root.'/var/tmp');
     }
 
@@ -38,7 +54,7 @@ final class TestCommandTest extends CommandTestCase
             putenv(false === $before ? 'TMPDIR' : 'TMPDIR='.$before);
         }
 
-        self::assertSame([], $this->runner->runs[0]['environment']);
+        self::assertSame(['SHELL_VERBOSITY' => '0'], $this->runner->runs[0]['environment']);
     }
 
     public function testTheRootItselfAsTheTemporaryDirectoryIsKept(): void
@@ -53,7 +69,7 @@ final class TestCommandTest extends CommandTestCase
             putenv(false === $before ? 'TMPDIR' : 'TMPDIR='.$before);
         }
 
-        self::assertSame([], $this->runner->runs[0]['environment']);
+        self::assertSame(['SHELL_VERBOSITY' => '0'], $this->runner->runs[0]['environment']);
     }
 
     public function testAnEmptyOrMissingTemporaryDirectoryIsReplaced(): void
@@ -74,8 +90,8 @@ final class TestCommandTest extends CommandTestCase
             chdir((string) $directory);
         }
 
-        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp'], $empty);
-        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp'], $this->runner->runs[0]['environment']);
+        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp', 'SHELL_VERBOSITY' => '0'], $empty);
+        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp', 'SHELL_VERBOSITY' => '0'], $this->runner->runs[0]['environment']);
     }
 
     public function testATemporaryDirectoryBesideTheRootIsReplaced(): void
@@ -93,7 +109,7 @@ final class TestCommandTest extends CommandTestCase
             rmdir($root.'-other');
         }
 
-        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp'], $this->runner->runs[0]['environment']);
+        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp', 'SHELL_VERBOSITY' => '0'], $this->runner->runs[0]['environment']);
     }
 
     public function testPhpUnitWithoutParaTest(): void
@@ -280,7 +296,7 @@ final class TestCommandTest extends CommandTestCase
             $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=America/Toronto' --testsuite=Unit --filter=X",
             $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=Asia/Kathmandu' --testsuite=Unit --filter=X",
         ], $this->runner->commands());
-        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp'], $this->runner->runs[3]['environment']);
+        self::assertSame(['TMPDIR' => realpath($root).'/var/tmp', 'SHELL_VERBOSITY' => '0'], $this->runner->runs[3]['environment']);
         self::assertSame("Timezone UTC\nTimezone Pacific/Chatham\nTimezone America/Toronto\nTimezone Asia/Kathmandu\n", $tester->getDisplay());
     }
 

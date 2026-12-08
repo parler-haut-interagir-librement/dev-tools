@@ -36,11 +36,20 @@ use Symfony\Component\Console\Output\OutputInterface;
     --timezone given; --timezones adds the timezones of config/matrix.json (America/Toronto, Asia/Kathmandu),
     where a test that holds only in UTC fails. Each pass is announced, all of them run, and the command fails
     when one does. A configuration that sets date.timezone itself keeps its own.
+
+    -q hides the progress of the tests, not their failures: ParaTest and PHPUnit run at the normal verbosity,
+    with --no-progress.
     TXT)]
 final class TestCommand extends WorkspaceCommand
 {
     /** The largest seed: PHPUnit seeds mt_srand(), which takes a 32-bit integer. */
     public const int MAX_SEED = 2_147_483_647;
+
+    /**
+     * The variable through which `phil-dev -q` passes its verbosity on: ParaTest, a Symfony console application, read
+     * -1 and left with code 2 without a word. The tests run at the normal verbosity, and -q only hides the progress.
+     */
+    public const string VERBOSITY_VARIABLE = 'SHELL_VERBOSITY';
 
     #[Override]
     protected function configure(): void
@@ -97,11 +106,16 @@ final class TestCommand extends WorkspaceCommand
             $command[] = '--random-order-seed='.$seed;
         }
 
+        if ($output->isQuiet()) {
+            $command[] = '--no-progress';
+        }
+
         /** @var list<string> $arguments */
         $arguments = $input->getArgument('arguments');
+        $environment = [...$this->testEnvironment(), self::VERBOSITY_VARIABLE => '0'];
 
         if ([] === $timezones) {
-            return $this->runner->run([...$command, ...$arguments], $root->dir, $this->testEnvironment())->exitCode;
+            return $this->runner->run([...$command, ...$arguments], $root->dir, $environment)->exitCode;
         }
 
         $failed = [];
@@ -112,7 +126,7 @@ final class TestCommand extends WorkspaceCommand
             // ParaTest hands the setting to the PHP of each of its workers; PHPUnit sets it for itself.
             $setting = $parallel ? ["--passthru-php='-d' 'date.timezone=".$timezone."'"] : ['-d', 'date.timezone='.$timezone];
 
-            if (!$this->runner->run([$command[0], ...$setting, ...\array_slice($command, 1), ...$arguments], $root->dir, $this->testEnvironment())->successful()) {
+            if (!$this->runner->run([$command[0], ...$setting, ...\array_slice($command, 1), ...$arguments], $root->dir, $environment)->successful()) {
                 $failed[] = $timezone;
             }
         }

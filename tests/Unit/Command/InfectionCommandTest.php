@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Phil\DevTools\Tests\Unit\Command;
 
 use Phil\DevTools\Command\InfectionCommand;
+use Phil\DevTools\Exception\InvalidGitRef;
 use Phil\DevTools\Process\ProcessResult;
 use Phil\DevTools\Workspace\Workspace;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -44,7 +45,7 @@ final class InfectionCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'infection', [new ProcessResult(3)]);
 
         self::assertSame(3, $tester->execute(['arguments' => ['--filter=X']]));
-        self::assertSame([\PHP_BINARY.' -d memory_limit=4G '.$root.'/vendor-bin/infection/vendor/bin/infection --configuration='.$root.'/var/phil-dev/infection.json --no-progress --show-mutations --threads=max --filter=X'], $this->runner->commands());
+        self::assertSame([\PHP_BINARY.' -d memory_limit=4G '.$root.'/vendor-bin/infection/vendor/bin/infection --configuration='.$root.'/var/phil-dev/infection.json --no-progress --show-mutations=0 --threads=max --filter=X'], $this->runner->commands());
         self::assertSame($root, $this->runner->runs[0]['directory']);
         self::assertSame(['TMPDIR' => realpath($root).'/var/tmp', 'XDEBUG_MODE' => 'coverage'], $this->runner->runs[0]['environment']);
         self::assertStringContainsString('"minCoveredMsi": 100', (string) file_get_contents($root.'/var/phil-dev/infection.json'));
@@ -57,7 +58,7 @@ final class InfectionCommandTest extends CommandTestCase
 
         self::assertSame(0, $tester->execute([]));
         self::assertStringContainsString('Running from the monorepo at '.$root.', on ', $tester->getDisplay());
-        self::assertSame([\PHP_BINARY.' -d memory_limit=4G '.$root.'/vendor-bin/infection/vendor/bin/infection --configuration='.$root.'/var/phil-dev/infection.json --no-progress --show-mutations --threads=max'], $this->runner->commands());
+        self::assertSame([\PHP_BINARY.' -d memory_limit=4G '.$root.'/vendor-bin/infection/vendor/bin/infection --configuration='.$root.'/var/phil-dev/infection.json --no-progress --show-mutations=0 --threads=max'], $this->runner->commands());
         self::assertSame($root, $this->runner->runs[0]['directory']);
         $config = (string) file_get_contents($root.'/var/phil-dev/infection.json');
         self::assertStringContainsString($root.'/packages/slug/src', $config);
@@ -83,6 +84,67 @@ final class InfectionCommandTest extends CommandTestCase
         self::assertSame(0, $tester->execute([]));
         self::assertStringNotContainsString('Running from the monorepo', $tester->getDisplay());
         self::assertSame($root, $this->runner->runs[0]['directory']);
+    }
+
+    public function testAPackageOfDataHasNothingToMutate(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/data"}');
+        $tester = $this->tester($root, 'infection');
+
+        self::assertSame(0, $tester->execute([]));
+        self::assertSame("No source directory to mutate: nothing to mutate.\n", $tester->getDisplay());
+        self::assertSame([], $this->runner->runs);
+        self::assertFileDoesNotExist($root.'/var/phil-dev/infection.json');
+    }
+
+    public function testAFailedRunPrintsTheLogOfItsMutantsAsItIs(): void
+    {
+        $root = $this->package();
+        $log = $root.'/var/infection/infection.log';
+        $this->put($log, 'An earlier run');
+        $tester = $this->tester($root, 'infection', [new ProcessResult(1)]);
+        $this->runner->onRun = function () use ($log): void {
+            self::assertFileDoesNotExist($log);
+            $this->put($log, "Escaped mutants:\n\n-  \$o->writeln('« é »<error>x</error>' . \$a);\n+  \$o->writeln('« é »<error>x</error>');\n\n");
+        };
+
+        self::assertSame(1, $tester->execute([]));
+        self::assertSame("\nThe mutants Infection logged in var/infection/infection.log:\n\nEscaped mutants:\n\n-  \$o->writeln('« é »<error>x</error>' . \$a);\n+  \$o->writeln('« é »<error>x</error>');\n", $tester->getDisplay());
+    }
+
+    public function testAPassingRunPrintsNoLog(): void
+    {
+        $root = $this->package();
+        $log = $root.'/var/infection/infection.log';
+        $tester = $this->tester($root, 'infection', [new ProcessResult(0)]);
+        $this->runner->onRun = function () use ($log): void {
+            $this->put($log, "Not Covered mutants:\n");
+        };
+
+        self::assertSame(0, $tester->execute([]));
+        self::assertSame('', $tester->getDisplay());
+    }
+
+    public function testAFailureBeforeAnyLogPrintsNothingMore(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'infection', [new ProcessResult(2)]);
+
+        self::assertSame(2, $tester->execute([]));
+        self::assertSame('', $tester->getDisplay());
+    }
+
+    public function testAnEmptyLogIsNotPrinted(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'infection', [new ProcessResult(1)]);
+        $this->runner->onRun = function () use ($root): void {
+            $this->put($root.'/var/infection/infection.log', "\n\n");
+        };
+
+        self::assertSame(1, $tester->execute([]));
+        self::assertSame('', $tester->getDisplay());
     }
 
     public function testTheTimeoutOfAPackage(): void
@@ -150,7 +212,7 @@ final class InfectionCommandTest extends CommandTestCase
             'git merge-base release/1.0 HEAD',
             'git diff --name-only --diff-filter=AMR abc123 -- '.$directories,
             'git ls-files --others --exclude-standard -- '.$directories,
-            \PHP_BINARY.' -d memory_limit=4G '.$root.'/vendor-bin/infection/vendor/bin/infection --configuration='.$root.'/var/phil-dev/infection.json --no-progress --show-mutations --threads=max --ignore-msi-with-no-mutations -- '.$root.'/packages/slug/src/B.php '.$root.'/packages/slug/src/C.php '.$root.'/src/A.php',
+            \PHP_BINARY.' -d memory_limit=4G '.$root.'/vendor-bin/infection/vendor/bin/infection --configuration='.$root.'/var/phil-dev/infection.json --no-progress --show-mutations=0 --threads=max --ignore-msi-with-no-mutations -- '.$root.'/packages/slug/src/B.php '.$root.'/packages/slug/src/C.php '.$root.'/src/A.php',
         ], $this->runner->commands());
         self::assertSame([true, true, true, false], array_column($this->runner->runs, 'capture'));
         self::assertSame([$root, $root, $root, $root], array_column($this->runner->runs, 'directory'));
@@ -194,6 +256,30 @@ final class InfectionCommandTest extends CommandTestCase
         self::assertSame('git merge-base develop HEAD', $this->runner->commands()[0]);
         self::assertStringContainsString(' --diff-filter=AMR def456 -- ', $this->runner->commands()[1]);
         self::assertSame("Mutating the 1 source files changed since develop.\nWith the tests of phil/example-monorepo.\n", $tester->getDisplay());
+    }
+
+    public function testABaseRefThatGitWouldReadAsAnOptionIsRefused(): void
+    {
+        $tester = $this->tester($this->fixture('monorepo'), 'infection');
+
+        try {
+            $tester->execute(['--changed' => '--output=/tmp/x']);
+            self::fail('The ref was passed to git.');
+        } catch (InvalidGitRef $invalidGitRef) {
+            self::assertSame('The base ref "--output=/tmp/x" starts with a dash, which git would read as an option.', $invalidGitRef->getMessage());
+        }
+
+        self::assertSame([], $this->runner->runs);
+    }
+
+    public function testABaseRefFromTheVariableThatGitWouldReadAsAnOptionIsRefused(): void
+    {
+        $tester = $this->tester($this->fixture('monorepo'), 'infection');
+
+        $this->expectException(InvalidGitRef::class);
+        $this->expectExceptionMessageIsOrContains('The base ref "-p" starts with a dash');
+
+        $this->withEnvironment('PHIL_DEV_BASE_REF', '-p', static fn (): int => $tester->execute(['--changed' => null]));
     }
 
     public function testTheBaseIsTheMainTheBranchLeftLast(): void
@@ -270,7 +356,7 @@ final class InfectionCommandTest extends CommandTestCase
         $this->withEnvironment('PHIL_DEV_SKIP_PLANNED', null, static fn (): int => $tester->execute(['--changed' => 'main']));
 
         self::assertSame("Mutating the 1 source files changed since main.\nWith the tests of phil/slug.\n", $tester->getDisplay());
-        self::assertSame(\PHP_BINARY.' -d memory_limit=6G '.$root.'/vendor-bin/infection/vendor/bin/infection --configuration='.$root.'/var/phil-dev/infection.json --no-progress --show-mutations --threads=max --ignore-msi-with-no-mutations -- '.$root.'/packages/slug/src/C.php', $this->runner->commands()[3]);
+        self::assertSame(\PHP_BINARY.' -d memory_limit=6G '.$root.'/vendor-bin/infection/vendor/bin/infection --configuration='.$root.'/var/phil-dev/infection.json --no-progress --show-mutations=0 --threads=max --ignore-msi-with-no-mutations -- '.$root.'/packages/slug/src/C.php', $this->runner->commands()[3]);
         $config = json_decode((string) file_get_contents($root.'/var/phil-dev/infection.json'), true);
         self::assertIsArray($config);
         self::assertSame(['directories' => [$root.'/packages/slug/src']], $config['source']);

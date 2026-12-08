@@ -62,10 +62,11 @@ final readonly class InfectionConfig
 
         return array_filter([
             '$schema' => is_file($schema) ? $schema : null,
+            // Infection's schema wants an object with its directories, even none: a data package has no code.
             'source' => array_filter([
                 'directories' => $this->directories(),
                 'excludes' => array_values(array_unique($excludes)),
-            ], static fn (array $value): bool => [] !== $value),
+            ], static fn (array $value, string $key): bool => 'directories' === $key || [] !== $value, \ARRAY_FILTER_USE_BOTH),
             'phpUnit' => ['configDir' => $this->phpUnitDirectory ?? $root->dir],
             'testFrameworkOptions' => \is_string($options) ? $options : '--testsuite=Unit',
             'initialTestsPhpOptions' => '-d memory_limit='.$this->memoryLimit(),
@@ -73,13 +74,21 @@ final readonly class InfectionConfig
             'minCoveredMsi' => self::MINIMUM_MSI,
             'timeout' => $timeout,
             'logs' => [
-                'text' => $root->path('var/infection/infection.log'),
+                'text' => $this->textLog(),
                 'summary' => $root->path('var/infection/summary.log'),
                 'html' => $root->path('var/infection/infection.html'),
             ],
             'tmpDir' => $root->path('var/infection/tmp'),
             'mutators' => $mutators,
         ], static fn (mixed $value): bool => null !== $value);
+    }
+
+    /**
+     * The log of the mutants that were not killed, each with its diff, as plain text.
+     */
+    public function textLog(): string
+    {
+        return $this->workspace->root->path('var/infection/infection.log');
     }
 
     /**

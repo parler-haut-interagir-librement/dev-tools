@@ -6,6 +6,7 @@ namespace Phil\DevTools\Tests\Unit\Command;
 
 use Phil\DevTools\Command\AuditCommand;
 use Phil\DevTools\Command\WorkspaceCommand;
+use Phil\DevTools\Exception\WorkspaceNotFound;
 use Phil\DevTools\Process\ProcessResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -18,9 +19,20 @@ final class AuditCommandTest extends CommandTestCase
         $root = $this->package();
         $tester = $this->tester($root, 'audit', [new ProcessResult(1)]);
 
-        self::assertSame(1, $this->withEnvironment('COMPOSER_BINARY', '/usr/local/bin/composer.phar', static fn (): int => $tester->execute([])));
-        self::assertSame([\PHP_BINARY.' /usr/local/bin/composer.phar audit --no-interaction --abandoned=report'], $this->runner->commands());
+        self::assertSame(1, $this->withEnvironment('COMPOSER_BINARY', __FILE__, static fn (): int => $tester->execute([])));
+        self::assertSame([\PHP_BINARY.' '.__FILE__.' audit --no-interaction --abandoned=report'], $this->runner->commands());
         self::assertSame($root, $this->runner->runs[0]['directory']);
+    }
+
+    public function testAComposerOfTheScriptThatIsNoFileIsRefused(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'audit');
+
+        $this->expectException(WorkspaceNotFound::class);
+        $this->expectExceptionMessageIsOrContains('COMPOSER_BINARY names '.$root.', which is not a file.');
+
+        $this->withEnvironment('COMPOSER_BINARY', $root, static fn (): int => $tester->execute([]));
     }
 
     public function testTheComposerOfThePath(): void

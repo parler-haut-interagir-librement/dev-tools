@@ -1,11 +1,11 @@
-<!-- phil-dev source-sha256=1fd87d88cb0dc7e83bf410391f56233a6731300d6706a5bc57c4dded5ffbcc61 -->
+<!-- phil-dev source-sha256=f41883985e9199ed5c0c4ba0a3ff0cb607284cfb99c031279b2a7e45843c4813 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
 avis de sécurité, les paquets inutilisés, le `composer.json` normalisé, le style de code de PHP, des gabarits Twig et
-des scripts, les catalogues de traduction, PHPStan, Rector, Deptrac, Arkitect, les applications de test fonctionnel, les diagnostics de Symfony
-Language Tools, les tests et Infection. Une porte y figure quand elle est fiable et assez rapide pour chaque lot ; les
-vérifications plus lentes sont des scripts à part.
+des scripts, les catalogues de traduction, PHPStan, Rector, Deptrac, Arkitect, les applications de test fonctionnel, les
+diagnostics de Symfony Language Tools, les tests et Infection. Une porte y figure quand elle est fiable et assez rapide
+pour chaque lot ; les vérifications plus lentes sont des scripts à part.
 
 | Vérification | Script | Où |
 |---|---|---|

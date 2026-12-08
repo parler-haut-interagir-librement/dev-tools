@@ -18,7 +18,7 @@ final class NormalizeCommandTest extends CommandTestCase
 
         self::assertSame(1, $this->withEnvironment('COMPOSER_BINARY', '', static fn (): int => $tester->execute([])));
 
-        $prefix = 'composer --working-dir='.$root.'/vendor-bin/composer-normalize normalize --no-check-lock --no-update-lock --indent-size=4 --indent-style=space --dry-run --diff ';
+        $prefix = 'composer --working-dir='.$root.'/vendor-bin/composer-normalize normalize --no-interaction --no-check-lock --no-update-lock --indent-size=4 --indent-style=space --dry-run --diff ';
         self::assertSame([
             $prefix.$root.'/composer.json',
             $prefix.$root.'/packages/slug/composer.json',
@@ -33,8 +33,8 @@ final class NormalizeCommandTest extends CommandTestCase
         $root = $this->package();
         $tester = $this->tester($root, 'normalize');
 
-        self::assertSame(0, $this->withEnvironment('COMPOSER_BINARY', '/opt/composer.phar', static fn (): int => $tester->execute(['--fix' => true])));
-        self::assertSame([\PHP_BINARY.' /opt/composer.phar --working-dir='.$root.'/vendor-bin/composer-normalize normalize --no-check-lock --no-update-lock --indent-size=4 --indent-style=space '.$root.'/composer.json'], $this->runner->commands());
+        self::assertSame(0, $this->withEnvironment('COMPOSER_BINARY', __FILE__, static fn (): int => $tester->execute(['--fix' => true])));
+        self::assertSame([\PHP_BINARY.' '.__FILE__.' --working-dir='.$root.'/vendor-bin/composer-normalize normalize --no-interaction --no-check-lock --no-update-lock --indent-size=4 --indent-style=space '.$root.'/composer.json'], $this->runner->commands());
     }
 
     public function testTheGateCanBeTurnedOff(): void

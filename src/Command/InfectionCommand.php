@@ -7,6 +7,7 @@ namespace Phil\DevTools\Command;
 use Override;
 use Phil\DevTools\Config\InfectionConfig;
 use Phil\DevTools\Config\PhpUnitConfig;
+use Phil\DevTools\Exception\InvalidGitRef;
 use Phil\DevTools\Workspace\Package;
 use Phil\DevTools\Workspace\Workspace;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -32,6 +33,11 @@ use Symfony\Component\Console\Output\OutputInterface;
     run, to collect the coverage and against each mutant, and only their code is covered. Infection and its initial
     test run get the memory limit of the root's infection.memoryLimit, 4G by default, and XDEBUG_MODE=coverage,
     without which Xdebug 3 collects no coverage; PCOV ignores it.
+
+    Infection shows no mutant itself: its colouring of a diff breaks on a line with a character of more than one
+    byte and a tag such as <error>. When the run fails, phil-dev prints its text log instead,
+    var/infection/infection.log, as it is: the mutants that escaped, timed out or were skipped, and those no test
+    covers. A package without a source directory, such as a package of data, has nothing to mutate and passes.
 
     Run from the directory of a member of a monorepo that has no Infection of its own under vendor-bin/, it
     runs from the monorepo's root on that member alone, as PHIL_DEV_PACKAGES would narrow it.
@@ -71,7 +77,13 @@ final class InfectionCommand extends WorkspaceCommand
         $changed = $input->getOption('changed');
 
         if (false !== $changed) {
-            [$base, $since] = \is_string($changed) && '' !== $changed ? [$changed, $this->mergeBase($changed)] : $this->defaultBase();
+            if (\is_string($changed) && '' !== $changed) {
+                $base = self::gitRef($changed);
+                $since = $this->mergeBase($base);
+            } else {
+                [$base, $since] = $this->defaultBase();
+            }
+
             $files = $this->changedFiles($workspace, $since);
 
             if (null === $files) {
@@ -105,22 +117,34 @@ final class InfectionCommand extends WorkspaceCommand
             $changedOnly[] = '--ignore-msi-with-no-mutations';
         }
 
+        if ([] === new InfectionConfig($workspace)->directories()) {
+            $output->writeln('No source directory to mutate: nothing to mutate.');
+
+            return self::SUCCESS;
+        }
+
         $phpUnit = new PhpUnitConfig($workspace, narrowed: true)->generated();
         $phpUnitDirectory = null === $phpUnit ? null : \dirname($this->generate('phpunit/phpunit.xml', $phpUnit));
         $infection = new InfectionConfig($workspace, $phpUnitDirectory);
         $config = $this->generate('infection.json', $infection->json());
+        $log = $infection->textLog();
+
+        // A log left by an earlier run would pass for the mutants of this one.
+        if (is_file($log)) {
+            unlink($log);
+        }
 
         /** @var list<string> $arguments */
         $arguments = $input->getArgument('arguments');
 
-        return $this->runner->run([
+        $exitCode = $this->runner->run([
             \PHP_BINARY,
             '-d',
             'memory_limit='.$infection->memoryLimit(),
             $this->tool('infection', 'infection'),
             '--configuration='.$config,
             '--no-progress',
-            '--show-mutations',
+            '--show-mutations=0',
             '--threads=max',
             ...$changedOnly,
             ...$arguments,
@@ -128,6 +152,16 @@ final class InfectionCommand extends WorkspaceCommand
             // argument that is not an option, so it would take the first path and Infection would mutate everything.
             ...([] === $paths ? [] : ['--', ...$paths]),
         ], $workspace->root->dir, [...$this->testEnvironment(), self::XDEBUG_VARIABLE => 'coverage'])->exitCode;
+
+        $mutants = self::SUCCESS === $exitCode || !is_file($log) ? '' : trim((string) file_get_contents($log));
+
+        if ('' !== $mutants) {
+            $output->writeln(['', 'The mutants Infection logged in '.$workspace->root->relativePath($log).':', '']);
+            // Raw: a diff holds PHP, whose tags the console would read as its own styles.
+            $output->writeln($mutants, OutputInterface::OUTPUT_RAW);
+        }
+
+        return $exitCode;
     }
 
     /**
@@ -227,6 +261,21 @@ final class InfectionCommand extends WorkspaceCommand
     }
 
     /**
+     * The base ref as given, refused when it starts with a dash: git would read it as one of its options, such as
+     * `--output=<file>`, and no shell stands between them to quote it.
+     *
+     * @psalm-taint-escape shell
+     */
+    private static function gitRef(string $ref): string
+    {
+        if (str_starts_with($ref, '-')) {
+            throw new InvalidGitRef(\sprintf('The base ref "%s" starts with a dash, which git would read as an option.', $ref));
+        }
+
+        return $ref;
+    }
+
+    /**
      * The commit where the branch left `$ref`, or `$ref` itself when git finds none.
      */
     private function mergeBase(string $ref): string
@@ -248,7 +297,9 @@ final class InfectionCommand extends WorkspaceCommand
         $variable = getenv(self::BASE_VARIABLE);
 
         if (\is_string($variable) && '' !== $variable) {
-            return [$variable, $this->mergeBase($variable)];
+            $ref = self::gitRef($variable);
+
+            return [$ref, $this->mergeBase($ref)];
         }
 
         $root = $this->workspace()->root->dir;
