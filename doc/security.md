@@ -86,6 +86,13 @@ and the known, reviewed exceptions by issue type:
 ],
 ```
 
+A function that checks a value before it reaches a sink says so itself, with `@psalm-taint-escape <kind>`, rather than
+by an exception for its whole file: the check and the escape stay side by side, and the rest of the file is still
+followed. This package does so for what comes from its environment: `PHIL_DEV_ROOT`, refused unless it is a directory;
+the base ref of `infection --changed`, refused when it starts with a dash, which git would read as an option; the
+`COMPOSER_BINARY` Composer exports, refused unless it is a file; and a program found on the `PATH`, an executable file.
+`composer taint` finds no tainted path in it.
+
 ### The host of the request
 
 Besides the taints Psalm knows, the analysis follows `request_host`, the host a request names, which its client
@@ -152,6 +159,13 @@ it works on a copy, `var/phil-dev/fuzz/<name>/corpus/`, refreshed from the seeds
 there under their MD5 when they reach new code serve the next runs, and one worth keeping is copied into the corpus
 under a name that says what it shows. A crash fails the run and leaves its input in `var/phil-dev/fuzz/<name>/`; it
 becomes a unit test once the parser handles it.
+
+In a monorepo, a target is named after its package, without the vendor: the `three-way-merge` target of `phil/text-diff`
+is `text-diff:three-way-merge`, worked on under `var/phil-dev/fuzz/text-diff/three-way-merge/`, and its corpus stays
+`<corpus>/three-way-merge` in its package. Two members can then both declare a `merge` target, where the last one used
+to replace the other. Two members whose names match without their vendor, and that declare the same target, fail the run
+until one renames it. An argument names a target in full, or by its own name when a single package declares it; a name
+several packages declare is refused with their full names.
 
 ### Strings drawn from a regular expression
 

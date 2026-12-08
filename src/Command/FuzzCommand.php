@@ -26,6 +26,11 @@ use Symfony\Component\Console\Output\OutputInterface;
     and shortens the others, from one run to the next. A crash fails the run and leaves its input in
     var/phil-dev/fuzz/<name>/.
 
+    In a monorepo, each target is named after its package, without the vendor: text-diff:three-way-merge,
+    worked on under var/phil-dev/fuzz/text-diff/three-way-merge/. Two members may then both declare a merge
+    target; two that share a name without their vendor and a target fail the run. An argument names a target
+    in full, or by its own name when a single package declares it.
+
     The target file loads the classes with require getenv('PHIL_DEV_AUTOLOAD'). Fuzzing is slow by nature:
     it runs as its own script, once a week and after a change to a parser.
     TXT)]
@@ -40,6 +45,11 @@ final class FuzzCommand extends WorkspaceCommand
      * deletes an input of its corpus once it finds a shorter one with the same features, a named seed among them.
      */
     public const string WORKING_CORPUS = 'corpus';
+
+    /**
+     * Between the package and the target in the name of a target of a monorepo.
+     */
+    public const string PACKAGE_SEPARATOR = ':';
 
     #[Override]
     protected function configure(): void
@@ -66,7 +76,7 @@ final class FuzzCommand extends WorkspaceCommand
         $failures = [];
 
         foreach ($targets as $name => $target) {
-            $work = $root->path('var/phil-dev/fuzz/'.$name);
+            $work = $root->path('var/phil-dev/fuzz/'.str_replace(self::PACKAGE_SEPARATOR, '/', $name));
 
             $corpus = $work.'/'.self::WORKING_CORPUS;
 
@@ -108,9 +118,12 @@ final class FuzzCommand extends WorkspaceCommand
      */
     private function targets(mixed $budgetOption, array $names): array
     {
+        $workspace = $this->workspace();
         $targets = [];
+        /** @var array<string, list<string>> $byOwnName the full names of the targets, by the name their package gives them */
+        $byOwnName = [];
 
-        foreach ($this->workspace()->analysed() as $package) {
+        foreach ($workspace->analysed() as $package) {
             $budget = $this->budget($budgetOption ?? $package->manifest->get('fuzz', 'budget'));
             $corpus = $package->manifest->get('fuzz', 'corpus') ?? 'tests/Fuzz/corpus';
 
@@ -123,17 +136,48 @@ final class FuzzCommand extends WorkspaceCommand
                     throw new InvalidManifest(\sprintf('fuzz.targets of %s maps a name to the PHP file of the target.', $package->name));
                 }
 
-                $targets[$name] = ['file' => $package->path($file), 'corpus' => $package->path($corpus.'/'.$name), 'budget' => $budget];
+                $fullName = $workspace->isMonorepo() ? basename($package->name).self::PACKAGE_SEPARATOR.$name : $name;
+
+                if (isset($targets[$fullName])) {
+                    throw new InvalidManifest(\sprintf('Two packages declare the fuzz target %s; one of them renames it.', $fullName));
+                }
+
+                $targets[$fullName] = ['file' => $package->path($file), 'corpus' => $package->path($corpus.'/'.$name), 'budget' => $budget];
+                $byOwnName[$name][] = $fullName;
             }
         }
+
+        if ([] === $names) {
+            return $targets;
+        }
+
+        $chosen = [];
 
         foreach ($names as $name) {
-            if (!isset($targets[$name])) {
-                throw new WorkspaceNotFound(\sprintf('No fuzz target "%s"; the targets are %s.', $name, [] === $targets ? 'none' : implode(', ', array_keys($targets))));
-            }
+            $fullName = isset($targets[$name]) ? $name : $this->fullName($name, $byOwnName[$name] ?? [], $targets);
+            $chosen[$fullName] = $targets[$fullName];
         }
 
-        return [] === $names ? $targets : array_intersect_key($targets, array_flip($names));
+        return $chosen;
+    }
+
+    /**
+     * The target a name without its package designates: the only one a package declares under that name.
+     *
+     * @param list<string>                                                             $fullNames the targets declared under that name
+     * @param array<string, array{file: string, corpus: string, budget: positive-int}> $targets
+     */
+    private function fullName(string $name, array $fullNames, array $targets): string
+    {
+        if (1 === \count($fullNames)) {
+            return $fullNames[0];
+        }
+
+        if ([] !== $fullNames) {
+            throw new WorkspaceNotFound(\sprintf('The fuzz target "%s" is declared by several packages: name one of %s.', $name, implode(', ', $fullNames)));
+        }
+
+        throw new WorkspaceNotFound(\sprintf('No fuzz target "%s"; the targets are %s.', $name, [] === $targets ? 'none' : implode(', ', array_keys($targets))));
     }
 
     /**

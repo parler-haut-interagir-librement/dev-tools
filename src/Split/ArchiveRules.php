@@ -51,10 +51,11 @@ final readonly class ArchiveRules
 
         if (is_file($attributes)) {
             foreach (explode("\n", str_replace("\r", "\n", Files::read($attributes))) as $line) {
-                $fields = preg_split('/\s+/', trim($line), -1, \PREG_SPLIT_NO_EMPTY);
+                $fields = preg_split('/\s+/', $line, -1, \PREG_SPLIT_NO_EMPTY);
                 $fields = false === $fields ? [] : $fields;
 
-                if (isset($fields[0]) && !str_starts_with($fields[0], '#') && \in_array('export-ignore', \array_slice($fields, 1), true)) {
+                // export-ignore after the first field proves the pattern, the first field, is there.
+                if (\in_array('export-ignore', \array_slice($fields, 1), true) && !str_starts_with($fields[0], '#')) {
                     $patterns[] = new ArchivePattern($fields[0], true, '.gitattributes');
                 }
             }
@@ -64,8 +65,9 @@ final readonly class ArchiveRules
         $excludes = \is_array($archive) && \is_array($archive['exclude'] ?? null) ? $archive['exclude'] : [];
 
         foreach ($excludes as $pattern) {
-            if (\is_string($pattern) && '' !== trim($pattern)) {
-                $pattern = trim($pattern);
+            $pattern = \is_string($pattern) ? trim($pattern) : '';
+
+            if ('' !== $pattern) {
                 $taken = str_starts_with($pattern, '!');
                 $patterns[] = new ArchivePattern($taken ? substr($pattern, 1) : $pattern, !$taken, 'archive.exclude');
             }

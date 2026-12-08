@@ -110,6 +110,77 @@ final class FuzzCommandTest extends CommandTestCase
         $this->tester($root, 'fuzz')->execute(['targets' => ['svg']]);
     }
 
+    /**
+     * Question 21 of round 105b: two members both declared a merge target, and the last one replaced the other.
+     */
+    public function testTheTargetsOfAMonorepoAreNamedAfterTheirPackage(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug/phil-dev.php', "<?php return ['fuzz' => ['targets' => ['merge' => 'tests/Fuzz/merge.php']]];");
+        $this->put($root.'/packages/tilttek-dice/phil-dev.php', "<?php return ['fuzz' => ['targets' => ['merge' => 'tests/Fuzz/merge.php', 'roll' => 'tests/Fuzz/roll.php']]];");
+        $tester = $this->tester($root, 'fuzz');
+
+        self::assertSame(0, $tester->execute([]));
+        self::assertSame([
+            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/packages/slug/tests/Fuzz/merge.php '.$root.'/var/phil-dev/fuzz/slug/merge/corpus',
+            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/packages/tilttek-dice/tests/Fuzz/merge.php '.$root.'/var/phil-dev/fuzz/dice/merge/corpus',
+            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/packages/tilttek-dice/tests/Fuzz/roll.php '.$root.'/var/phil-dev/fuzz/dice/roll/corpus',
+        ], $this->runner->commands());
+        self::assertSame([$root.'/var/phil-dev/fuzz/slug/merge', $root.'/var/phil-dev/fuzz/dice/merge', $root.'/var/phil-dev/fuzz/dice/roll'], array_column($this->runner->runs, 'directory'));
+        self::assertDirectoryExists($root.'/packages/tilttek-dice/tests/Fuzz/corpus/merge');
+        self::assertSame("== slug:merge, for 60 seconds\n== dice:merge, for 60 seconds\n== dice:roll, for 60 seconds\n", $tester->getDisplay());
+    }
+
+    public function testATargetOfAMonorepoByItsFullNameOrByItsOwnWhenOnlyOnePackageDeclaresIt(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug/phil-dev.php', "<?php return ['fuzz' => ['targets' => ['merge' => 'merge.php']]];");
+        $this->put($root.'/packages/tilttek-dice/phil-dev.php', "<?php return ['fuzz' => ['targets' => ['merge' => 'merge.php', 'roll' => 'roll.php']]];");
+        $tester = $this->tester($root, 'fuzz');
+
+        self::assertSame(0, $tester->execute(['targets' => ['roll', 'slug:merge']]));
+        self::assertSame([
+            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/packages/tilttek-dice/roll.php '.$root.'/var/phil-dev/fuzz/dice/roll/corpus',
+            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/packages/slug/merge.php '.$root.'/var/phil-dev/fuzz/slug/merge/corpus',
+        ], $this->runner->commands());
+    }
+
+    public function testATargetNameSeveralPackagesDeclare(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug/phil-dev.php', "<?php return ['fuzz' => ['targets' => ['merge' => 'merge.php']]];");
+        $this->put($root.'/packages/tilttek-dice/phil-dev.php', "<?php return ['fuzz' => ['targets' => ['merge' => 'merge.php']]];");
+
+        $this->expectException(WorkspaceNotFound::class);
+        $this->expectExceptionMessageIsOrContains('The fuzz target "merge" is declared by several packages: name one of slug:merge, dice:merge.');
+
+        $this->tester($root, 'fuzz')->execute(['targets' => ['merge']]);
+    }
+
+    public function testAnUnknownTargetOfAMonorepo(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug/phil-dev.php', "<?php return ['fuzz' => ['targets' => ['merge' => 'merge.php']]];");
+
+        $this->expectException(WorkspaceNotFound::class);
+        $this->expectExceptionMessageIsOrContains('No fuzz target "dice:merge"; the targets are slug:merge.');
+
+        $this->tester($root, 'fuzz')->execute(['targets' => ['dice:merge']]);
+    }
+
+    public function testTwoPackagesThatShareANameWithoutTheirVendor(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug/phil-dev.php', "<?php return ['fuzz' => ['targets' => ['merge' => 'merge.php']]];");
+        $this->put($root.'/packages/other-slug/composer.json', '{"name": "tilttek/slug"}');
+        $this->put($root.'/packages/other-slug/phil-dev.php', "<?php return ['fuzz' => ['targets' => ['merge' => 'merge.php']]];");
+
+        $this->expectException(InvalidManifest::class);
+        $this->expectExceptionMessageIsOrContains('Two packages declare the fuzz target slug:merge; one of them renames it.');
+
+        $this->tester($root, 'fuzz')->execute([]);
+    }
+
     public function testAnUnknownTargetWhenThereIsNone(): void
     {
         $this->expectExceptionMessageIsOrContains('No fuzz target "svg"; the targets are none.');

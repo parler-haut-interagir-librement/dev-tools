@@ -1,10 +1,10 @@
 # Quality gates
 
 `composer gates` runs them in this order, the order of a continuous integration job: the dependency analysis, the
-advisories, the unused packages, the normalized `composer.json`, the code style of PHP, of the Twig templates and of
-the scripts, the translation catalogs, PHPStan, Rector, Deptrac, Arkitect, the functional test applications, the diagnostics of Symfony Language
-Tools, the tests and Infection. A gate is
-in it when it is reliable and fast enough for every batch; the slower checks are scripts of their own.
+advisories, the unused packages, the normalized `composer.json`, the code style of PHP, of the Twig templates and of the
+scripts, the translation catalogs, PHPStan, Rector, Deptrac, Arkitect, the functional test applications, the diagnostics
+of Symfony Language Tools, the tests and Infection. A gate is in it when it is reliable and fast enough for every batch;
+the slower checks are scripts of their own.
 
 | Check | Script | Where |
 |---|---|---|

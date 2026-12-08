@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=4fb73013fdcdc1d4fc34de7a68be75b77f61a65d0c996da490c1fd903ee41316 -->
+<!-- phil-dev source-sha256=b3161364a95f259f2ea019c54bee1ddf859d0385c6361712685244846cd4be2c -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -12,9 +12,33 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ### Modifié
 
-- `phil.processState` interdit aussi `header_remove()` et `setrawcookie()`, à côté de `header()` et `setcookie()` :
-  elles écrivent elles aussi autour de la `Response`. Chacune a son témoin sous `tests/Witnesses/PhpStan`. Voir
-  `doc/fr/quality-gates.md`.
+- Dans un monodépôt, `phil-dev fuzz` nomme chaque cible d'après son paquet, sans l'éditeur :
+  `text-diff:three-way-merge`, travaillée sous `var/phil-dev/fuzz/text-diff/three-way-merge/` ; son corpus reste dans
+  son paquet sous le nom propre de la cible. Deux membres peuvent déclarer chacun une cible `merge`, là où la dernière
+  remplaçait l'autre. Un argument nomme une cible en entier, ou par son propre nom quand un seul paquet la déclare. Voir
+  `doc/fr/security.md`.
+- `phil-dev infection` ne laisse plus Infection afficher les mutants : `--show-mutations=0`, et après un échec le
+  journal texte `var/infection/infection.log` est affiché tel quel. Voir `doc/fr/commands.md`.
+- `PHIL_DEV_ROOT` doit nommer un dossier, `COMPOSER_BINARY` un fichier, et la référence de base d'`infection --changed`
+  ne doit pas commencer par un tiret ; chaque vérification porte le `@psalm-taint-escape` de ce qu'elle rend sûr, et
+  `composer taint` ne trouve plus aucun chemin contaminé dans ce paquet, contre 89. Voir `doc/fr/security.md`.
+
+### Corrigé
+
+- `phil-dev infection` s'arrêtait sur `Incorrectly nested style tag found` en affichant un mutant échappé dont la ligne
+  contenait un caractère de plus d'un octet et une balise comme `<error>` : la coloration d'Infection plaçait ses
+  balises en octets là où elle comptait des caractères.
+- `phil-dev infection` sur un paquet sans dossier source, comme un paquet de données, écrivait `"source": []`, que
+  refuse le schéma d'Infection : il n'a plus rien à muter et passe, et la configuration générée contient toujours
+  `source` comme un objet.
+- Deux membres d'un monodépôt qui déclaraient une cible de fuzz du même nom : la dernière remplaçait l'autre sans un
+  mot. Deux membres dont les noms se confondent sans leur éditeur, et qui déclarent la même cible, font maintenant
+  échouer l'exécution.
+- `composer -q test` sortait en code 2 sans rien à l'écran : ParaTest lisait le `SHELL_VERBOSITY=-1` qu'exporte
+  `phil-dev -q`. Les tests s'exécutent à la verbosité normale, et `-q` passe `--no-progress`.
+- `phil-dev normalize` exécute Composer avec `--no-interaction` : il n'attend jamais une entrée standard restée ouverte.
+- Quatre lignes de plus de 120 caractères dans `doc/commands.md`, `doc/quality-gates.md` et leurs miroirs faisaient
+  échouer `docs:lint`.
 
 ## 0.5.0-alpha - 2026-12-08
 
@@ -59,6 +83,9 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ### Modifié
 
+- `phil.processState` interdit aussi `header_remove()` et `setrawcookie()`, à côté de `header()` et `setcookie()` :
+  elles écrivent elles aussi autour de la `Response`. Chacune a son témoin sous `tests/Witnesses/PhpStan`. Voir
+  `doc/fr/quality-gates.md`.
 - `composer gates` exécute `catalogs`, `phil-dev check-catalogs`, après `js` : `Initializer::GATES` le contient, et
   `phil-dev init --force` l'écrit dans les `gates` d'un projet ; un projet qui garde ses propres `gates` y ajoute
   `@catalogs`.

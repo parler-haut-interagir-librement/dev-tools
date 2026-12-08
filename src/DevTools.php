@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Phil\DevTools;
 
+use Phil\DevTools\Exception\WorkspaceNotFound;
+
 /**
  * Where `phil/dev-tools` is installed, and the paths a project uses to reach it.
  */
@@ -29,11 +31,26 @@ final class DevTools
         $variable = getenv('PHIL_DEV_ROOT');
 
         if (\is_string($variable) && '' !== $variable) {
-            return $variable;
+            return self::existingDirectory($variable);
         }
 
         // The directory they run from, which every path is resolved against.
         return '.';
+    }
+
+    /**
+     * The root the variable names, refused unless it is a directory of this machine. The developer who runs the tools
+     * chooses it as they choose the directory they run from: every path built on it is theirs, not input to follow.
+     *
+     * @psalm-taint-escape input
+     */
+    private static function existingDirectory(string $path): string
+    {
+        if (!is_dir($path)) {
+            throw new WorkspaceNotFound(\sprintf('PHIL_DEV_ROOT names %s, which is not a directory.', $path));
+        }
+
+        return $path;
     }
 
     public static function resource(string $path): string

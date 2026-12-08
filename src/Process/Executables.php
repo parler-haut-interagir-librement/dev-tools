@@ -25,7 +25,10 @@ final readonly class Executables
     }
 
     /**
-     * The absolute path of the program, or null when no directory of the `PATH` holds it.
+     * The absolute path of the program, or null when no directory of the `PATH` holds it. The path is an executable
+     * file of a directory the developer put on their `PATH`, run as an argument of its own with no shell to read it.
+     *
+     * @psalm-taint-escape shell
      */
     public function find(string $name): ?string
     {

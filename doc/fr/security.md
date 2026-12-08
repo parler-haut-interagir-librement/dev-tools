@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=86f7609edc57e01a9682efc239b904830bf80dc35484d646ba28abb470e56ea3 -->
+<!-- phil-dev source-sha256=2aebe51c291d6589f0575edea9a45cbe36a796ce9e62c26d6d84c474d544662a -->
 # Les vérifications de sécurité
 
 Six vérifications cherchent ce dont une vulnérabilité est faite : une dépendance visée par un avis de sécurité, une
@@ -90,6 +90,13 @@ Un manifeste ajoute des chemins laissés de côté, et les exceptions connues et
 ],
 ```
 
+Une fonction qui vérifie une valeur avant qu'elle atteigne un puits le dit elle-même, avec `@psalm-taint-escape <kind>`,
+plutôt que par une exception pour tout son fichier : la vérification et l'échappement restent côte à côte, et le reste
+du fichier est toujours suivi. Ce paquet le fait pour ce qui vient de son environnement : `PHIL_DEV_ROOT`, refusé s'il
+n'est pas un dossier ; la référence de base d'`infection --changed`, refusée quand elle commence par un tiret, que git
+lirait comme une option ; le `COMPOSER_BINARY` qu'exporte Composer, refusé s'il n'est pas un fichier ; et un programme
+trouvé sur le `PATH`, un fichier exécutable. `composer taint` n'y trouve aucun chemin contaminé.
+
 ### L'hôte de la requête
 
 En plus des propagations que connaît Psalm, l'analyse suit `request_host`, l'hôte que nomme une requête, que son
@@ -158,6 +165,13 @@ rafraîchie depuis les germes avant chaque exécution. Les entrées qu'il y ajou
 nouveau code servent aux exécutions suivantes, et celle qui vaut la peine d'être gardée se copie dans le corpus sous un
 nom qui dit ce qu'elle montre. Un plantage fait échouer l'exécution et laisse son entrée dans
 `var/phil-dev/fuzz/<name>/` ; il devient un test unitaire une fois que l'analyseur le traite.
+
+Dans un monodépôt, une cible porte le nom de son paquet, sans l'éditeur : la cible `three-way-merge` de `phil/text-diff`
+est `text-diff:three-way-merge`, travaillée sous `var/phil-dev/fuzz/text-diff/three-way-merge/`, et son corpus reste
+`<corpus>/three-way-merge` dans son paquet. Deux membres peuvent alors déclarer chacun une cible `merge`, là où la
+dernière remplaçait l'autre. Deux membres dont les noms se confondent sans leur éditeur, et qui déclarent la même cible,
+font échouer l'exécution jusqu'à ce que l'un la renomme. Un argument nomme une cible en entier, ou par son propre nom
+quand un seul paquet la déclare ; un nom que plusieurs paquets déclarent est refusé, avec leurs noms complets.
 
 ### Des chaînes tirées d'une expression régulière
 

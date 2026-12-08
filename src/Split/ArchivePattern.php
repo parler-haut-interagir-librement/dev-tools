@@ -57,14 +57,21 @@ final readonly class ArchivePattern
             $character = $glob[$index];
 
             if ('*' === $character && '*' === ($glob[$index + 1] ?? '')) {
-                $slash = '/' === ($glob[$index + 2] ?? '');
-                $regex .= $slash ? '(?:.*/)?' : '.*';
-                $index += $slash ? 2 : 1;
+                ++$index;
+
+                if ('/' === ($glob[$index + 1] ?? '')) {
+                    $regex .= '(?:.*/)?';
+                    ++$index;
+                } else {
+                    $regex .= '.*';
+                }
             } elseif ('*' === $character) {
                 $regex .= '[^/]*';
             } elseif ('?' === $character) {
                 $regex .= '[^/]';
-            } elseif ('[' === $character && $index + 2 < $length && false !== ($end = strpos($glob, ']', $index + 2)) && null !== ($class = $this->characterClass(substr($glob, $index + 1, $end - $index - 1)))) {
+            } elseif ('[' === $character && false !== ($end = strpos($glob, ']', min($index + 2, $length))) && null !== ($class = $this->characterClass(substr($glob, $index + 1, $end - $index - 1)))) {
+                // The closing bracket is looked for after the first character of the class, so that `[]]` holds one;
+                // min() keeps the offset inside the glob, which strpos() requires.
                 $regex .= $class;
                 $index = $end;
             } else {

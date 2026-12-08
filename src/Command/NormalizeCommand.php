@@ -14,6 +14,7 @@ use Symfony\Component\Console\Output\OutputInterface;
     Runs ergebnis/composer-normalize, installed in vendor-bin/composer-normalize, on the composer.json of the
     root and of each member analysed: the order of the keys and of the packages, the indentation. Without
     --fix it only shows the difference and fails on it. The lock files are left alone: the packages commit none.
+    Composer runs without interaction: it never waits on its standard input.
     A gate, turned off by the root's gates.normalize: false.
     TXT)]
 final class NormalizeCommand extends WorkspaceCommand
@@ -39,6 +40,8 @@ final class NormalizeCommand extends WorkspaceCommand
                 ...$this->composer(),
                 '--working-dir='.$root->path('vendor-bin/composer-normalize'),
                 'normalize',
+                // Composer reads its questions from stdin, which a script or an agent may hold open and never close.
+                '--no-interaction',
                 '--no-check-lock',
                 '--no-update-lock',
                 '--indent-size=4',

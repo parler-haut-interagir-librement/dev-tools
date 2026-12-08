@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=8764c3450e5de9e650054e10d1921954b8e30ab04141ed110223dfbf2efcb0a2 -->
+<!-- phil-dev source-sha256=9ef28be59cb137e4494318fd5bf085697b576cec58c018e2bc2139622038cfaf -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -196,20 +196,27 @@ niveau de ce constructeur. Les avertissements ne font rien échouer ; `--strict`
 
 ## infection
 
-Génère `var/phil-dev/infection.json` — voir [Les portes de qualité](quality-gates.md#infection) — et exécute
-Infection sur la suite Unit avec `--threads=max`, un processus par cœur moins un, sous la limite de mémoire du
+Génère `var/phil-dev/infection.json` — voir [Les portes de qualité](quality-gates.md#infection) — et exécute Infection
+sur la suite Unit avec `--threads=max`, un processus par cœur moins un, sous la limite de mémoire du
 `infection.memoryLimit` de la racine, `4G` par défaut, et avec `XDEBUG_MODE=coverage`, sans quoi Xdebug 3 ne collecte
-aucune couverture et Infection s'arrête avant le premier mutant ; PCOV l'ignore. `--changed` ne mute que les fichiers PHP ajoutés, modifiés ou
-renommés depuis le point où la branche a quitté la référence de base, validés ou non, et les fichiers non suivis que
-git n'ignore pas : la référence donnée, sinon `PHIL_DEV_BASE_REF`, sinon celle de `origin/main` et de `main` que la
-branche a quittée en dernier, sinon `main`. Rien de changé passe ; une commande git qui échoue l'arrête plutôt avec une
-erreur. Dans un monodépôt, `--changed` n'exécute aussi que les tests des paquets qui contiennent les fichiers changés,
-et ne couvre que leur code ; il les nomme sur une ligne à part. Infection reçoit chaque fichier changé comme un chemin
-absolu distinct, et seulement ceux qui sont dans les dossiers sources qu'il mute. Les arguments après `--` vont à
-Infection, avant les chemins, qui suivent un `--` qui leur est propre : une option dont la valeur est facultative,
-comme `--ignore-msi-with-no-mutations`, prendrait sinon le premier chemin pour sa valeur. Un argument qui n'est pas un
-chemin lisible, comme `Differ::diff`, est un sélecteur de symbole source d'Infection : il restreint les mutants à
-cette classe ou à cette méthode.
+aucune couverture et Infection s'arrête avant le premier mutant ; PCOV l'ignore. `--changed` ne mute que les fichiers
+PHP ajoutés, modifiés ou renommés depuis le point où la branche a quitté la référence de base, validés ou non, et les
+fichiers non suivis que git n'ignore pas : la référence donnée, sinon `PHIL_DEV_BASE_REF`, sinon celle de `origin/main`
+et de `main` que la branche a quittée en dernier, sinon `main`. Rien de changé passe ; une commande git qui échoue
+l'arrête plutôt avec une erreur. Dans un monodépôt, `--changed` n'exécute aussi que les tests des paquets qui
+contiennent les fichiers changés, et ne couvre que leur code ; il les nomme sur une ligne à part. Infection reçoit
+chaque fichier changé comme un chemin absolu distinct, et seulement ceux qui sont dans les dossiers sources qu'il mute.
+Les arguments après `--` vont à Infection, avant les chemins, qui suivent un `--` qui leur est propre : une option dont
+la valeur est facultative, comme `--ignore-msi-with-no-mutations`, prendrait sinon le premier chemin pour sa valeur. Un
+argument qui n'est pas un chemin lisible, comme `Differ::diff`, est un sélecteur de symbole source d'Infection : il
+restreint les mutants à cette classe ou à cette méthode.
+
+Infection n'affiche lui-même aucun mutant, `--show-mutations=0` : sa coloration d'un diff plaçait ses balises en octets
+là où il comptait des caractères, et une ligne avec un caractère de plus d'un octet et une balise comme `<error>`
+arrêtait l'exécution sur `Incorrectly nested style tag found`. Quand l'exécution échoue, `phil-dev` affiche plutôt le
+journal texte, `var/infection/infection.log`, tel quel, après le bilan : les mutants échappés, expirés ou sautés, et
+ceux qu'aucun test ne couvre, chacun avec son diff. Un journal laissé par une exécution précédente est d'abord effacé.
+Un paquet sans dossier source, comme un paquet de données, n'a rien à muter et passe sans lancer Infection.
 
 Lancée depuis le dossier d'un membre d'un monodépôt, `php ../../vendor/bin/phil-dev infection`, elle se déplace vers
 le plus proche parent dont l'espace de travail compte ce dossier parmi ses membres et ne mute que ce membre, comme le
@@ -259,6 +266,10 @@ en cause ; un nom que PHP ne connaît pas est refusé avant toute exécution. Un
 `date.timezone` garde le sien. `composer test:timezones` exécute toutes les suites dans les fuseaux de la matrice, une
 fois par nuit.
 
+`-q` cache la progression des tests, pas leurs échecs : ParaTest et PHPUnit s'exécutent avec `--no-progress` et à la
+verbosité normale, `SHELL_VERBOSITY=0`. ParaTest, une application console de Symfony, lisait le `-1` qu'exporte
+`phil-dev -q` et sortait en code 2 sans un mot : `composer -q test` échouait sans rien à lire.
+
 `test`, `infection` et `services test|record` s'exécutent avec `TMPDIR` sous le `var/tmp/` de la racine, à moins
 qu'il pointe déjà dans la racine : les noyaux de test qui gardent leur cache sous le dossier temporaire du système en
 reçoivent un par copie de travail, et un clone et ses *worktrees* peuvent exécuter leurs tests en même temps.
@@ -288,12 +299,13 @@ chaque action qui lance `staged <tool>`, et échoue en nommant le `composer bin 
 
 ## audit, unused, normalize, twig, js
 
-Les portes ajoutées à `composer gates`, chacune désactivée par `'gates' => ['<name>' => false]` dans le
-`phil-dev.php` de la racine : voir [Les portes de qualité](quality-gates.md). `unused` laisse `php` de côté pour une
-racine dont l'`autoload` ne déclare aucun code, comme un monodépôt qui ne fait que développer ses membres : aucun de ses
-fichiers n'utilise les symboles propres de PHP. `normalize --fix`, `twig --fix` et
-`js --fix` appliquent les corrections. `js` exécute aussi les tests de scripts de chaque paquet qui a un dossier
-`tests/js`, avec Node.js ; `js --fix` les laisse tels quels.
+Les portes ajoutées à `composer gates`, chacune désactivée par `'gates' => ['<name>' => false]` dans le `phil-dev.php`
+de la racine : voir [Les portes de qualité](quality-gates.md). `unused` laisse `php` de côté pour une racine dont
+l'`autoload` ne déclare aucun code, comme un monodépôt qui ne fait que développer ses membres : aucun de ses fichiers
+n'utilise les symboles propres de PHP. `normalize --fix`, `twig --fix` et `js --fix` appliquent les corrections. `js`
+exécute aussi les tests de scripts de chaque paquet qui a un dossier `tests/js`, avec Node.js ; `js --fix` les laisse
+tels quels. `normalize` exécute Composer avec `--no-interaction` : il n'attend jamais une entrée standard qu'un script
+ou un agent garde ouverte.
 
 ## quiet
 

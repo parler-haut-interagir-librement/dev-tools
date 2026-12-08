@@ -191,16 +191,23 @@ that builder. The warnings fail nothing; `--strict` makes them fail the command.
 Generates `var/phil-dev/infection.json` — see [Quality gates](quality-gates.md#infection) — and runs Infection on the
 Unit suite with `--threads=max`, one process per core but one, under the memory limit of the root's
 `infection.memoryLimit`, `4G` by default, and with `XDEBUG_MODE=coverage`, without which Xdebug 3 collects no coverage
-and Infection stops before the first mutant; PCOV ignores it. `--changed` mutates only the PHP files added, modified or renamed since the
-point where the branch left the base ref, committed or not, and the untracked files git does not ignore: the ref given,
-else `PHIL_DEV_BASE_REF`, else whichever of `origin/main` and `main` the branch left last, else `main`. Nothing changed
-passes; a git command that fails stops it with an error instead. In a monorepo, `--changed` also runs only the tests of
-the packages that hold the changed files, and covers only their code; it names them on a line of its own. Infection
-receives each changed file as an absolute path of its own, and only those inside the source directories it mutates.
-Arguments after `--` go to Infection, before the paths, which follow a `--` of their own: an option whose value is
-optional, such as `--ignore-msi-with-no-mutations`, would otherwise take the first path as its value. An argument that
-is not a readable path, such as `Differ::diff`, is a source symbol selector of Infection: it narrows the mutants to that
-class or method.
+and Infection stops before the first mutant; PCOV ignores it. `--changed` mutates only the PHP files added, modified or
+renamed since the point where the branch left the base ref, committed or not, and the untracked files git does not
+ignore: the ref given, else `PHIL_DEV_BASE_REF`, else whichever of `origin/main` and `main` the branch left last, else
+`main`. Nothing changed passes; a git command that fails stops it with an error instead. In a monorepo, `--changed` also
+runs only the tests of the packages that hold the changed files, and covers only their code; it names them on a line of
+its own. Infection receives each changed file as an absolute path of its own, and only those inside the source
+directories it mutates. Arguments after `--` go to Infection, before the paths, which follow a `--` of their own: an
+option whose value is optional, such as `--ignore-msi-with-no-mutations`, would otherwise take the first path as its
+value. An argument that is not a readable path, such as `Differ::diff`, is a source symbol selector of Infection: it
+narrows the mutants to that class or method.
+
+Infection shows no mutant itself, `--show-mutations=0`: its colouring of a diff placed its tags by bytes where it
+counted characters, and a line with a character of more than one byte and a tag such as `<error>` stopped the run on
+`Incorrectly nested style tag found`. When the run fails, `phil-dev` prints the text log instead,
+`var/infection/infection.log`, as it is, after the summary: the mutants that escaped, timed out or were skipped, and
+those no test covers, each with its diff. A log left by an earlier run is deleted first. A package without a source
+directory, such as a package of data, has nothing to mutate and passes without running Infection.
 
 Run from the directory of a member of a monorepo, `php ../../vendor/bin/phil-dev infection`, it moves to the nearest
 parent whose workspace counts that directory among its members and mutates that member alone, as `PHIL_DEV_PACKAGES`
@@ -246,6 +253,10 @@ every pass runs, and the command fails when one fails, naming the timezones that
 refused before any runs. A configuration that sets `date.timezone` itself keeps its own. `composer test:timezones`
 runs every suite in the timezones of the matrix, once a night.
 
+`-q` hides the progress of the tests, not their failures: ParaTest and PHPUnit run with `--no-progress` and at the
+normal verbosity, `SHELL_VERBOSITY=0`. ParaTest, a Symfony console application, read the `-1` that `phil-dev -q` exports
+and left with code 2 without a word, so `composer -q test` failed with nothing to read.
+
 `test`, `infection` and `services test|record` run with `TMPDIR` under `var/tmp/` of the root, unless it already points
 inside the root: the test kernels that keep their cache under the system's temporary directory get one per checkout,
 and a clone and its worktrees can run their tests at the same time.
@@ -277,9 +288,10 @@ check. A missing or malformed `captainhook.json` fails. See
 
 The gates added to `composer gates`, each turned off by `'gates' => ['<name>' => false]` in the root's `phil-dev.php`:
 see [Quality gates](quality-gates.md). `unused` leaves out `php` for a root whose `autoload` declares no code, such as a
-monorepo that only develops its members: no file of it uses PHP's own symbols. `normalize --fix`, `twig --fix` and
-`js --fix` apply the fixes. `js` also runs the script tests of each package that has a `tests/js` directory, with
-Node.js; `js --fix` leaves them alone.
+monorepo that only develops its members: no file of it uses PHP's own symbols. `normalize --fix`, `twig --fix` and `js
+--fix` apply the fixes. `js` also runs the script tests of each package that has a `tests/js` directory, with Node.js;
+`js --fix` leaves them alone. `normalize` runs Composer with `--no-interaction`: it never waits on a standard input that
+a script or an agent holds open.
 
 ## quiet
 
