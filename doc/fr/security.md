@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=2aebe51c291d6589f0575edea9a45cbe36a796ce9e62c26d6d84c474d544662a -->
+<!-- phil-dev source-sha256=92630b9f0607fd2f15204659bb794e9cbb1d23f1529d1e29e5217a37ef49d737 -->
 # Les vérifications de sécurité
 
 Six vérifications cherchent ce dont une vulnérabilité est faite : une dépendance visée par un avis de sécurité, une
@@ -159,19 +159,20 @@ $config->setMaxLen(4096);
 
 `phil-dev fuzz [targets…] [--budget=SECONDS] [--max-runs=N]` soumet chaque cible au fuzzing pendant son budget :
 `--budget`, sinon le `fuzz.budget` du manifeste, sinon 60 secondes. Le corpus d'une cible est `<corpus>/<name>` : ses
-germes, validés, que l'exécution n'écrit jamais. php-fuzzer efface une entrée de son corpus dès qu'il en trouve une
-plus courte aux mêmes caractéristiques : il travaille donc sur une copie, `var/phil-dev/fuzz/<name>/corpus/`,
+germes, validés, que l'exécution n'écrit jamais. php-fuzzer efface une entrée de son corpus dès qu'il en trouve une plus
+courte aux mêmes caractéristiques : il travaille donc sur une copie, `var/phil-dev/fuzz/<package>/<name>/corpus/`,
 rafraîchie depuis les germes avant chaque exécution. Les entrées qu'il y ajoute sous leur MD5 quand elles atteignent du
 nouveau code servent aux exécutions suivantes, et celle qui vaut la peine d'être gardée se copie dans le corpus sous un
 nom qui dit ce qu'elle montre. Un plantage fait échouer l'exécution et laisse son entrée dans
-`var/phil-dev/fuzz/<name>/` ; il devient un test unitaire une fois que l'analyseur le traite.
+`var/phil-dev/fuzz/<package>/<name>/` ; il devient un test unitaire une fois que l'analyseur le traite.
 
-Dans un monodépôt, une cible porte le nom de son paquet, sans l'éditeur : la cible `three-way-merge` de `phil/text-diff`
-est `text-diff:three-way-merge`, travaillée sous `var/phil-dev/fuzz/text-diff/three-way-merge/`, et son corpus reste
-`<corpus>/three-way-merge` dans son paquet. Deux membres peuvent alors déclarer chacun une cible `merge`, là où la
-dernière remplaçait l'autre. Deux membres dont les noms se confondent sans leur éditeur, et qui déclarent la même cible,
-font échouer l'exécution jusqu'à ce que l'un la renomme. Un argument nomme une cible en entier, ou par son propre nom
-quand un seul paquet la déclare ; un nom que plusieurs paquets déclarent est refusé, avec leurs noms complets.
+Une cible porte le nom de son paquet, sans l'éditeur, dans un monodépôt comme dans un paquet seul, pour garder son nom
+dans le dépôt scindé : la cible `three-way-merge` de `phil/text-diff` est `text-diff:three-way-merge`, travaillée sous
+`var/phil-dev/fuzz/text-diff/three-way-merge/`, et son corpus reste `<corpus>/three-way-merge` dans son paquet. Deux
+membres peuvent alors déclarer chacun une cible `merge`, là où la dernière remplaçait l'autre. Deux membres dont les
+noms se confondent sans leur éditeur, et qui déclarent la même cible, font échouer l'exécution jusqu'à ce que l'un la
+renomme. Un argument nomme une cible en entier, ou par son propre nom quand un seul paquet la déclare ; un nom que
+plusieurs paquets déclarent est refusé, avec leurs noms complets.
 
 ### Des chaînes tirées d'une expression régulière
 

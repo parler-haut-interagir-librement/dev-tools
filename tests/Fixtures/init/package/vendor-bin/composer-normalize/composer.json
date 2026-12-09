@@ -1,6 +1,7 @@
 {
     "require": {
         "php": ">=8.5",
+        "composer/semver": "^3.4",
         "ergebnis/composer-normalize": "^2.56"
     },
     "config": {

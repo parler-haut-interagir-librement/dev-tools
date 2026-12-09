@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=f41883985e9199ed5c0c4ba0a3ff0cb607284cfb99c031279b2a7e45843c4813 -->
+<!-- phil-dev source-sha256=7974a502646a558298b7cccaf7a9e34b1609673a73aa6204a09ab7dbfacbf183 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -50,7 +50,10 @@ de PHP : `php` est donc laissé de côté pour elle. Les membres d'un monodépô
 
 `phil-dev normalize` exécute composer-normalize sur le `composer.json` de la racine et de chaque membre analysé, avec
 quatre espaces, et échoue sur une différence, qu'il montre ; `--fix` écrit les fichiers normalisés. Les fichiers de
-verrouillage sont laissés tels quels.
+verrouillage sont laissés tels quels. Tous les fichiers passent par un seul processus PHP, avec la normalisation, le
+schéma et la mise en forme de composer-normalize, quand `vendor-bin/composer-normalize` exige aussi `composer/semver` :
+le plugin emprunte ce paquet à Composer, et démarre Composer pour chaque fichier, environ 0,65 s chacun. Sans lui,
+Composer exécute le plugin une fois par fichier.
 
 ## PHP-CS-Fixer
 

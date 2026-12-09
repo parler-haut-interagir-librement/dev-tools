@@ -7,6 +7,29 @@ All notable changes to `phil/dev-tools` will be documented in this file.
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- `phil-dev fuzz` names every target after its package, in a single package as in a monorepo, so that a split
+  repository keeps the names of its monorepo: the `merge-lock` target of `phil/dev-tools` is `dev-tools:merge-lock`,
+  worked on under `var/phil-dev/fuzz/dev-tools/merge-lock/`. Its own name still designates it when a single package
+  declares it.
+- `phil-dev normalize` normalizes every `composer.json` in one PHP process, with the normalizer, the schema and the
+  printer of composer-normalize, when `vendor-bin/composer-normalize` also requires `composer/semver`: the plugin
+  booted Composer for each file, about 0.65 s apiece, some three minutes for a monorepo of 250 members. Without
+  `composer/semver`, Composer runs the plugin once per file, as before. `phil-dev init` adds `composer/semver` to
+  `vendor-bin/composer-normalize`.
+- The `composer.lock` of this repository is committed, for reproducible builds of the tool; the packages still commit
+  none.
+
+### Upgrading
+
+- Add `"composer/semver": "^3.4"` to `vendor-bin/composer-normalize/composer.json` for the single process of
+  `phil-dev normalize`.
+- The inputs a single package's fuzzer found move from `var/phil-dev/fuzz/<name>/corpus/` to
+  `var/phil-dev/fuzz/<package>/<name>/corpus/`; the committed seeds do not move.
+
 ## 0.5.0-alpha - 2026-12-08
 
 ### Added

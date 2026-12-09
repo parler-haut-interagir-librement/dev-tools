@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=2bfc284afd14000d1d3acddaa22245b108e2c4bc2da94c873d7a9e5e8b077298 -->
+<!-- phil-dev source-sha256=7c806c1e3f04a3318fac564096c8978bd4a2cc4e597dda56b3024db1a44057c4 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -10,7 +10,28 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 ## Non publié
 
-La prochaine version est la 0.5.0-alpha.
+### Modifié
+
+- `phil-dev fuzz` nomme chaque cible d'après son paquet, dans un paquet seul comme dans un monodépôt, pour qu'un dépôt
+  scindé garde les noms de son monodépôt : la cible `merge-lock` de `phil/dev-tools` est `dev-tools:merge-lock`,
+  travaillée sous `var/phil-dev/fuzz/dev-tools/merge-lock/`. Son propre nom la désigne encore quand un seul paquet la
+  déclare.
+- `phil-dev normalize` normalise tous les `composer.json` dans un seul processus PHP, avec la normalisation, le schéma
+  et la mise en forme de composer-normalize, quand `vendor-bin/composer-normalize` exige aussi `composer/semver` : le
+  plugin démarrait Composer pour chaque fichier, environ 0,65 s chacun, quelque trois minutes pour un monodépôt de 250
+  membres. Sans `composer/semver`, Composer exécute le plugin une fois par fichier, comme avant. `phil-dev init` ajoute
+  `composer/semver` à `vendor-bin/composer-normalize`.
+- Le `composer.lock` de ce dépôt est validé, pour des builds reproductibles de l'outil ; les paquets n'en valident
+  toujours aucun.
+
+### Mise à niveau
+
+- Ajouter `"composer/semver": "^3.4"` à `vendor-bin/composer-normalize/composer.json` pour le processus unique de
+  `phil-dev normalize`.
+- Les entrées trouvées par le fuzzer d'un paquet seul passent de `var/phil-dev/fuzz/<name>/corpus/` à
+  `var/phil-dev/fuzz/<package>/<name>/corpus/` ; les germes validés ne bougent pas.
+
+## 0.5.0-alpha - 2026-12-08
 
 ### Ajouté
 

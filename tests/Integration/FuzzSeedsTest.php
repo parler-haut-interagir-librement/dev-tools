@@ -61,7 +61,7 @@ final class FuzzSeedsTest extends TestCase
         self::assertSame(['.', '..', 'nested', 'seed-long-line.txt'], scandir($root.'/tests/Fuzz/corpus/flat'));
         self::assertSame(['.', '..', 'seed-table.txt'], scandir($root.'/tests/Fuzz/corpus/flat/nested'));
         // The run did reduce a seed: without the copy, the corpus would have lost it.
-        $kept = array_filter(array_keys($seeds), static fn (string $path): bool => is_file($root.'/var/phil-dev/fuzz/flat/corpus/'.$path));
+        $kept = array_filter(array_keys($seeds), static fn (string $path): bool => is_file($root.'/var/phil-dev/fuzz/example/flat/corpus/'.$path));
         self::assertLessThan(\count($seeds), \count($kept), $tester->getDisplay());
     }
 }

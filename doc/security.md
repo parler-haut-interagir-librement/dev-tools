@@ -153,19 +153,19 @@ $config->setMaxLen(4096);
 ```
 
 `phil-dev fuzz [targets…] [--budget=SECONDS] [--max-runs=N]` fuzzes each target for its budget: `--budget`, else the
-manifest's `fuzz.budget`, else 60 seconds. The corpus of a target is `<corpus>/<name>`: its seeds, committed, which
-the run never writes. php-fuzzer deletes an input of its corpus once it finds a shorter one with the same features, so
-it works on a copy, `var/phil-dev/fuzz/<name>/corpus/`, refreshed from the seeds before each run: the inputs it adds
-there under their MD5 when they reach new code serve the next runs, and one worth keeping is copied into the corpus
-under a name that says what it shows. A crash fails the run and leaves its input in `var/phil-dev/fuzz/<name>/`; it
-becomes a unit test once the parser handles it.
-
-In a monorepo, a target is named after its package, without the vendor: the `three-way-merge` target of `phil/text-diff`
-is `text-diff:three-way-merge`, worked on under `var/phil-dev/fuzz/text-diff/three-way-merge/`, and its corpus stays
-`<corpus>/three-way-merge` in its package. Two members can then both declare a `merge` target, where the last one used
-to replace the other. Two members whose names match without their vendor, and that declare the same target, fail the run
-until one renames it. An argument names a target in full, or by its own name when a single package declares it; a name
-several packages declare is refused with their full names.
+manifest's `fuzz.budget`, else 60 seconds. The corpus of a target is `<corpus>/<name>`: its seeds, committed, which the
+run never writes. php-fuzzer deletes an input of its corpus once it finds a shorter one with the same features, so it
+works on a copy, `var/phil-dev/fuzz/<package>/<name>/corpus/`, refreshed from the seeds before each run: the inputs it
+adds there under their MD5 when they reach new code serve the next runs, and one worth keeping is copied into the corpus
+under a name that says what it shows. A crash fails the run and leaves its input in
+`var/phil-dev/fuzz/<package>/<name>/`; it becomes a unit test once the parser handles it. A target is named after its
+package, without the vendor, in a monorepo as in a single package, so that it keeps its name in the split repository:
+the `three-way-merge` target of `phil/text-diff` is `text-diff:three-way-merge`, worked on under
+`var/phil-dev/fuzz/text-diff/three-way-merge/`, and its corpus stays `<corpus>/three-way-merge` in its package. Two
+members can then both declare a `merge` target, where the last one used to replace the other. Two members whose names
+match without their vendor, and that declare the same target, fail the run until one renames it. An argument names a
+target in full, or by its own name when a single package declares it; a name several packages declare is refused with
+their full names.
 
 ### Strings drawn from a regular expression
 
