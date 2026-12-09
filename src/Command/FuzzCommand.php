@@ -22,14 +22,15 @@ use Symfony\Component\Console\Output\OutputInterface;
     under fuzz.targets — a name and a PHP file that gives $config its target —, for the time budget of
     --budget, else of the manifest's fuzz.budget, else 60 seconds each. The corpus of a target lives in
     fuzz.corpus/<name> (tests/Fuzz/corpus/<name> by default) and holds its seeds, which the run never touches:
-    the fuzzer works on a copy, var/phil-dev/fuzz/<name>/corpus/, where it adds the inputs that reach new code
-    and shortens the others, from one run to the next. A crash fails the run and leaves its input in
-    var/phil-dev/fuzz/<name>/.
+    the fuzzer works on a copy, var/phil-dev/fuzz/<package>/<name>/corpus/, where it adds the inputs that
+    reach new code and shortens the others, from one run to the next. A crash fails the run and leaves its
+    input in var/phil-dev/fuzz/<package>/<name>/.
 
-    In a monorepo, each target is named after its package, without the vendor: text-diff:three-way-merge,
-    worked on under var/phil-dev/fuzz/text-diff/three-way-merge/. Two members may then both declare a merge
-    target; two that share a name without their vendor and a target fail the run. An argument names a target
-    in full, or by its own name when a single package declares it.
+    Each target is named after its package, without the vendor, in a monorepo as in a single package, so that
+    a target keeps its name in the split repository: text-diff:three-way-merge, worked on under
+    var/phil-dev/fuzz/text-diff/three-way-merge/. Two members may then both declare a merge target; two that
+    share a name without their vendor and a target fail the run. An argument names a target in full, or by its
+    own name when a single package declares it.
 
     The target file loads the classes with require getenv('PHIL_DEV_AUTOLOAD'). Fuzzing is slow by nature:
     it runs as its own script, once a week and after a change to a parser.
@@ -41,13 +42,14 @@ final class FuzzCommand extends WorkspaceCommand
     public const int DEFAULT_BUDGET = 60;
 
     /**
-     * The directory, under var/phil-dev/fuzz/<name>/, of the copy of the corpus the fuzzer works on: php-fuzzer
-     * deletes an input of its corpus once it finds a shorter one with the same features, a named seed among them.
+     * The directory, under var/phil-dev/fuzz/<package>/<name>/, of the copy of the corpus the fuzzer works on:
+     * php-fuzzer deletes an input of its corpus once it finds a shorter one with the same features, a named seed
+     * among them.
      */
     public const string WORKING_CORPUS = 'corpus';
 
     /**
-     * Between the package and the target in the name of a target of a monorepo.
+     * Between the package and the target in the full name of a target.
      */
     public const string PACKAGE_SEPARATOR = ':';
 
@@ -136,7 +138,7 @@ final class FuzzCommand extends WorkspaceCommand
                     throw new InvalidManifest(\sprintf('fuzz.targets of %s maps a name to the PHP file of the target.', $package->name));
                 }
 
-                $fullName = $workspace->isMonorepo() ? basename($package->name).self::PACKAGE_SEPARATOR.$name : $name;
+                $fullName = basename($package->name).self::PACKAGE_SEPARATOR.$name;
 
                 if (isset($targets[$fullName])) {
                     throw new InvalidManifest(\sprintf('Two packages declare the fuzz target %s; one of them renames it.', $fullName));

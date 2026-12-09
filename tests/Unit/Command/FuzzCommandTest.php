@@ -30,15 +30,15 @@ final class FuzzCommandTest extends CommandTestCase
 
         self::assertSame(1, $tester->execute([]));
         self::assertSame([
-            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/tests/Fuzz/markup.php '.$root.'/var/phil-dev/fuzz/markup/corpus',
-            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/tests/Fuzz/css.php '.$root.'/var/phil-dev/fuzz/css/corpus',
+            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/tests/Fuzz/markup.php '.$root.'/var/phil-dev/fuzz/example/markup/corpus',
+            $root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/tests/Fuzz/css.php '.$root.'/var/phil-dev/fuzz/example/css/corpus',
         ], $this->runner->commands());
         self::assertSame([30, 30], array_column($this->runner->runs, 'timeout'));
-        self::assertSame([$root.'/var/phil-dev/fuzz/markup', $root.'/var/phil-dev/fuzz/css'], array_column($this->runner->runs, 'directory'));
+        self::assertSame([$root.'/var/phil-dev/fuzz/example/markup', $root.'/var/phil-dev/fuzz/example/css'], array_column($this->runner->runs, 'directory'));
         self::assertSame(['PHIL_DEV_AUTOLOAD' => $root.'/vendor/autoload.php'], $this->runner->runs[0]['environment']);
         self::assertDirectoryExists($root.'/tests/Fuzz/corpus/css');
-        self::assertDirectoryExists($root.'/var/phil-dev/fuzz/css');
-        self::assertSame("== markup, for 30 seconds\n== css, for 30 seconds\ncss crashed: its input is in ".$root."/var/phil-dev/fuzz/css\n", $tester->getDisplay());
+        self::assertDirectoryExists($root.'/var/phil-dev/fuzz/example/css');
+        self::assertSame("== example:markup, for 30 seconds\n== example:css, for 30 seconds\nexample:css crashed: its input is in ".$root."/var/phil-dev/fuzz/example/css\n", $tester->getDisplay());
     }
 
     public function testOneTargetWithTheOptions(): void
@@ -47,9 +47,22 @@ final class FuzzCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'fuzz');
 
         self::assertSame(0, $tester->execute(['targets' => ['css'], '--budget' => '5', '--max-runs' => '100']));
-        self::assertSame([$root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/css.php '.$root.'/var/phil-dev/fuzz/css/corpus --max-runs 100'], $this->runner->commands());
+        self::assertSame([$root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/css.php '.$root.'/var/phil-dev/fuzz/example/css/corpus --max-runs 100'], $this->runner->commands());
         self::assertSame(5, $this->runner->runs[0]['timeout']);
         self::assertDirectoryExists($root.'/fuzz/css');
+    }
+
+    /**
+     * Question 3 of round 107: a single package names its targets as a monorepo does, so the split repository keeps them.
+     */
+    public function testATargetOfASinglePackageByItsFullName(): void
+    {
+        $root = $this->package(['fuzz' => ['targets' => ['markup' => 'markup.php', 'css' => 'css.php']]]);
+        $tester = $this->tester($root, 'fuzz');
+
+        self::assertSame(0, $tester->execute(['targets' => ['example:markup']]));
+        self::assertSame([$root.'/vendor-bin/fuzzer/vendor/bin/php-fuzzer fuzz '.$root.'/markup.php '.$root.'/var/phil-dev/fuzz/example/markup/corpus'], $this->runner->commands());
+        self::assertSame("== example:markup, for 60 seconds\n", $tester->getDisplay());
     }
 
     /**
@@ -60,7 +73,7 @@ final class FuzzCommandTest extends CommandTestCase
     {
         $root = $this->package(['fuzz' => ['targets' => ['markup' => 'markup.php']]]);
         $seeds = $root.'/tests/Fuzz/corpus/markup';
-        $copy = $root.'/var/phil-dev/fuzz/markup/corpus';
+        $copy = $root.'/var/phil-dev/fuzz/example/markup/corpus';
         mkdir($seeds.'/nested', recursive: true);
         file_put_contents($seeds.'/seed-empty.txt', '');
         file_put_contents($seeds.'/nested/seed-table.txt', 'new table');
@@ -105,7 +118,7 @@ final class FuzzCommandTest extends CommandTestCase
         $root = $this->package(['fuzz' => ['targets' => ['markup' => 'markup.php', 'css' => 'css.php']]]);
 
         $this->expectException(WorkspaceNotFound::class);
-        $this->expectExceptionMessageIsOrContains('No fuzz target "svg"; the targets are markup, css.');
+        $this->expectExceptionMessageIsOrContains('No fuzz target "svg"; the targets are example:markup, example:css.');
 
         $this->tester($root, 'fuzz')->execute(['targets' => ['svg']]);
     }

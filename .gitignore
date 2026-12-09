@@ -1,7 +1,6 @@
 /vendor/
 /vendor-bin/**/vendor/
 /var/
-/composer.lock
 /vendor-bin/**/composer.lock
 /.php-cs-fixer.cache
 /.phpunit.cache/

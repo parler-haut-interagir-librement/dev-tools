@@ -47,6 +47,9 @@ PHP's own symbols, so `php` is left out for it. The members of a monorepo are ch
 
 `phil-dev normalize` runs composer-normalize on the `composer.json` of the root and of each member analysed, with four
 spaces, and fails on a difference, which it shows; `--fix` writes the normalized files. The lock files are left alone.
+Every file goes through a single PHP process, with the normalizer, the schema and the printer of composer-normalize,
+when `vendor-bin/composer-normalize` also requires `composer/semver`: the plugin borrows that package from Composer, and
+boots Composer for each file, about 0.65 s apiece. Without it, Composer runs the plugin once per file.
 
 ## PHP-CS-Fixer
 
