@@ -9,6 +9,8 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ## Unreleased
 
+The next version is 0.6.0-alpha.
+
 ### Changed
 
 - `phil-dev fuzz` names every target after its package, in a single package as in a monorepo, so that a split

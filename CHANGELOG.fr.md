@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=7c806c1e3f04a3318fac564096c8978bd4a2cc4e597dda56b3024db1a44057c4 -->
+<!-- phil-dev source-sha256=e1e3cc1d447e5edf7233c396038924446c04e92da82964db32c0429ca8049b69 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -9,6 +9,8 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 [versionnage sémantique](https://semver.org/).
 
 ## Non publié
+
+La prochaine version est la 0.6.0-alpha.
 
 ### Modifié
 
