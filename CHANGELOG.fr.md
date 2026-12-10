@@ -25,6 +25,10 @@ La prochaine version est la 0.6.0-alpha.
   `composer/semver` à `vendor-bin/composer-normalize`.
 - Le `composer.lock` de ce dépôt est validé, pour des builds reproductibles de l'outil ; les paquets n'en valident
   toujours aucun.
+- `phil-dev staged phpstan` lit la configuration PHPStan de la racine par `var/phil-dev/phpstan-staged.neon`, avec
+  `reportUnmatchedIgnoredErrors: false` : sur les seuls fichiers indexés, une exception que seule l'analyse du projet
+  entier relève, comme une exception de la couverture de types, ne fait plus échouer le commit comme inutile.
+  L'analyse complète la signale toujours.
 
 ### Mise à niveau
 
@@ -32,6 +36,9 @@ La prochaine version est la 0.6.0-alpha.
   `phil-dev normalize`.
 - Les entrées trouvées par le fuzzer d'un paquet seul passent de `var/phil-dev/fuzz/<name>/corpus/` à
   `var/phil-dev/fuzz/<package>/<name>/corpus/` ; les germes validés ne bougent pas.
+- Un `reportUnmatched => false` qu'un `phil-dev.php` fixait pour le seul hook de pré-commit peut partir :
+  `phil-dev staged phpstan` ne signale plus les exceptions qui ne relèvent rien, et l'analyse complète doit les
+  signaler.
 
 ## 0.5.0-alpha - 2026-12-08
 
