@@ -28,6 +28,16 @@ The next version is 0.6.0-alpha.
   `reportUnmatchedIgnoredErrors: false`: on the staged files alone, an exception that only the whole project matches,
   such as one of the type coverage, no longer fails the commit as unneeded. The full analysis still reports it.
 
+### Fixed
+
+- `phil-dev fuzz` fails a target that crashed. php-fuzzer exits with 0 after its crashes, after a seed that crashes, and
+  a run stopped at the end of its budget succeeded: the command runs the fuzzer through `resources/fuzz/php-fuzzer.php`,
+  which exits with 1 after a crash it prints, and fails a target whose crash file was written during the run.
+- php-fuzzer 0.0.11 runs under PHP 8.5: its mutator packed a float as an integer once its sum passed `PHP_INT_MAX`,
+  PHP 8.5 warned about the cast, and the fuzzer died outside the target, filing its last input as a crash of the
+  target (`almanac:rule-parser`). `phil-dev fuzz` loads a copy of the mutator that saturates the integer, written under
+  `var/phil-dev/fuzz/php-fuzzer/`.
+
 ### Upgrading
 
 - Add `"composer/semver": "^3.4"` to `vendor-bin/composer-normalize/composer.json` for the single process of

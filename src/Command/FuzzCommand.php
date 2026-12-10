@@ -6,6 +6,7 @@ namespace Phil\DevTools\Command;
 
 use FilesystemIterator;
 use Override;
+use Phil\DevTools\DevTools;
 use Phil\DevTools\Exception\InvalidManifest;
 use Phil\DevTools\Exception\WorkspaceNotFound;
 use RecursiveDirectoryIterator;
@@ -24,7 +25,8 @@ use Symfony\Component\Console\Output\OutputInterface;
     fuzz.corpus/<name> (tests/Fuzz/corpus/<name> by default) and holds its seeds, which the run never touches:
     the fuzzer works on a copy, var/phil-dev/fuzz/<package>/<name>/corpus/, where it adds the inputs that
     reach new code and shortens the others, from one run to the next. A crash fails the run and leaves its
-    input in var/phil-dev/fuzz/<package>/<name>/.
+    input in var/phil-dev/fuzz/<package>/<name>/crash-<hash>.txt. The mutator of php-fuzzer 0.0.11 is patched
+    to run under PHP 8.5, in a copy under var/phil-dev/fuzz/php-fuzzer/.
 
     Each target is named after its package, without the vendor, in a monorepo as in a single package, so that
     a target keeps its name in the split repository: text-diff:three-way-merge, worked on under
@@ -38,6 +40,21 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class FuzzCommand extends WorkspaceCommand
 {
     public const string AUTOLOAD_VARIABLE = 'PHIL_DEV_AUTOLOAD';
+
+    /**
+     * The fuzzer's own autoloader, under vendor-bin/fuzzer/, and the directory of its patched mutator, which the launcher
+     * reads.
+     */
+    public const string FUZZER_AUTOLOAD_VARIABLE = 'PHIL_DEV_FUZZER_AUTOLOAD';
+
+    public const string PATCHES_VARIABLE = 'PHIL_DEV_FUZZER_PATCHES';
+
+    public const string PATCHES = 'var/phil-dev/fuzz/php-fuzzer';
+
+    /**
+     * Runs php-fuzzer in place of its bin/php-fuzzer, with its mutator patched for PHP 8.5.
+     */
+    public const string LAUNCHER = 'fuzz/php-fuzzer.php';
 
     public const int DEFAULT_BUDGET = 60;
 
@@ -92,14 +109,18 @@ final class FuzzCommand extends WorkspaceCommand
             $this->copySeeds($target['corpus'], $corpus);
 
             $output->writeln(\sprintf('== %s, for %d seconds', $name, $target['budget']));
-            $result = $this->runner->run(
-                [$this->tool('fuzzer', 'php-fuzzer'), 'fuzz', $target['file'], $corpus, ...(\is_string($maxRuns) ? ['--max-runs', $maxRuns] : [])],
-                $work,
-                [self::AUTOLOAD_VARIABLE => $root->path('vendor/autoload.php')],
-                $target['budget'],
-            );
+            $command = [\PHP_BINARY, DevTools::resource(self::LAUNCHER), 'fuzz', $target['file'], $corpus, ...(\is_string($maxRuns) ? ['--max-runs', $maxRuns] : [])];
+            $environment = [
+                self::AUTOLOAD_VARIABLE => $root->path('vendor/autoload.php'),
+                self::FUZZER_AUTOLOAD_VARIABLE => $root->path('vendor-bin/fuzzer/vendor/autoload.php'),
+                self::PATCHES_VARIABLE => $root->path(self::PATCHES),
+            ];
+            $crashesBefore = $this->crashes($work);
+            $result = $this->runner->run($command, $work, $environment, $target['budget']);
 
-            if (!$result->successful()) {
+            // php-fuzzer exits with 0 after its crashes, and so does a run stopped at the end of its budget: a crash
+            // shows as a crash file written during the run.
+            if (!$result->successful() || [] !== array_diff_assoc($this->crashes($work), $crashesBefore)) {
                 $failures[] = \sprintf('%s crashed: its input is in %s', $name, $work);
             }
         }
@@ -180,6 +201,27 @@ final class FuzzCommand extends WorkspaceCommand
         }
 
         throw new WorkspaceNotFound(\sprintf('No fuzz target "%s"; the targets are %s.', $name, [] === $targets ? 'none' : implode(', ', array_keys($targets))));
+    }
+
+    /**
+     * The crash files php-fuzzer left in the working directory of a target, each with the time it was last written: a
+     * crash found again rewrites its file under the same name.
+     *
+     * @return array<string, int|false>
+     */
+    private function crashes(string $work): array
+    {
+        // The fuzzer, another process, writes the files: PHP would answer from what it last read of one.
+        clearstatcache();
+        $crashes = [];
+
+        $files = glob($work.'/crash-*.txt');
+
+        foreach (false === $files ? [] : $files as $file) {
+            $crashes[$file] = filemtime($file);
+        }
+
+        return $crashes;
     }
 
     /**
