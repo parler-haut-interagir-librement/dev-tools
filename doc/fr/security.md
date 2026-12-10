@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=92630b9f0607fd2f15204659bb794e9cbb1d23f1529d1e29e5217a37ef49d737 -->
+<!-- phil-dev source-sha256=874c08e833781cb65f2a4f3e1f31a2f381c9eb19d16a175a81848e57e4987c7e -->
 # Les vérifications de sécurité
 
 Six vérifications cherchent ce dont une vulnérabilité est faite : une dépendance visée par un avis de sécurité, une
@@ -164,7 +164,15 @@ courte aux mêmes caractéristiques : il travaille donc sur une copie, `var/phil
 rafraîchie depuis les germes avant chaque exécution. Les entrées qu'il y ajoute sous leur MD5 quand elles atteignent du
 nouveau code servent aux exécutions suivantes, et celle qui vaut la peine d'être gardée se copie dans le corpus sous un
 nom qui dit ce qu'elle montre. Un plantage fait échouer l'exécution et laisse son entrée dans
-`var/phil-dev/fuzz/<package>/<name>/` ; il devient un test unitaire une fois que l'analyseur le traite.
+`var/phil-dev/fuzz/<package>/<name>/crash-<hash>.txt` ; il devient un test unitaire une fois que l'analyseur le traite.
+Un germe qui plante fait aussi échouer l'exécution, avant tout fuzzing, et reste dans le corpus. php-fuzzer lui-même
+rend 0 après un plantage, et une exécution arrêtée à la fin de son budget réussit : `phil-dev fuzz` le lance donc par
+`resources/fuzz/php-fuzzer.php`, qui guette les plantages qu'il affiche, et fait échouer une cible dont un fichier de
+plantage a été écrit pendant l'exécution. Ce lanceur corrige aussi le mutateur de php-fuzzer 0.0.11, qui passait à
+`pack()` un nombre à virgule flottante comme entier dès que sa somme dépassait `PHP_INT_MAX` : PHP 8.5 avertit de cette
+conversion, et le fuzzer mourait hors de la cible en classant sa dernière entrée comme un plantage de la cible. La copie
+corrigée, écrite sous `var/phil-dev/fuzz/php-fuzzer/`, sature l'entier ; une version dont le mutateur n'a plus cette
+ligne tourne telle quelle.
 
 Une cible porte le nom de son paquet, sans l'éditeur, dans un monodépôt comme dans un paquet seul, pour garder son nom
 dans le dépôt scindé : la cible `three-way-merge` de `phil/text-diff` est `text-diff:three-way-merge`, travaillée sous

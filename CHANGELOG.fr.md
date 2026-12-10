@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e1e3cc1d447e5edf7233c396038924446c04e92da82964db32c0429ca8049b69 -->
+<!-- phil-dev source-sha256=9f05d8bc17e425f8def192507a4ce16caf14267ef4a47d734e6c4cf17d8b655d -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -29,6 +29,17 @@ La prochaine version est la 0.6.0-alpha.
   `reportUnmatchedIgnoredErrors: false` : sur les seuls fichiers indexés, une exception que seule l'analyse du projet
   entier relève, comme une exception de la couverture de types, ne fait plus échouer le commit comme inutile.
   L'analyse complète la signale toujours.
+
+### Corrigé
+
+- `phil-dev fuzz` fait échouer une cible qui a planté. php-fuzzer rend 0 après ses plantages, après un germe qui plante,
+  et une exécution arrêtée à la fin de son budget réussissait : la commande lance le fuzzer par
+  `resources/fuzz/php-fuzzer.php`, qui rend 1 après un plantage qu'il affiche, et fait échouer une cible dont un fichier
+  de plantage a été écrit pendant l'exécution.
+- php-fuzzer 0.0.11 tourne sous PHP 8.5 : son mutateur passait à `pack()` un nombre à virgule flottante comme entier dès
+  que sa somme dépassait `PHP_INT_MAX`, PHP 8.5 avertissait de la conversion, et le fuzzer mourait hors de la cible en
+  classant sa dernière entrée comme un plantage de la cible (`almanac:rule-parser`). `phil-dev fuzz` charge une copie
+  du mutateur qui sature l'entier, écrite sous `var/phil-dev/fuzz/php-fuzzer/`.
 
 ### Mise à niveau
 

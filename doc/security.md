@@ -158,7 +158,14 @@ run never writes. php-fuzzer deletes an input of its corpus once it finds a shor
 works on a copy, `var/phil-dev/fuzz/<package>/<name>/corpus/`, refreshed from the seeds before each run: the inputs it
 adds there under their MD5 when they reach new code serve the next runs, and one worth keeping is copied into the corpus
 under a name that says what it shows. A crash fails the run and leaves its input in
-`var/phil-dev/fuzz/<package>/<name>/`; it becomes a unit test once the parser handles it. A target is named after its
+`var/phil-dev/fuzz/<package>/<name>/crash-<hash>.txt`; it becomes a unit test once the parser handles it. A seed that
+crashes fails the run as well, before any fuzzing, and stays in the corpus. php-fuzzer itself exits with 0 after a
+crash, and a run stopped at the end of its budget succeeds: `phil-dev fuzz` therefore runs it through
+`resources/fuzz/php-fuzzer.php`, which watches the crashes it prints, and fails a target whose crash file was written
+during the run. The launcher also patches the mutator of php-fuzzer 0.0.11, which packed a float as an integer once its
+sum passed `PHP_INT_MAX`: PHP 8.5 warns about that cast, and the fuzzer died outside the target, filing its last input
+as a crash of the target. The patched copy, written under `var/phil-dev/fuzz/php-fuzzer/`, saturates the integer; a
+version whose mutator no longer has that line runs as it is. A target is named after its
 package, without the vendor, in a monorepo as in a single package, so that it keeps its name in the split repository:
 the `three-way-merge` target of `phil/text-diff` is `text-diff:three-way-merge`, worked on under
 `var/phil-dev/fuzz/text-diff/three-way-merge/`, and its corpus stays `<corpus>/three-way-merge` in its package. Two
