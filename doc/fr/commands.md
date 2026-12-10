@@ -287,6 +287,14 @@ les fichiers de configuration à la racine de chaque paquet — `phil-dev.php`, 
 l'analyse complète. PHPStan à qui on ne donne que des fichiers que sa configuration exclut dit
 `No files found to analyse.` et échoue ; `staged phpstan` passe alors, et aussi quand il ne lui reste aucun fichier.
 
+`staged phpstan` lit `var/phil-dev/phpstan-staged.neon`, qu'il écrit : la configuration de la racine —
+`phpstan.neon`, `phpstan.neon.dist` ou `phpstan.dist.neon`, la première trouvée — incluse, avec
+`reportUnmatchedIgnoredErrors: false` par-dessus. Sur une partie des fichiers, une exception peut ne rien relever sans
+être inutile : la couverture de types se calcule sur les fichiers analysés, et son exception pour un fichier dont un
+paramètre de ressource ou de fermeture n'a pas de type natif ne relève rien hors de l'analyse complète. Une exception
+qui fixe elle-même `reportUnmatched` garde son réglage. L'analyse complète, `phil-dev phpstan`, signale toujours les
+exceptions qui ne relèvent rien : un paquet n'a besoin d'aucun `reportUnmatched => false` à lui pour le hook.
+
 ## hooks
 
 `hooks` installe les hooks git de `captainhook.json` avec l'`install --force` de CaptainHook, son `--git-directory`

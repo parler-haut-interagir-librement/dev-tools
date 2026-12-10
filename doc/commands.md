@@ -274,6 +274,14 @@ root of each package — `phil-dev.php`, `rector.php`, `arkitect.php`, `.php-cs-
 files its configuration excludes says `No files found to analyse.` and fails; `staged phpstan` passes then, and when
 it is left with no file at all.
 
+`staged phpstan` reads `var/phil-dev/phpstan-staged.neon`, which it writes: the root's configuration —
+`phpstan.neon`, `phpstan.neon.dist` or `phpstan.dist.neon`, the first found — included, with
+`reportUnmatchedIgnoredErrors: false` over it. On part of the files, an exception may match nothing without being
+unneeded: the type coverage is computed on the files analysed, and its exception for a file whose resource or closure
+parameter has no native type matches only on the whole project. An exception that sets `reportUnmatched` itself keeps
+its setting. The full analysis, `phil-dev phpstan`, still reports the exceptions that match nothing: a package needs no
+`reportUnmatched => false` of its own for the hook.
+
 ## hooks
 
 `hooks` installs the git hooks of `captainhook.json` with CaptainHook's `install --force`, its `--git-directory` set

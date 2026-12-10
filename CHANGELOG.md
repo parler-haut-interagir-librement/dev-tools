@@ -24,6 +24,9 @@ The next version is 0.6.0-alpha.
   `vendor-bin/composer-normalize`.
 - The `composer.lock` of this repository is committed, for reproducible builds of the tool; the packages still commit
   none.
+- `phil-dev staged phpstan` reads the root's PHPStan configuration through `var/phil-dev/phpstan-staged.neon`, with
+  `reportUnmatchedIgnoredErrors: false`: on the staged files alone, an exception that only the whole project matches,
+  such as one of the type coverage, no longer fails the commit as unneeded. The full analysis still reports it.
 
 ### Upgrading
 
@@ -31,6 +34,8 @@ The next version is 0.6.0-alpha.
   `phil-dev normalize`.
 - The inputs a single package's fuzzer found move from `var/phil-dev/fuzz/<name>/corpus/` to
   `var/phil-dev/fuzz/<package>/<name>/corpus/`; the committed seeds do not move.
+- A `reportUnmatched => false` a `phil-dev.php` set only for the pre-commit hook can go: `phil-dev staged phpstan` no
+  longer reports the exceptions that match nothing, and the full analysis should.
 
 ## 0.5.0-alpha - 2026-12-08
 
