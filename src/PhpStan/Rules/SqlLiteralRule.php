@@ -7,8 +7,14 @@ namespace Phil\DevTools\PhpStan\Rules;
 use Override;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\BinaryOp\Concat;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\InterpolatedStringPart;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\InterpolatedString;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
@@ -42,9 +48,15 @@ use PHPStan\Type\VerbosityLevel;
  * `vendor-bin/phpstan`, which holds no DBAL: the rule covers the connection itself.
  *
  * Accepted: a literal string, an integer, a class string, null, an expression object of the ORM (`Expr\*`) or a
- * `CompositeExpression` of DBAL, and an array of those. Anything else — a string read from the configuration, a
- * `string` parameter, `mixed` — is reported. An expression object is trusted as it is: what it was built from is the
- * taint analysis's to follow.
+ * `CompositeExpression` of DBAL, a case of `SortDirection`, and an array of those. So is a string put together, by
+ * concatenation, interpolation, `sprintf()` or `implode()`, from accepted parts and from what Doctrine itself writes:
+ * the SQL of a DBAL query builder (`getSQL()`) or the DQL of an ORM one (`getDQL()`), whose fragments this rule checks;
+ * an identifier the connection or the platform quotes (`quoteIdentifier()`, `quoteSingleIdentifier()`); the name of
+ * a table or a column the mapping of an entity declares (`getTableName()`, `getColumnName()` of `ClassMetadata`); and
+ * the SQL a platform writes, a `get…SQL()`, a `get…Expression()` or `modifyLimitQuery()` of `AbstractPlatform` given
+ * accepted arguments. Anything else — a string read from the configuration, a `string` parameter, `mixed`, a variable
+ * that holds a query put together earlier — is reported. An expression object is trusted as it is: what it was built
+ * from is the taint analysis's to follow.
  *
  * The receiver is recognised by its type, compared by name, so that a project without Doctrine runs this rule as any
  * other. A nullsafe call reaches the rule as a method call on the receiver without `null`.
@@ -62,6 +74,10 @@ final class SqlLiteralRule implements Rule
     private const string DBAL_BUILDER = 'Doctrine\DBAL\Query\QueryBuilder';
 
     private const string ORM_BUILDER = 'Doctrine\ORM\QueryBuilder';
+
+    private const string PLATFORM = 'Doctrine\DBAL\Platforms\AbstractPlatform';
+
+    private const string METADATA = 'Doctrine\ORM\Mapping\ClassMetadata';
 
     /**
      * The methods of each query builder whose every argument is a fragment of the query, by lowercase name.
@@ -104,9 +120,33 @@ final class SqlLiteralRule implements Rule
     private const array CONNECTION_PREFIXES = ['fetch', 'iterate'];
 
     /**
-     * The expression objects a query builder takes in place of a string.
+     * The methods whose result is the query a builder wrote from the fragments this rule checks, by lowercase name.
+     */
+    private const array WRITTEN_QUERIES = [
+        self::DBAL_BUILDER => 'getsql',
+        self::ORM_BUILDER => 'getdql',
+    ];
+
+    /**
+     * The methods that quote an identifier, so that nothing in it can end the quotes, by lowercase name.
+     */
+    private const array QUOTING_METHODS = ['quoteidentifier', 'quotesingleidentifier'];
+
+    /**
+     * The methods of the mapping of an entity that return a name its attributes declare, by lowercase name.
+     */
+    private const array MAPPED_NAMES = ['gettablename', 'getcolumnname'];
+
+    /**
+     * The functions whose result is made only of their arguments, by lowercase name.
+     */
+    private const array JOINING_FUNCTIONS = ['sprintf', 'implode'];
+
+    /**
+     * The objects a query builder takes in place of a string: its expression objects, and the direction of a sort.
      */
     private const array EXPRESSIONS = [
+        'SortDirection',
         'Doctrine\DBAL\Query\Expression\CompositeExpression',
         'Doctrine\ORM\Query\Expr\Base',
         'Doctrine\ORM\Query\Expr\Comparison',
@@ -186,7 +226,7 @@ final class SqlLiteralRule implements Rule
             $type = $type->getIterableKeyType();
         }
 
-        if ($this->isSafe($type, 0)) {
+        if ($this->isSafe($type, 0) || (!$keysOnly && !$argument->unpack && $this->isSafeExpression($argument->value, $scope))) {
             return null;
         }
 
@@ -285,6 +325,80 @@ final class SqlLiteralRule implements Rule
             && $type->isArray()->yes()
             && $this->isSafe($type->getIterableKeyType(), self::DEPTH)
             && $this->isSafe($type->getIterableValueType(), $depth + 1);
+    }
+
+    /**
+     * Whether a string is put together only from safe parts and from SQL that Doctrine writes, when its type alone does
+     * not tell.
+     */
+    private function isSafeExpression(Expr $expression, Scope $scope): bool
+    {
+        return match (true) {
+            $this->isSafe($scope->getType($expression), 0) => true,
+            $expression instanceof Concat => $this->isSafeExpression($expression->left, $scope) && $this->isSafeExpression($expression->right, $scope),
+            $expression instanceof InterpolatedString => array_all($expression->parts, fn (Expr|InterpolatedStringPart $part): bool => $part instanceof InterpolatedStringPart || $this->isSafeExpression($part, $scope)),
+            $expression instanceof MethodCall => $this->isWrittenByDoctrine($expression, $scope),
+            $expression instanceof FuncCall => $this->isJoined($expression, $scope),
+            default => false,
+        };
+    }
+
+    /**
+     * Whether the call is `sprintf()` or `implode()` given safe arguments only. The name is compared without its
+     * namespace, as PHP falls back to the global function.
+     */
+    private function isJoined(FuncCall $call, Scope $scope): bool
+    {
+        return $call->name instanceof Name
+            && 1 === \count($call->name->getParts())
+            && \in_array($call->name->toLowerString(), self::JOINING_FUNCTIONS, true)
+            && !$call->isFirstClassCallable()
+            && $this->areSafeArguments($call->getArgs(), $scope);
+    }
+
+    /**
+     * @param array<Arg> $arguments
+     */
+    private function areSafeArguments(array $arguments, Scope $scope): bool
+    {
+        return array_all($arguments, fn (Arg $argument): bool => $argument->unpack
+            ? $this->isSafe($scope->getType($argument->value)->getIterableValueType(), 0)
+            : $this->isSafeExpression($argument->value, $scope));
+    }
+
+    /**
+     * Whether the call returns SQL or DQL that Doctrine wrote: the query of a builder, a quoted identifier, a name from
+     * the mapping, or the SQL of a platform method whose arguments are themselves safe.
+     */
+    private function isWrittenByDoctrine(MethodCall $call, Scope $scope): bool
+    {
+        if (!$call->name instanceof Identifier || $call->isFirstClassCallable()) {
+            return false;
+        }
+
+        $method = $call->name->toLowerString();
+        $receiver = TypeCombinator::removeNull($scope->getType($call->var));
+
+        foreach (self::WRITTEN_QUERIES as $class => $written) {
+            if ($written === $method && $this->is($receiver, $class)) {
+                return true;
+            }
+        }
+
+        if (\in_array($method, self::QUOTING_METHODS, true)) {
+            return $this->is($receiver, self::CONNECTION) || $this->is($receiver, self::PLATFORM);
+        }
+
+        if (\in_array($method, self::MAPPED_NAMES, true)) {
+            return $this->is($receiver, self::METADATA);
+        }
+
+        $writesSql = str_starts_with($method, 'get') && (str_ends_with($method, 'sql') || str_ends_with($method, 'expression'))
+            || 'modifylimitquery' === $method;
+
+        return $writesSql
+            && $this->is($receiver, self::PLATFORM)
+            && $this->areSafeArguments($call->getArgs(), $scope);
     }
 
     private function isExpression(Type $type): bool

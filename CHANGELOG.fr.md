@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=9f05d8bc17e425f8def192507a4ce16caf14267ef4a47d734e6c4cf17d8b655d -->
+<!-- phil-dev source-sha256=b4180bba0b44803c9a97d84e3d73cb1332dc7082d79ddbe9b60fe7d233efe0fc -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -14,6 +14,14 @@ La prochaine version est la 0.6.0-alpha.
 
 ### Modifié
 
+- `phil.sqlLiteral` accepte un cas de `SortDirection`, que prend `orderBy()` du constructeur de requêtes de l'ORM, et
+  une chaîne assemblée, par concaténation, interpolation, `sprintf()` ou `implode()`, de parties acceptées et du SQL
+  qu'écrit Doctrine : le `getSQL()` du constructeur de requêtes de DBAL et le `getDQL()` de celui de l'ORM, un
+  identifiant que `quoteIdentifier()` ou `quoteSingleIdentifier()` de la connexion ou de la plateforme met entre
+  guillemets, le `getTableName()` et le `getColumnName()` de `ClassMetadata`, et un `get…SQL()`, un `get…Expression()`
+  ou `modifyLimitQuery()` d'`AbstractPlatform` qui reçoit des arguments acceptés. Une *class-string* ou un entier
+  concaténé à une chaîne littérale n'a plus besoin d'un `@var literal-string`. Une table ou une colonne lue de la
+  configuration passe toujours par un validateur qui rend une `literal-string`. Voir `doc/quality-gates.md`.
 - `phil-dev fuzz` nomme chaque cible d'après son paquet, dans un paquet seul comme dans un monodépôt, pour qu'un dépôt
   scindé garde les noms de son monodépôt : la cible `merge-lock` de `phil/dev-tools` est `dev-tools:merge-lock`,
   travaillée sous `var/phil-dev/fuzz/dev-tools/merge-lock/`. Son propre nom la désigne encore quand un seul paquet la

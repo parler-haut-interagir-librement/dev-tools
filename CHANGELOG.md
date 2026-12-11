@@ -13,6 +13,14 @@ The next version is 0.6.0-alpha.
 
 ### Changed
 
+- `phil.sqlLiteral` accepts a case of `SortDirection`, which the ORM query builder's `orderBy()` takes, and a string
+  put together, by concatenation, interpolation, `sprintf()` or `implode()`, from accepted parts and from the SQL
+  Doctrine writes: the `getSQL()` of the DBAL query builder and the `getDQL()` of the ORM one, an identifier that
+  `quoteIdentifier()` or `quoteSingleIdentifier()` of the connection or the platform quotes, the `getTableName()` and
+  `getColumnName()` of `ClassMetadata`, and a `get…SQL()`, a `get…Expression()` or `modifyLimitQuery()` of
+  `AbstractPlatform` given accepted arguments. A class string or an integer concatenated to a literal string no longer
+  needs an `@var literal-string`. A table or a column read from the configuration still goes through a validator that
+  returns a `literal-string`. See `doc/quality-gates.md`.
 - `phil-dev fuzz` names every target after its package, in a single package as in a monorepo, so that a split
   repository keeps the names of its monorepo: the `merge-lock` target of `phil/dev-tools` is `dev-tools:merge-lock`,
   worked on under `var/phil-dev/fuzz/dev-tools/merge-lock/`. Its own name still designates it when a single package

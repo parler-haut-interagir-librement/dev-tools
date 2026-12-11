@@ -93,7 +93,7 @@ else at run time, and read attributes and names as written, without loading thei
 | `ChainedAssignmentRule` | `phil.chainedAssignment` | A chained assignment neither gives one new object to several targets nor passes on the value written to a property with a `set` hook. |
 | `InheritedPropertyRedeclarationRule` | `phil.propertyRedeclaration` | A class does not declare again a property a parent declares `private` or `static`. |
 | `ArrayMergeInLoopRule` | `phil.arrayMergeInLoop` | A loop does not merge an array into itself with `array_merge()` or `array_merge_recursive()`. |
-| `SqlLiteralRule` | `phil.sqlLiteral` | The SQL or DQL given to a connection, an entity manager or a query builder of Doctrine is a literal string, an integer, a class string, null or an expression object; off until a project sets `phil.sqlLiteral`. |
+| `SqlLiteralRule` | `phil.sqlLiteral` | The SQL or DQL given to a connection, an entity manager or a query builder of Doctrine is a literal string, an integer, a class string, null, an expression object or a case of `SortDirection`, or a string put together from those and from the SQL Doctrine writes (`getSQL()`, a quoted identifier, a name of the mapping, the SQL of a platform), by concatenation, `sprintf()` or `implode()`; off until a project sets `phil.sqlLiteral`. |
 
 A suffix tells the role of a class at a glance, as `Interface`, `Trait` and `Abstract…` do, and keeps a name clear of
 the words PHP reserves: `ListComponent` is a valid class name, `List` is not. The rule replaces
