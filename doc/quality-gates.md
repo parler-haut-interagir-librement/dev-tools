@@ -296,8 +296,27 @@ joins, `where()`, `andWhere()`, `update()` and `delete()`, is checked by the stu
 version installed beside PHPStan, in `vendor-bin/phpstan`, which holds no DBAL: the rule covers the connection itself.
 
 Accepted: a literal string, an integer, a class string, null, an expression object of the ORM (`Expr\*`) or a
-`CompositeExpression`, and an array of those. A value reaches the query as a bound parameter; an identifier comes from
-a constant, or from the one validator of names that checks it and declares what it returns:
+`CompositeExpression`, a case of `SortDirection`, and an array of those. So is a string put together, by concatenation,
+interpolation, `sprintf()` or `implode()`, from accepted parts and from what Doctrine itself writes:
+
+| Part | Why it is safe |
+|---|---|
+| `getSQL()` of the DBAL query builder, `getDQL()` of the ORM one | The builder wrote it from the fragments this rule checks. |
+| `quoteIdentifier()`, `quoteSingleIdentifier()` of the connection or the platform | Nothing in the quoted identifier can end its quotes. |
+| `getTableName()`, `getColumnName()` of `ClassMetadata` | The mapping attributes of the entity declare the name. |
+| A `get…SQL()`, a `get…Expression()` or `modifyLimitQuery()` of `AbstractPlatform` | The platform writes the SQL; each argument is checked as a part. |
+
+```php
+$connection->executeStatement('DELETE FROM '.$connection->quoteSingleIdentifier($table).' WHERE id = ?', [$id]);
+$connection->executeQuery('SELECT id FROM ('.$builder->getSQL().') AS recent LIMIT '.$limit);   // int $limit
+$connection->executeStatement($platform->getTruncateTableSQL($table));                        // reported: string
+```
+
+A variable that holds a query put together earlier is a `string` to PHPStan, whatever it was made of: the query is
+written where it is given, or the variable declares `@var literal-string` after a review.
+
+A value reaches the query as a bound parameter; an identifier comes from a constant, from a quoting method, or from
+the one validator of names that checks it and declares what it returns:
 
 ```php
 /**

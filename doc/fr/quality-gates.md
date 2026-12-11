@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=7974a502646a558298b7cccaf7a9e34b1609673a73aa6204a09ab7dbfacbf183 -->
+<!-- phil-dev source-sha256=f4e5f3067bc9e6978bfd91f4c9f1665e88f39132d1132114140be9bc5e495fe1 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -311,8 +311,27 @@ de DBAL 4, mais phpstan-doctrine les choisit selon la version installée à côt
 qui n'a pas DBAL : la règle couvre elle-même la connexion.
 
 Acceptés : une chaîne littérale, un entier, une *class-string*, null, un objet d'expression de l'ORM (`Expr\*`) ou une
-`CompositeExpression`, et un tableau de ceux-là. Une valeur atteint la requête comme paramètre lié ; un identifiant
-vient d'une constante, ou du seul validateur de noms qui le vérifie et déclare ce qu'il rend :
+`CompositeExpression`, un cas de `SortDirection`, et un tableau de ceux-là. L'est aussi une chaîne assemblée, par
+concaténation, interpolation, `sprintf()` ou `implode()`, de parties acceptées et de ce que Doctrine écrit lui-même :
+
+| Partie | Pourquoi elle est sûre |
+|---|---|
+| `getSQL()` du constructeur de requêtes de DBAL, `getDQL()` de celui de l'ORM | Le constructeur l'a écrite à partir des fragments que la règle vérifie. |
+| `quoteIdentifier()`, `quoteSingleIdentifier()` de la connexion ou de la plateforme | Rien dans l'identifiant entre guillemets ne peut fermer ses guillemets. |
+| `getTableName()`, `getColumnName()` de `ClassMetadata` | Les attributs de correspondance de l'entité déclarent le nom. |
+| Un `get…SQL()`, un `get…Expression()` ou `modifyLimitQuery()` d'`AbstractPlatform` | La plateforme écrit le SQL ; chaque argument est vérifié comme une partie. |
+
+```php
+$connection->executeStatement('DELETE FROM '.$connection->quoteSingleIdentifier($table).' WHERE id = ?', [$id]);
+$connection->executeQuery('SELECT id FROM ('.$builder->getSQL().') AS recent LIMIT '.$limit);   // int $limit
+$connection->executeStatement($platform->getTruncateTableSQL($table));                        // reported: string
+```
+
+Une variable qui garde une requête assemblée plus tôt est une `string` pour PHPStan, quoi qu'elle contienne : la requête
+s'écrit là où elle est donnée, ou la variable déclare `@var literal-string` après relecture.
+
+Une valeur atteint la requête comme paramètre lié ; un identifiant vient d'une constante, d'une méthode qui le met
+entre guillemets, ou du seul validateur de noms qui le vérifie et déclare ce qu'il rend :
 
 ```php
 /**

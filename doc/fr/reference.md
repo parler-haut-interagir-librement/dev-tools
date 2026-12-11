@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e080de8103c95b83185f117ad44d0018d4d2be5c84e77eef2b0cc7cf14493616 -->
+<!-- phil-dev source-sha256=4177b65010f7e68ef80d6e487729c4aaf28ba55188041d172d664cb56d8118f7 -->
 # Référence
 
 | Type | Rôle |
@@ -95,7 +95,7 @@ leurs classes.
 | `ChainedAssignmentRule` | `phil.chainedAssignment` | Une affectation en chaîne ne donne pas un même nouvel objet à plusieurs cibles et ne transmet pas la valeur écrite dans une propriété dotée d'un hook `set`. |
 | `InheritedPropertyRedeclarationRule` | `phil.propertyRedeclaration` | Une classe ne déclare pas de nouveau une propriété qu'un parent déclare `private` ou `static`. |
 | `ArrayMergeInLoopRule` | `phil.arrayMergeInLoop` | Une boucle ne fusionne pas un tableau dans lui-même avec `array_merge()` ou `array_merge_recursive()`. |
-| `SqlLiteralRule` | `phil.sqlLiteral` | Le SQL ou le DQL donné à une connexion, un gestionnaire d'entités ou un constructeur de requêtes de Doctrine est une chaîne littérale, un entier, une *class-string*, null ou un objet d'expression ; éteinte tant qu'un projet ne règle pas `phil.sqlLiteral`. |
+| `SqlLiteralRule` | `phil.sqlLiteral` | Le SQL ou le DQL donné à une connexion, un gestionnaire d'entités ou un constructeur de requêtes de Doctrine est une chaîne littérale, un entier, une *class-string*, null, un objet d'expression ou un cas de `SortDirection`, ou une chaîne assemblée de ceux-là et du SQL qu'écrit Doctrine (`getSQL()`, un identifiant entre guillemets, un nom de la correspondance, le SQL d'une plateforme), par concaténation, `sprintf()` ou `implode()` ; éteinte tant qu'un projet ne règle pas `phil.sqlLiteral`. |
 
 Un suffixe dit d'un coup d'œil le rôle d'une classe, comme le font `Interface`, `Trait` et `Abstract…`, et garde un nom
 à l'écart des mots que PHP réserve : `ListComponent` est un nom de classe valide, `List` ne l'est pas. La règle
