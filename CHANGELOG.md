@@ -35,8 +35,22 @@ The next version is 0.6.0-alpha.
 - `phil-dev staged phpstan` reads the root's PHPStan configuration through `var/phil-dev/phpstan-staged.neon`, with
   `reportUnmatchedIgnoredErrors: false`: on the staged files alone, an exception that only the whole project matches,
   such as one of the type coverage, no longer fails the commit as unneeded. The full analysis still reports it.
+- `phil-dev bc` compares each member of a monorepo with the highest tag of its split repository, its
+  `split.repository` or the new `bc.repository` of the root, where `{package}` stands for the member's directory: a
+  scratch repository under `var/phil-dev/bc/` fetches the tag and commits the member at `HEAD` on top of it.
+  `--package` narrows the members. A monorepo used to pass without a check.
+- `phil-dev services` gives MySQL and PostgreSQL a database of the checkout, `phil_test_` followed by the name and a
+  hash of its root, instead of the shared `phil_test`: two worktrees run their integration tests side by side without
+  sharing a table. `services up`, `services test` and `services record` create it, unless the URL of the server is
+  already set.
 
 ### Fixed
+
+- `phil-dev bc` runs in a worktree: it read the root of the repository from a `.git` directory, which a worktree has as
+  a file, and now asks `git rev-parse --show-toplevel`.
+- `phil-dev check-packages` installs each copy with `COMPOSER_ROOT_VERSION` set to the package's branch alias: without
+  git, Composer took the copy for 1.0.0, and a sibling the package requires for its tests that requires it back
+  (`phil/commerce-catalog-bundle` and `phil/commerce-quick-order-bundle`) could not be installed.
 
 - `phil-dev fuzz` fails a target that crashed. php-fuzzer exits with 0 after its crashes, after a seed that crashes, and
   a run stopped at the end of its budget succeeded: the command runs the fuzzer through `resources/fuzz/php-fuzzer.php`,
@@ -54,6 +68,9 @@ The next version is 0.6.0-alpha.
   `var/phil-dev/fuzz/<package>/<name>/corpus/`; the committed seeds do not move.
 - A `reportUnmatched => false` a `phil-dev.php` set only for the pre-commit hook can go: `phil-dev staged phpstan` no
   longer reports the exceptions that match nothing, and the full analysis should.
+- A monorepo whose members are split by another tool sets `bc.repository` at its root for `phil-dev bc`. Run
+  `phil-dev services up` once in each worktree, or let `services test` create its database; `services env` prints the
+  worktree's URLs.
 
 ## 0.5.0-alpha - 2026-12-08
 

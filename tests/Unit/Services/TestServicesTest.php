@@ -39,6 +39,21 @@ final class TestServicesTest extends TestCase
         ]));
     }
 
+    public function testTheDatabaseOfACheckout(): void
+    {
+        $database = TestServices::database('/work/Phil/phil-wt-r116-bc');
+
+        self::assertSame('phil_test_phil_wt_r116_bc_'.substr(hash('sha256', '/work/Phil/phil-wt-r116-bc'), 0, 8), $database);
+        self::assertNotSame($database, TestServices::database('/elsewhere/Phil/phil-wt-r116-bc'));
+        self::assertSame('phil_test_'.str_repeat('abcdefgh', 4).'_'.substr(hash('sha256', '/'.str_repeat('abcdefgh', 5)), 0, 8), TestServices::database('/'.str_repeat('abcdefgh', 5)));
+        // Cut at 32 characters, then trimmed of the underscores at both ends.
+        self::assertSame('phil_test_a_long_name_that_goes_on_and_on_'.substr(hash('sha256', '/-A Long Name, that goes on and on and on-'), 0, 8), TestServices::database('/-A Long Name, that goes on and on and on-'));
+        self::assertSame([
+            'PHIL_TEST_MYSQL_URL' => 'mysql://phil:phil@127.0.0.1:13306/phil_test_x?serverVersion=8.4',
+            'PHIL_TEST_POSTGRESQL_URL' => 'postgresql://phil:phil@127.0.0.1:15432/phil_test_x?serverVersion=17',
+        ], \array_slice(TestServices::environment([], 'phil_test_x'), 0, 2));
+    }
+
     public function testTheComposeFileReservesNoMercurePort(): void
     {
         $compose = (string) file_get_contents(TestServices::composeFile());

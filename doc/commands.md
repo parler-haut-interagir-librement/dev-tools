@@ -31,7 +31,7 @@
 | `taint [-- arguments]` | Runs the taint analysis of Psalm on the production code. |
 | `fuzz [targets…] [--budget=SECONDS] [--max-runs=N]` | Fuzzes the parsers the packages declare. |
 | `sbom [packages…]` | Writes the CycloneDX bill of materials of each package. |
-| `bc [-- arguments]` | Checks the public API against the latest tag. |
+| `bc [--package=…] [-- arguments]` | Checks the public API against the latest tag, a member's in its split repository. |
 | `bench [--baseline\|--compare] [--threshold=PERCENT] [-- arguments]` | Runs the benchmarks, stores the baseline, or compares with it. |
 | `bench:worker [package] [--ext] [--build]` | Measures a page served by FrankenPHP in worker mode, or on the image with PHP extensions. |
 | `split [packages…] [--push] [--branch=NAME] [--tag=TAG] [--security-files]` | Splits the finished packages to their public repositories, with their security files; `--security-files` adds the missing `SECURITY.md` and badge to the members instead. |
@@ -117,7 +117,8 @@ then PHPUnit with the package's own configuration when it has one, else `phpunit
 reported and the next package is checked. `--keep` keeps the copies. The tests of each copy run with `TMPDIR` inside it,
 and with `PHIL_DEV_BROWSER_PORT` and `PHIL_DEV_DRIVER_PORT` set to two ports found free, which a browser suite reads
 through `FreePort` (see [Testing](testing.md#free-ports)) for its web server and its driver: two packages checked at
-once never fight over a fixed port.
+once never fight over a fixed port. `COMPOSER_ROOT_VERSION` is the package's branch alias (`0.1.x-dev`): the copy has no
+git to tell its version, and a sibling it requires for its tests may require it back.
 
 The polyfills of the running PHP version and of the earlier ones — `symfony/polyfill-php86` on PHP 8.6 — polyfill
 nothing there, so the analysis would find them unused, though the package requires them for the versions before. When
@@ -322,8 +323,14 @@ See [Security checks](security.md).
 
 `twigstan` writes `var/phil-dev/twigstan.php` and its PHPStan configuration, then runs TwigStan, advisory: it passes
 whatever TwigStan finds, unless `--strict`. See [Quality gates](quality-gates.md#twig-templates). `bc` compares the
-public API with the latest tag of the root's `bc.tags` glob, every tag by default; a repository without a tag passes,
-and a monorepo leaves the check to the split repositories of its members, where their tags are.
+public API at `HEAD` with the latest tag of the root's `bc.tags` glob, every tag by default; a package without a tag
+passes. The root must be the top level of its repository, which `git rev-parse --show-toplevel` tells in a worktree as
+in a clone. In a monorepo, each member is compared with the highest tag of its split repository: its `split.repository`,
+else the root's `bc.repository`, where `{package}` stands for the member's directory. A scratch repository under
+`var/phil-dev/bc/` fetches the tag, commits the member's directory at `HEAD` on top of it, reading the objects of the
+monorepo, and the checker runs there, then the scratch repository is removed. `--package` narrows the members; a member
+without a split repository is left out. The checker installs each revision from Packagist: a class a sibling only has
+in the monorepo is reported as skipped.
 
 ## bench, bench:worker
 

@@ -15,12 +15,21 @@ in tmpfs: they start empty and leave nothing behind.
 
 | Server | Image | Port | Variable | Value from `services env` |
 |---|---|---|---|---|
-| MySQL 8 | `mysql:8.4` | 13306 (`PHIL_DEV_MYSQL_PORT`) | `PHIL_TEST_MYSQL_URL` | `mysql://phil:phil@127.0.0.1:13306/phil_test?serverVersion=8.4` |
-| PostgreSQL 17 | `postgres:17-alpine` | 15432 (`PHIL_DEV_POSTGRESQL_PORT`) | `PHIL_TEST_POSTGRESQL_URL` | `postgresql://phil:phil@127.0.0.1:15432/phil_test?serverVersion=17` |
+| MySQL 8 | `mysql:8.4` | 13306 (`PHIL_DEV_MYSQL_PORT`) | `PHIL_TEST_MYSQL_URL` | `mysql://phil:phil@127.0.0.1:13306/<database>?serverVersion=8.4` |
+| PostgreSQL 17 | `postgres:17-alpine` | 15432 (`PHIL_DEV_POSTGRESQL_PORT`) | `PHIL_TEST_POSTGRESQL_URL` | `postgresql://phil:phil@127.0.0.1:15432/<database>?serverVersion=17` |
 | Gotenberg 9 | `gotenberg/gotenberg:9` | 3011 (`PHIL_DEV_GOTENBERG_PORT`) | `PHIL_GOTENBERG_URL` | `http://127.0.0.1:3011` |
 | Valkey 9 | `valkey/valkey:9-alpine` | 16379 (`PHIL_DEV_VALKEY_PORT`) | `PHIL_TEST_VALKEY_URL` | `redis://127.0.0.1:16379/15` |
 
 Port 3999 stays free: a Mercure hub used by tests listens there. A variable already set is kept.
+
+## One database per checkout
+
+`<database>` belongs to the checkout: `phil_test_`, the name of its root directory and a hash of its path, such as
+`phil_test_phil_wt_topic_1a2b3c4d`. Two worktrees of one repository run their integration tests side by side without
+sharing a table. `services up` creates it on MySQL and PostgreSQL once the servers are healthy, and `services test` and
+`services record` create it before running; run from another worktree, they create that worktree's own. A
+server whose variable is already set gets nothing: a URL set by hand names its database. The databases go with the
+servers' tmpfs at `services down`. Valkey keeps database 15 for every checkout.
 
 Valkey runs without persistence, neither snapshot nor append-only file. `PHIL_TEST_VALKEY_URL` is a DSN in the
 `redis://host:port/database` form that Valkey clients read, and names database 15: a test may empty the database it is

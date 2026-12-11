@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=96a0ea856e23fadc06a521de41630d0bbce87d5d1cc4fe33a41172328913df4c -->
+<!-- phil-dev source-sha256=1090fe1ab0c48e66c29892a4b32379539edaadeeac635dfd81c640ca6ef187d7 -->
 # Vrais serveurs
 
 Les tests d'intégration d'un paquet s'exécutent contre de vrais serveurs quand leur URL est dans l'environnement, et
@@ -16,13 +16,22 @@ données en tmpfs : ils démarrent vides et ne laissent rien derrière eux.
 
 | Serveur | Image | Port | Variable | Valeur donnée par `services env` |
 |---|---|---|---|---|
-| MySQL 8 | `mysql:8.4` | 13306 (`PHIL_DEV_MYSQL_PORT`) | `PHIL_TEST_MYSQL_URL` | `mysql://phil:phil@127.0.0.1:13306/phil_test?serverVersion=8.4` |
-| PostgreSQL 17 | `postgres:17-alpine` | 15432 (`PHIL_DEV_POSTGRESQL_PORT`) | `PHIL_TEST_POSTGRESQL_URL` | `postgresql://phil:phil@127.0.0.1:15432/phil_test?serverVersion=17` |
+| MySQL 8 | `mysql:8.4` | 13306 (`PHIL_DEV_MYSQL_PORT`) | `PHIL_TEST_MYSQL_URL` | `mysql://phil:phil@127.0.0.1:13306/<database>?serverVersion=8.4` |
+| PostgreSQL 17 | `postgres:17-alpine` | 15432 (`PHIL_DEV_POSTGRESQL_PORT`) | `PHIL_TEST_POSTGRESQL_URL` | `postgresql://phil:phil@127.0.0.1:15432/<database>?serverVersion=17` |
 | Gotenberg 9 | `gotenberg/gotenberg:9` | 3011 (`PHIL_DEV_GOTENBERG_PORT`) | `PHIL_GOTENBERG_URL` | `http://127.0.0.1:3011` |
 | Valkey 9 | `valkey/valkey:9-alpine` | 16379 (`PHIL_DEV_VALKEY_PORT`) | `PHIL_TEST_VALKEY_URL` | `redis://127.0.0.1:16379/15` |
 
 Le port 3999 reste libre : un concentrateur Mercure qu'utilisent des tests y écoute. Une variable déjà fixée est
 gardée.
+
+## Une base par extraction
+
+`<database>` appartient à l'extraction : `phil_test_`, le nom du dossier de sa racine et une empreinte de son chemin,
+comme `phil_test_phil_wt_topic_1a2b3c4d`. Deux worktrees d'un même dépôt lancent leurs tests d'intégration côte à côte
+sans partager une table. `services up` la crée sur MySQL et PostgreSQL une fois les serveurs prêts, et `services test`
+et `services record` la créent avant de s'exécuter ; lancés depuis un autre worktree, ils créent la sienne. Un serveur
+dont la variable est déjà fixée ne reçoit rien : une URL fixée à la main nomme sa base. Les bases partent avec le tmpfs
+des serveurs à `services down`. Valkey garde la base 15 pour toutes les extractions.
 
 Valkey s'exécute sans persistance, ni instantané ni fichier en ajout seul. `PHIL_TEST_VALKEY_URL` est un DSN de la
 forme `redis://host:port/database` que lisent les clients de Valkey, et nomme la base 15 : un test peut vider la base
