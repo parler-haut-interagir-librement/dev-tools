@@ -40,7 +40,8 @@ use Symfony\Component\Console\Output\OutputInterface;
     root — are given to the copy too, with their URL made absolute, copied as well. It needs the network for
     everything else. The tests of each copy run with TMPDIR
     inside the copy, and with PHIL_DEV_BROWSER_PORT and PHIL_DEV_DRIVER_PORT set to ports found free, which
-    a browser suite reads through FreePort for its web server and its driver.
+    a browser suite reads through FreePort for its web server and its driver. COMPOSER_ROOT_VERSION is the
+    package's branch alias, so that a sibling it requires for its tests may require it back.
 
     The polyfills of the running PHP version and of the earlier ones, symfony/polyfill-php86 on PHP 8.6,
     polyfill nothing there, so composer-dependency-analyser would find them unused, though the package requires
@@ -129,6 +130,7 @@ final class CheckPackagesCommand extends WorkspaceCommand
                 'TMPDIR' => $work.'/var/tmp',
                 FreePort::SERVER_VARIABLE => (string) $serverPort,
                 FreePort::DRIVER_VARIABLE => (string) $driverPort,
+                ...$this->rootVersion($composer),
             ];
             mkdir($environment['TMPDIR'], recursive: true);
 
@@ -208,6 +210,23 @@ final class CheckPackagesCommand extends WorkspaceCommand
         }
 
         return $versions;
+    }
+
+    /**
+     * The copy has no git to tell its version, so Composer would take it for 1.0.0: a sibling it requires for its tests,
+     * which requires it back (`^0.1@dev`), would find no version of it. Its branch alias (`0.1.x-dev`) is its version.
+     *
+     * @param array<mixed> $composer
+     *
+     * @return array<string, string>
+     */
+    private function rootVersion(array $composer): array
+    {
+        $extra = $composer['extra'] ?? null;
+        $aliases = \is_array($extra) ? $extra['branch-alias'] ?? null : null;
+        $alias = \is_array($aliases) ? reset($aliases) : null;
+
+        return \is_string($alias) ? ['COMPOSER_ROOT_VERSION' => $alias] : [];
     }
 
     /**

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=9ef28be59cb137e4494318fd5bf085697b576cec58c018e2bc2139622038cfaf -->
+<!-- phil-dev source-sha256=ebbfee98e32d54ffd5fe7c9c2d210e5bbc052ff0b8d6225a4ca7492053897ed4 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -32,7 +32,7 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `taint [-- arguments]` | Exécute l'analyse de propagation de Psalm sur le code de production. |
 | `fuzz [targets…] [--budget=SECONDS] [--max-runs=N]` | Soumet au fuzzing les analyseurs que déclarent les paquets. |
 | `sbom [packages…]` | Écrit la nomenclature logicielle CycloneDX de chaque paquet. |
-| `bc [-- arguments]` | Compare l'API publique à la dernière étiquette. |
+| `bc [--package=…] [-- arguments]` | Compare l'API publique à la dernière étiquette, celle du dépôt scindé pour un membre. |
 | `bench [--baseline\|--compare] [--threshold=PERCENT] [-- arguments]` | Exécute les bancs d'essai, conserve la référence, ou compare à celle-ci. |
 | `bench:worker [package] [--ext] [--build]` | Mesure une page servie par FrankenPHP en mode *worker*, ou sur l'image dotée d'extensions PHP. |
 | `split [packages…] [--push] [--branch=NAME] [--tag=TAG] [--security-files]` | Scinde les paquets finis vers leurs dépôts publics, avec leurs fichiers de sécurité ; `--security-files` ajoute plutôt aux membres le `SECURITY.md` et le badge qui manquent. |
@@ -121,7 +121,9 @@ paquet quand il en a une, sinon `phpunit --no-configuration tests`. Un échec es
 vérifié. `--keep` garde les copies. Les tests de chaque copie s'exécutent avec `TMPDIR` dans la copie, et avec
 `PHIL_DEV_BROWSER_PORT` et `PHIL_DEV_DRIVER_PORT` fixés à deux ports trouvés libres, qu'une suite navigateur lit par
 `FreePort` (voir [Les tests](testing.md#les-ports-libres)) pour son serveur web et son pilote : deux paquets vérifiés en
-même temps ne se disputent jamais un port fixe.
+même temps ne se disputent jamais un port fixe. `COMPOSER_ROOT_VERSION` est l'alias de branche du paquet
+(`0.1.x-dev`) : la copie n'a pas de git pour dire sa version, et un paquet frère qu'exigent ses tests peut l'exiger en
+retour.
 
 Les polyfills de la version de PHP en cours et des précédentes — `symfony/polyfill-php86` sur PHP 8.6 — n'y
 remplacent rien, si bien que l'analyse les trouverait inutilisés, alors que le paquet les exige pour les versions
@@ -337,9 +339,15 @@ Voir [Les vérifications de sécurité](security.md).
 
 `twigstan` écrit `var/phil-dev/twigstan.php` et sa configuration PHPStan, puis exécute TwigStan, à titre indicatif :
 il passe quoi que trouve TwigStan, sauf avec `--strict`. Voir
-[Les portes de qualité](quality-gates.md#les-gabarits-twig). `bc` compare l'API publique à la dernière étiquette du
-motif `bc.tags` de la racine, chaque étiquette par défaut ; un dépôt sans étiquette passe, et un monodépôt laisse la
-vérification aux dépôts scindés de ses membres, où sont leurs étiquettes.
+[Les portes de qualité](quality-gates.md#les-gabarits-twig). `bc` compare l'API publique à `HEAD` à la dernière
+étiquette du motif `bc.tags` de la racine, chaque étiquette par défaut ; un paquet sans étiquette passe. La racine doit
+être le haut de son dépôt, que `git rev-parse --show-toplevel` donne dans un worktree comme dans un clone. Dans un
+monodépôt, chaque membre est comparé à la plus haute étiquette de son dépôt scindé : son `split.repository`, sinon le
+`bc.repository` de la racine, où `{package}` tient lieu du dossier du membre. Un dépôt de travail sous
+`var/phil-dev/bc/` récupère l'étiquette, valide par-dessus le dossier du membre à `HEAD`, en lisant les objets du
+monodépôt, et l'outil s'y exécute, puis le dépôt de travail est retiré. `--package` restreint les membres ; un membre
+sans dépôt scindé est laissé de côté. L'outil installe chaque révision depuis Packagist : une classe qu'un paquet frère
+n'a que dans le monodépôt est signalée comme sautée.
 
 ## bench, bench:worker
 

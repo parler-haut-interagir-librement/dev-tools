@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=b4180bba0b44803c9a97d84e3d73cb1332dc7082d79ddbe9b60fe7d233efe0fc -->
+<!-- phil-dev source-sha256=e02e492a2088639bd9ed8cba4f15831253f5bd71c2503a337b7f86456688636f -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -37,8 +37,22 @@ La prochaine version est la 0.6.0-alpha.
   `reportUnmatchedIgnoredErrors: false` : sur les seuls fichiers indexés, une exception que seule l'analyse du projet
   entier relève, comme une exception de la couverture de types, ne fait plus échouer le commit comme inutile.
   L'analyse complète la signale toujours.
+- `phil-dev bc` compare chaque membre d'un monodépôt à la plus haute étiquette de son dépôt scindé, son
+  `split.repository` ou le nouveau `bc.repository` de la racine, où `{package}` tient lieu du dossier du membre : un
+  dépôt de travail sous `var/phil-dev/bc/` récupère l'étiquette et valide le membre à `HEAD` par-dessus.
+  `--package` restreint les membres. Un monodépôt passait sans contrôle.
+- `phil-dev services` donne à MySQL et à PostgreSQL une base propre à l'extraction, `phil_test_` suivi du nom et d'une
+  empreinte de sa racine, au lieu de la base `phil_test` partagée : deux worktrees lancent leurs tests d'intégration
+  côte à côte sans partager une table. `services up`, `services test` et `services record` la créent, sauf si l'URL du
+  serveur est déjà définie.
 
 ### Corrigé
+
+- `phil-dev bc` tourne dans un worktree : il lisait la racine du dépôt dans un dossier `.git`, qu'un worktree a sous
+  forme de fichier, et demande maintenant `git rev-parse --show-toplevel`.
+- `phil-dev check-packages` installe chaque copie avec `COMPOSER_ROOT_VERSION` à l'alias de branche du paquet : sans
+  git, Composer prenait la copie pour la 1.0.0, et un paquet frère qu'exigent ses tests et qui l'exige en retour
+  (`phil/commerce-catalog-bundle` et `phil/commerce-quick-order-bundle`) ne pouvait pas s'installer.
 
 - `phil-dev fuzz` fait échouer une cible qui a planté. php-fuzzer rend 0 après ses plantages, après un germe qui plante,
   et une exécution arrêtée à la fin de son budget réussissait : la commande lance le fuzzer par
@@ -58,6 +72,9 @@ La prochaine version est la 0.6.0-alpha.
 - Un `reportUnmatched => false` qu'un `phil-dev.php` fixait pour le seul hook de pré-commit peut partir :
   `phil-dev staged phpstan` ne signale plus les exceptions qui ne relèvent rien, et l'analyse complète doit les
   signaler.
+- Un monodépôt dont les membres sont scindés par un autre outil définit `bc.repository` à sa racine pour
+  `phil-dev bc`. Lancer `phil-dev services up` une fois dans chaque worktree, ou laisser `services test` créer sa base ;
+  `services env` affiche les URL du worktree.
 
 ## 0.5.0-alpha - 2026-12-08
 

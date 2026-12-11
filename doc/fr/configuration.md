@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=9ea6931de0fe056b292872165bcd07f4aa9e25c2c3dba3fe6de3d16e88e1417f -->
+<!-- phil-dev source-sha256=fa2d37866811b3fe9b2e8b5dde38bf491a217fb892dd42935bb99dcc2e86b911 -->
 # Configuration
 
 ## L'empilement
@@ -70,7 +70,7 @@ return [
     'psalm' => ['excludes' => ['src/Generated'], 'suppress' => ['TaintedHtml' => ['src/RawRenderer.php']]],
     'fuzz' => ['targets' => ['markup' => 'tests/Fuzz/markup.php'], 'budget' => 60],
     'bench' => ['threshold' => 10, 'worker' => ['script' => 'tests/Bench/worker.php']],
-    'bc' => ['tags' => 'v*'],
+    'bc' => ['tags' => 'v*', 'repository' => 'https://github.com/parler-haut-interagir-librement/{package}.git'],
     'split' => ['repository' => 'git@github.com:parler-haut-interagir-librement/example.git'],
     'twig' => ['paths' => ['templates'], 'loader' => 'tests/twig-loader.php'],
     'js' => ['paths' => ['assets/controllers'], 'rules' => ['style' => ['noNonNullAssertion' => 'off']]],
@@ -120,6 +120,7 @@ return [
 | `bench` | `threshold` | Racine seulement : le ralentissement que permet `bench:compare`, en pourcentage ; 10 par défaut. |
 | | `worker` | Le `script`, les `requests` et le `warmup` du banc d'essai en mode *worker*. |
 | `bc` | `tags` | Racine seulement : le motif des étiquettes auxquelles `bc` compare ; chaque étiquette par défaut. |
+| | `repository` | Racine d'un monodépôt seulement : l'URL des dépôts scindés, `{package}` tenant lieu du dossier d'un membre, pour les membres sans `split.repository`. |
 | `split` | `repository`, `branch`, `prefix` | Vers où un membre fini est scindé, sa branche, et son dossier dans un monodépôt cible. |
 | | `snyk` | Racine seulement : `true` dans un monodépôt public fait ajouter par `split --security-files` la politique et le workflow Snyk ; voir [Le travail dans un monodépôt](workflow.md#snyk-sur-un-monodépôt-public). |
 | `twig` | `paths`, `loader` | Les dossiers de gabarits ; un fichier PHP qui renvoie l'`Twig\Environment` avec lequel TwigStan compile. |

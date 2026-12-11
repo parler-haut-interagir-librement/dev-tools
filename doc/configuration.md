@@ -68,7 +68,7 @@ return [
     'psalm' => ['excludes' => ['src/Generated'], 'suppress' => ['TaintedHtml' => ['src/RawRenderer.php']]],
     'fuzz' => ['targets' => ['markup' => 'tests/Fuzz/markup.php'], 'budget' => 60],
     'bench' => ['threshold' => 10, 'worker' => ['script' => 'tests/Bench/worker.php']],
-    'bc' => ['tags' => 'v*'],
+    'bc' => ['tags' => 'v*', 'repository' => 'https://github.com/parler-haut-interagir-librement/{package}.git'],
     'split' => ['repository' => 'git@github.com:parler-haut-interagir-librement/example.git'],
     'twig' => ['paths' => ['templates'], 'loader' => 'tests/twig-loader.php'],
     'js' => ['paths' => ['assets/controllers'], 'rules' => ['style' => ['noNonNullAssertion' => 'off']]],
@@ -118,6 +118,7 @@ return [
 | `bench` | `threshold` | Root only: the slowdown `bench:compare` allows, in percent; 10 by default. |
 | | `worker` | The `script`, `requests` and `warmup` of the worker-mode benchmark. |
 | `bc` | `tags` | Root only: the glob of the tags `bc` compares with; every tag by default. |
+| | `repository` | Root of a monorepo only: the URL of the split repositories, `{package}` standing for a member's directory, for the members without a `split.repository`. |
 | `split` | `repository`, `branch`, `prefix` | Where a finished member is split to, its branch, and its directory in a target monorepo. |
 | | `snyk` | Root only: `true` in a public monorepo makes `split --security-files` add the Snyk policy and workflow; see [The monorepo workflow](workflow.md#snyk-on-a-public-monorepo). |
 | `twig` | `paths`, `loader` | The template directories; a PHP file returning the `Twig\Environment` TwigStan compiles with. |

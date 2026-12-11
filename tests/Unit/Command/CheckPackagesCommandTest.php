@@ -52,6 +52,32 @@ final class CheckPackagesCommandTest extends CommandTestCase
         self::assertDirectoryDoesNotExist($work);
     }
 
+    /**
+     * @return iterable<string, array{string, array<string, string>}>
+     */
+    public static function rootVersions(): iterable
+    {
+        yield 'the branch alias' => ['{"name": "phil/slug", "extra": {"branch-alias": {"dev-main": "0.3.x-dev", "dev-next": "1.0.x-dev"}}}', ['COMPOSER_ROOT_VERSION' => '0.3.x-dev']];
+        yield 'no branch alias' => ['{"name": "phil/slug", "extra": {"symfony": {"require": "8.2.*"}}}', []];
+        yield 'an alias that is no version' => ['{"name": "phil/slug", "extra": {"branch-alias": {"dev-main": ["0.3.x-dev"]}}}', []];
+        yield 'extra that is no object' => ['{"name": "phil/slug", "extra": "none"}', []];
+    }
+
+    /**
+     * @param array<string, string> $expected
+     */
+    #[DataProvider('rootVersions')]
+    public function testTheCopyIsInstalledAtItsBranchAlias(string $composer, array $expected): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug/composer.json', $composer);
+
+        self::assertSame(0, $this->tester($root, 'check-packages')->execute(['packages' => ['slug']]));
+
+        $environment = $this->runner->runs[1]['environment'];
+        self::assertSame($expected, array_diff_key($environment, array_flip(['TMPDIR', 'PHIL_DEV_BROWSER_PORT', 'PHIL_DEV_DRIVER_PORT'])));
+    }
+
     public function testThePolyfillsOfTheRunningPhpAreExpectedUnused(): void
     {
         $root = $this->fixture('monorepo');
