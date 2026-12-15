@@ -82,6 +82,9 @@ final class DeptracConfigTest extends TestCase
         self::assertSame(['^(?:'.$half.'|'.$rest.')'], Exclusions::of(['^'.$half, $rest, '^'.$rest]));
         self::assertSame(['^(?:'.$half.')', '^(?:'.$rest.'b|c)'], Exclusions::of([$half, $rest.'b', 'c']));
         self::assertSame(['^(?:c)', '^(?:'.$half.$half.'d)'], Exclusions::of(['c', $half.$half.'d']));
+
+        $thirds = [str_repeat('a', 2_000), str_repeat('b', 2_000), str_repeat('c', $max - 4_002)];
+        self::assertSame(['^(?:'.implode('|', $thirds).')'], Exclusions::of($thirds), 'Each separator counts one character.');
     }
 
     /**
