@@ -7,6 +7,19 @@ All notable changes to `phil/dev-tools` will be documented in this file.
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+The next version is 0.6.1-alpha.
+
+### Fixed
+
+- The `Forbidden` layer that `phil-dev deptrac` generates is a `bool` collector: every class in a namespace, but those
+  of the expressions in `must_not`, the expressions of the other layers joined into alternations of at most 8,000
+  characters (`Exclusions::MAX_LENGTH`). The single expression of negative lookaheads it used to be grew
+  with each layer, and PCRE no longer compiled it beyond about 38,000 characters, a thousand layers: Deptrac stopped
+  on "Invalid regex pattern" as soon as one more package came into phil. An expression holding an alternation of its
+  own no longer escapes the anchor at the start of the class name either.
+
 ## 0.6.0-alpha - 2026-12-11
 
 ### Changed

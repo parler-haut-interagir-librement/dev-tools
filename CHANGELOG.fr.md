@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=06aae6bd6c81890f09b75fb6f7583bb9494fac301cbabf693f71bffc3062d70e -->
+<!-- phil-dev source-sha256=42b24903fc7554e2b1f662de8f0a2e2bb3b1dbdcc4e03dbb4425ec349804772a -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -7,6 +7,19 @@ Tous les changements notables de `phil/dev-tools` sont consignés dans ce fichie
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/), et les versions suivent le
 [versionnage sémantique](https://semver.org/).
+
+## Non publié
+
+La prochaine version est la 0.6.1-alpha.
+
+### Corrigé
+
+- La couche `Forbidden` que génère `phil-dev deptrac` est un collecteur `bool` : toute classe dans un espace de noms,
+  sauf celles des expressions de `must_not`, les expressions des autres couches réunies en alternatives d'au plus
+  8 000 caractères (`Exclusions::MAX_LENGTH`). L'expression unique d'anticipations négatives qu'elle était
+  grandissait à chaque couche, et PCRE ne la compilait plus au-delà d'environ 38 000 caractères, un millier de
+  couches : Deptrac s'arrêtait sur « Invalid regex pattern » dès qu'un paquet de plus entrait dans phil. Une
+  expression qui porte sa propre alternative ne s'échappe plus non plus de l'ancre du début du nom de classe.
 
 ## 0.6.0-alpha - 2026-12-11
 

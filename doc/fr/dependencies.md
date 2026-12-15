@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=11f6896cea4c9ed38cd0e80d8ddbf5ed6263714b1b97c1ef342d0265295d6192 -->
+<!-- phil-dev source-sha256=80a8ad480652f971e19ef5d0182fa346f7016d2d31832f81f7e092f076c7b9bb -->
 # Les dépendances
 
 Ce que chaque code peut utiliser se décide par paquet, dans son propre `phil-dev.php`, à partir d'une valeur par
@@ -42,6 +42,12 @@ voir ; tout le reste tombe dans `Forbidden`. La couche est retirée de `Forbidde
 toute couche qui voit `Forbidden` — une application, une infrastructure, une intégration, une classe de bundle — voit
 aussi chaque couche `Allowed…` : le `allow` d'un paquet ne retire jamais rien aux autres. Une expression que la valeur
 par défaut couvre déjà, comme `^Psr\\Log\\.*`, ne crée aucune couche.
+
+`Forbidden` est un collecteur `bool` : toute classe dans un espace de noms (les classes internes de PHP,
+`\DateTimeImmutable` ou `Random\Randomizer`, restent dehors), sauf celles des expressions de son `must_not`, les
+expressions de toutes les autres couches réunies en alternatives d'au plus 8 000 caractères. Une expression unique
+grandirait à chaque paquet jusqu'à ce que PCRE ne la compile plus, vers 38 000 caractères ; celles-ci restent courtes
+quel que soit le nombre de paquets de l'espace de travail.
 
 **Ajouter une dépendance hors de la liste d'une bibliothèque est une décision à demander**, pas une ligne à ajouter en
 passant : la liste est le registre de ce qui a été permis à chaque bibliothèque, et de la raison pour laquelle elle est

@@ -22,8 +22,8 @@ use Phil\DevTools\Workspace\Workspace;
  *   an `Allowed…` layer that the libraries and domains allowing it see, and every layer that sees `Forbidden`, the
  *   rest of the world it was taken from. An `allow` the default already covers (`^Psr\Log\.*` under `^Psr\.*`)
  *   creates no layer.
- * - `Forbidden` is the rest of the world, closed by a negative lookahead: a dependency added tomorrow falls there
- *   without anyone having to think of putting it there, and allowing it is a decision.
+ * - `Forbidden` is the rest of the world, every class in a namespace that no other layer collects: a dependency added
+ *   tomorrow falls there without anyone having to think of putting it there, and allowing it is a decision.
  * - A class is in one generated layer only: an `Allowed…` layer leaves out the classes of the default, and a
  *   `Suggested…` layer those of the default and of every `allow` (`^Doctrine\ORM\.*` leaves out a default
  *   `^Doctrine\ORM\Mapping\.*`), so that a domain that sees the default never meets them in a layer it does not
@@ -72,7 +72,7 @@ final readonly class DeptracConfig
     }
 
     /**
-     * @return array{deptrac: array{paths: list<string>, layers: list<array{name: string, collectors: list<array{type: string, value: string}>}>, ruleset: array<string, list<string>>}}
+     * @return array{deptrac: array{paths: list<string>, layers: list<array{name: string, collectors: list<array{type: string, value: string}|array{type: 'bool', must: list<array{type: string, value: string}>, must_not: list<array{type: string, value: string}>}>}>, ruleset: array<string, list<string>>}}
      */
     public function build(): array
     {
@@ -93,7 +93,7 @@ final readonly class DeptracConfig
         $covering = [...$default, ...array_merge(...array_values($allowed))];
         $suggested = $this->suggestedLayers($layers, $covering);
 
-        $lookaheads = '';
+        $collected = [];
         $generated = [];
 
         foreach ([...$layers, self::DEFAULT => $default, ...$allowed, ...$suggested] as $name => $regexes) {
@@ -110,14 +110,16 @@ final readonly class DeptracConfig
                 $regexes,
             ))];
 
-            foreach ($regexes as $regex) {
-                $lookaheads .= '(?!'.ltrim($regex, '^').')';
-            }
+            array_push($collected, ...$regexes);
         }
 
         // `[^\\]+\\.+` requires a namespace separator, which leaves out PHP's internal classes (`\DateTimeImmutable`);
         // `Random\` is left out for the same reason: the classes of the `random` extension are internal.
-        $generated[] = ['name' => self::FORBIDDEN, 'collectors' => $this->collectors(['^'.$lookaheads.'(?!Random\\\\)[^\\\\]+\\\\.+'])];
+        $generated[] = ['name' => self::FORBIDDEN, 'collectors' => [[
+            'type' => 'bool',
+            'must' => $this->collectors(['^(?!Random\\\\)[^\\\\]+\\\\.+']),
+            'must_not' => $this->collectors(Exclusions::of($collected)),
+        ]]];
 
         $known = [...$layers, self::DEFAULT => [], self::FORBIDDEN => [], ...$allowed, ...$suggested];
         $ruleset = [];
