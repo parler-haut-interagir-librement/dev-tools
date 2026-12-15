@@ -13,6 +13,7 @@ use Phil\DevTools\Matrix\Matrix;
 use Phil\DevTools\Split\ArchiveRules;
 use Phil\DevTools\Split\SecurityFiles;
 use Phil\DevTools\Testing\FreePort;
+use Phil\DevTools\Workspace\BranchAlias;
 use Phil\DevTools\Workspace\Package;
 use Phil\DevTools\Workspace\Workspace;
 use RecursiveCallbackFilterIterator;
@@ -42,6 +43,10 @@ use Symfony\Component\Console\Output\OutputInterface;
     inside the copy, and with PHIL_DEV_BROWSER_PORT and PHIL_DEV_DRIVER_PORT set to ports found free, which
     a browser suite reads through FreePort for its web server and its driver. COMPOSER_ROOT_VERSION is the
     package's branch alias, so that a sibling it requires for its tests may require it back.
+
+    In a monorepo, each constraint the root's require or require-dev puts on a member must accept the member's
+    branch alias (^0.9@dev for 0.9.x-dev): a root left at ^0.8@dev after the alias moved fails the member. A
+    constraint the command cannot read (dev-main, a hyphen range) is left to Composer.
 
     The polyfills of the running PHP version and of the earlier ones, symfony/polyfill-php86 on PHP 8.6,
     polyfill nothing there, so composer-dependency-analyser would find them unused, though the package requires
@@ -90,6 +95,9 @@ final class CheckPackagesCommand extends WorkspaceCommand
         $conventions = new ConfigurationConventions();
         $mapping = new DoctrineMapping();
         $strictMapping = true === $input->getOption('strict-mapping');
+        // The workspace has read it as an object. A package on its own is its root, and never requires itself.
+        /** @var array<mixed> $root */
+        $root = json_decode(Files::read($workspace->root->path('composer.json')), true);
 
         foreach ($workspace->targets($names) as $package) {
             $output->writeln('== '.$package->name);
@@ -102,6 +110,8 @@ final class CheckPackagesCommand extends WorkspaceCommand
             foreach (ArchiveRules::of($package->dir, $composer)->missing($package->dir, $composer) as $missing) {
                 $failures[] = $package->name.': '.$missing;
             }
+
+            array_push($failures, ...$this->rootConstraintsRefusingTheAlias($root, $package->name, $composer));
 
             $work = tempnam(sys_get_temp_dir(), 'phil-dev-');
 
@@ -222,11 +232,51 @@ final class CheckPackagesCommand extends WorkspaceCommand
      */
     private function rootVersion(array $composer): array
     {
+        $alias = $this->branchAlias($composer);
+
+        return null === $alias ? [] : ['COMPOSER_ROOT_VERSION' => $alias];
+    }
+
+    /**
+     * @param array<mixed> $composer
+     */
+    private function branchAlias(array $composer): ?string
+    {
         $extra = $composer['extra'] ?? null;
         $aliases = \is_array($extra) ? $extra['branch-alias'] ?? null : null;
         $alias = \is_array($aliases) ? reset($aliases) : null;
 
-        return \is_string($alias) ? ['COMPOSER_ROOT_VERSION' => $alias] : [];
+        return \is_string($alias) ? $alias : null;
+    }
+
+    /**
+     * The constraints of the root's require and require-dev on a member that refuse its branch alias. The root's
+     * require-dev counts as much as its require: the sibling packages the root installs for the tests sit there.
+     *
+     * @param array<mixed> $root
+     * @param array<mixed> $composer the member's
+     *
+     * @return list<string>
+     */
+    private function rootConstraintsRefusingTheAlias(array $root, string $name, array $composer): array
+    {
+        $alias = BranchAlias::parse($this->branchAlias($composer) ?? '');
+
+        if (!$alias instanceof BranchAlias) {
+            return [];
+        }
+
+        $failures = [];
+
+        foreach (['require', 'require-dev'] as $section) {
+            $constraint = \is_array($root[$section] ?? null) ? $root[$section][$name] ?? null : null;
+
+            if (\is_string($constraint) && false === $alias->satisfies($constraint)) {
+                $failures[] = \sprintf("%s: the root's %s asks for %s, which its branch alias %s does not satisfy", $name, $section, $constraint, $alias->alias);
+            }
+        }
+
+        return $failures;
     }
 
     /**

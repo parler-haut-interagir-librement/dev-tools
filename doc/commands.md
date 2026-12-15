@@ -120,6 +120,16 @@ through `FreePort` (see [Testing](testing.md#free-ports)) for its web server and
 once never fight over a fixed port. `COMPOSER_ROOT_VERSION` is the package's branch alias (`0.1.x-dev`): the copy has no
 git to tell its version, and a sibling it requires for its tests may require it back.
 
+In a monorepo, each constraint the root's `require` or `require-dev` puts on a member must accept the member's branch
+alias: the root asking `^0.8@dev` of `phil/ux-kit` once its alias is `0.9.x-dev` fails the member, as a sibling
+installed for the root's tests would otherwise go unnoticed at a release. Carets (`^`), tildes (`~`), wildcards (`.*`)
+and comparisons are read, joined by `||`, a comma or a space; a constraint it cannot read, such as `dev-main` or a
+hyphen range, is left to Composer:
+
+```text
+phil/ux-kit: the root's require-dev asks for ^0.8@dev, which its branch alias 0.9.x-dev does not satisfy
+```
+
 The polyfills of the running PHP version and of the earlier ones — `symfony/polyfill-php86` on PHP 8.6 — polyfill
 nothing there, so the analysis would find them unused, though the package requires them for the versions before. When
 the package's `require` names one, the copy gets `var/phil-dev/composer-dependency-analyser.php`, which loads the

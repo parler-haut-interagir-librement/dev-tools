@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=ebbfee98e32d54ffd5fe7c9c2d210e5bbc052ff0b8d6225a4ca7492053897ed4 -->
+<!-- phil-dev source-sha256=0a8d0e0564b88c3611f5640f28540f9fb757c0cd16bbca8c0a50b698cbb03304 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -124,6 +124,16 @@ vérifié. `--keep` garde les copies. Les tests de chaque copie s'exécutent ave
 même temps ne se disputent jamais un port fixe. `COMPOSER_ROOT_VERSION` est l'alias de branche du paquet
 (`0.1.x-dev`) : la copie n'a pas de git pour dire sa version, et un paquet frère qu'exigent ses tests peut l'exiger en
 retour.
+
+Dans un monodépôt, chaque contrainte que le `require` ou le `require-dev` de la racine pose sur un membre doit accepter
+l'alias de branche du membre : la racine qui demande `^0.8@dev` de `phil/ux-kit` quand son alias est `0.9.x-dev` fait
+échouer le membre, sans quoi un paquet frère installé pour les tests de la racine passerait inaperçu à une sortie. Elle
+lit `^`, `~`, les jokers (`.*`) et les comparaisons, joints par `||`, une virgule ou une espace ; une contrainte qu'elle
+ne sait pas lire, comme `dev-main` ou un intervalle à trait d'union, est laissée à Composer :
+
+```text
+phil/ux-kit: the root's require-dev asks for ^0.8@dev, which its branch alias 0.9.x-dev does not satisfy
+```
 
 Les polyfills de la version de PHP en cours et des précédentes — `symfony/polyfill-php86` sur PHP 8.6 — n'y
 remplacent rien, si bien que l'analyse les trouverait inutilisés, alors que le paquet les exige pour les versions
