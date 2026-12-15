@@ -9,7 +9,7 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ## Unreleased
 
-The next version is 0.6.1-alpha.
+The next version is 0.7.0-alpha.
 
 ### Added
 
