@@ -67,6 +67,7 @@ paratest
 Parler
 pcntl
 pcov
+PCRE
 pgsql
 phar
 PHIL

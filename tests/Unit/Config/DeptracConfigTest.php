@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Phil\DevTools\Tests\Unit\Config;
 
 use Phil\DevTools\Config\DeptracConfig;
+use Phil\DevTools\Config\Exclusions;
 use Phil\DevTools\Config\Integrations;
 use Phil\DevTools\Config\Layer;
 use Phil\DevTools\Config\LayerKind;
@@ -20,7 +21,11 @@ use Random\Randomizer;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Component\Yaml\Yaml;
 
+/**
+ * @phpstan-type Collector array{type: string, value: string}|array{type: 'bool', must: list<array{type: string, value: string}>, must_not: list<array{type: string, value: string}>}
+ */
 #[CoversClass(DeptracConfig::class)]
+#[CoversClass(Exclusions::class)]
 #[CoversClass(Integrations::class)]
 #[CoversClass(Layer::class)]
 #[CoversClass(LayerKind::class)]
@@ -37,10 +42,10 @@ final class DeptracConfigTest extends TestCase
 
         self::assertSame([$root.'/src', $root.'/packages/slug/src', $root.'/packages/slug-bundle/src', $root.'/packages/tilttek-dice/src'], $config['paths']);
 
-        $forbidden = '^(?!Example\\\\.*)(?!Phil\\\\Slug\\\\.*)(?!Phil\\\\SlugBundle\\\\Domain\\\\.*)(?!Phil\\\\SlugBundle\\\\Application\\\\.*)(?!Phil\\\\SlugBundle\\\\Infrastructure\\\\.*)'
-            .'(?!Phil\\\\SlugBundle\\\\[^\\\\]+$)(?!Tilttek\\\\Dice\\\\.*)(?!Phil\\\\Resource\\\\.*)'
-            .'(?!Symfony\\\\Component\\\\.*)(?!Symfony\\\\Contracts\\\\.*)(?!Symfony\\\\Polyfill\\\\.*)(?!Psr\\\\.*)'
-            .'(?!Egulias\\\\EmailValidator\\\\.*)(?![a-z]+)(?!Random\\\\)[^\\\\]+\\\\.+';
+        $forbidden = ['type' => 'bool', 'must' => [['type' => 'classLike', 'value' => '^(?!Random\\\\)[^\\\\]+\\\\.+']], 'must_not' => [['type' => 'classLike', 'value' => '^(?:Example\\\\.*|Phil\\\\Slug\\\\.*|Phil\\\\SlugBundle\\\\Domain\\\\.*|Phil\\\\SlugBundle\\\\Application\\\\.*|Phil\\\\SlugBundle\\\\Infrastructure\\\\.*'
+            .'|Phil\\\\SlugBundle\\\\[^\\\\]+$|Tilttek\\\\Dice\\\\.*|Phil\\\\Resource\\\\.*'
+            .'|Symfony\\\\Component\\\\.*|Symfony\\\\Contracts\\\\.*|Symfony\\\\Polyfill\\\\.*|Psr\\\\.*'
+            .'|Egulias\\\\EmailValidator\\\\.*|[a-z]+)']]];
 
         self::assertSame([
             ['name' => 'ExampleApp', 'collectors' => [['type' => 'classLike', 'value' => '^Example\\\\.*']]],
@@ -59,13 +64,52 @@ final class DeptracConfigTest extends TestCase
             ]],
             ['name' => 'AllowedEguliasEmailValidator', 'collectors' => [['type' => 'classLike', 'value' => '^Egulias\\\\EmailValidator\\\\.*']]],
             ['name' => 'Allowed2', 'collectors' => [['type' => 'classLike', 'value' => '[a-z]+']]],
-            ['name' => 'Forbidden', 'collectors' => [['type' => 'classLike', 'value' => $forbidden]]],
+            ['name' => 'Forbidden', 'collectors' => [$forbidden]],
         ], $config['layers']);
 
         foreach ([FrameworkBundle::class => 1, Yaml::class => 0, 'Phil\\SlugBundle\\PhilSlugBundle' => 0, 'Phil\\SlugBundle\\Twig\\Extension' => 1, Randomizer::class => 0, 'DateTimeImmutable' => 0] as $class => $matches) {
-            $found = preg_match('/'.$forbidden.'/', $class);
-            self::assertSame($matches, $found, $class);
+            self::assertSame(1 === $matches, self::collects($forbidden, $class), $class);
         }
+    }
+
+    public function testTheExclusionsOfForbiddenAreAlternationsOfBoundedLength(): void
+    {
+        $max = Exclusions::MAX_LENGTH;
+        $half = str_repeat('a', intdiv($max, 2));
+        $rest = str_repeat('b', $max - \strlen($half) - 1);
+
+        self::assertSame([], Exclusions::of([]));
+        self::assertSame(['^(?:'.$half.'|'.$rest.')'], Exclusions::of(['^'.$half, $rest, '^'.$rest]));
+        self::assertSame(['^(?:'.$half.')', '^(?:'.$rest.'b|c)'], Exclusions::of([$half, $rest.'b', 'c']));
+        self::assertSame(['^(?:c)', '^(?:'.$half.$half.'d)'], Exclusions::of(['c', $half.$half.'d']));
+
+        $thirds = [str_repeat('a', 2_000), str_repeat('b', 2_000), str_repeat('c', $max - 4_002)];
+        self::assertSame(['^(?:'.implode('|', $thirds).')'], Exclusions::of($thirds), 'Each separator counts one character.');
+    }
+
+    /**
+     * In phil, the single expression of negative lookaheads used before reached 38,500 characters with a thousand
+     * layers, and PCRE refused it. Five thousand layers still give expressions that compile.
+     */
+    public function testForbiddenStillCompilesWithThousandsOfLayers(): void
+    {
+        $regexes = array_map(static fn (int $i): string => \sprintf('^Phil\\\\Package%dBundle\\\\Infrastructure\\\\.*', $i), range(1, 5_000));
+
+        self::assertGreaterThan(38_500, \strlen(implode('', $regexes)));
+
+        $exclusions = Exclusions::of($regexes);
+
+        foreach ($exclusions as $exclusion) {
+            self::assertLessThanOrEqual(Exclusions::MAX_LENGTH + \strlen('^(?:)'), \strlen($exclusion));
+            self::assertNotFalse(@preg_match('/'.$exclusion.'/i', ''), 'PCRE compiles every exclusion, as Deptrac does.');
+        }
+
+        $excluded = static fn (string $class): bool => array_any($exclusions, static fn (string $exclusion): bool => 1 === preg_match('/'.$exclusion.'/i', $class));
+
+        self::assertTrue($excluded('Phil\\Package1Bundle\\Infrastructure\\Thing'));
+        self::assertTrue($excluded('Phil\\Package5000Bundle\\Infrastructure\\Thing'));
+        self::assertFalse($excluded('Phil\\Package5001Bundle\\Infrastructure\\Thing'));
+        self::assertFalse($excluded('Vendor\\Phil\\Package1Bundle\\Infrastructure\\Thing'));
     }
 
     public function testTheDefaultRules(): void
@@ -149,10 +193,9 @@ final class DeptracConfigTest extends TestCase
         self::assertSame([['type' => 'classLike', 'value' => '^Loupe\\\\Loupe\\\\.*']], $layers['SuggestedLoupeLoupe']);
         self::assertArrayNotHasKey('SuggestedSymfonyComponentConsole', $layers);
         self::assertArrayNotHasKey('SuggestedPhilOutbox', $layers);
-        self::assertStringContainsString('(?!Phil\\\\SearchBundle\\\\Integration\\\\.*)', $layers['Forbidden'][0]['value']);
-        self::assertStringContainsString('(?!Loupe\\\\Loupe\\\\.*)', $layers['Forbidden'][0]['value']);
-        self::assertDoesNotMatchRegularExpression('/'.$layers['Forbidden'][0]['value'].'/', 'Loupe\\Loupe\\LoupeFactory');
-        self::assertMatchesRegularExpression('/'.$layers['Forbidden'][0]['value'].'/', 'Loupe\\Other\\Thing');
+        self::assertFalse(self::collects($layers['Forbidden'][0], 'Phil\\SearchBundle\\Integration\\Loupe\\Indexer'));
+        self::assertFalse(self::collects($layers['Forbidden'][0], 'Loupe\\Loupe\\LoupeFactory'));
+        self::assertTrue(self::collects($layers['Forbidden'][0], 'Loupe\\Other\\Thing'));
 
         self::assertSame(['DefaultAllowed', 'PhilCore'], $ruleset['PhilSearchBundleDomain']);
         self::assertSame(['PhilSearchBundleDomain', 'DefaultAllowed', 'Forbidden', 'PhilCore'], $ruleset['PhilSearchBundleApplication']);
@@ -206,8 +249,8 @@ final class DeptracConfigTest extends TestCase
         self::assertMatchesRegularExpression($infrastructure, 'Phil\\SearchBundle\\Infrastructure\\DoctrineLike\\Thing');
         self::assertFalse($integration('Phil\\SearchBundle\\Infrastructure\\DoctrineLike\\Thing'));
         self::assertMatchesRegularExpression($infrastructure, 'Phil\\SearchBundle\\Infrastructure\\Messenger\\Handler');
-        self::assertDoesNotMatchRegularExpression('/'.$layers['Forbidden'][0]['value'].'/', 'Phil\\SearchBundle\\Infrastructure\\HttpKernel\\Listener');
-        self::assertDoesNotMatchRegularExpression('/'.$layers['Forbidden'][0]['value'].'/', 'Phil\\SearchBundle\\Infrastructure\\Messenger\\Handler');
+        self::assertFalse(self::collects($layers['Forbidden'][0], 'Phil\\SearchBundle\\Infrastructure\\HttpKernel\\Listener'));
+        self::assertFalse(self::collects($layers['Forbidden'][0], 'Phil\\SearchBundle\\Infrastructure\\Messenger\\Handler'));
 
         self::assertSame(['PhilSearchBundleDomain', 'PhilSearchBundleApplication', 'PhilSearchBundleInfrastructure', 'DefaultAllowed', 'Forbidden', 'PhilCore', 'PhilTool', 'PhilOutbox', 'SuggestedLoupeLoupe'], $config['ruleset']['PhilSearchBundleIntegration']);
         self::assertSame(['PhilSearchBundleDomain', 'PhilSearchBundleApplication', 'DefaultAllowed', 'Forbidden', 'PhilCore', 'PhilTool'], $config['ruleset']['PhilSearchBundleInfrastructure']);
@@ -569,7 +612,7 @@ final class DeptracConfigTest extends TestCase
     /**
      * The generated layers whose collectors match a class.
      *
-     * @param list<array{name: string, collectors: list<array{type: string, value: string}>}> $layers
+     * @param list<array{name: string, collectors: list<Collector>}> $layers
      *
      * @return list<string>
      */
@@ -578,16 +621,27 @@ final class DeptracConfigTest extends TestCase
         $names = [];
 
         foreach ($layers as $layer) {
-            foreach ($layer['collectors'] as $collector) {
-                if (1 === preg_match('{'.$collector['value'].'}', $class)) {
-                    $names[] = $layer['name'];
-
-                    break;
-                }
+            if (array_any($layer['collectors'], static fn (array $collector): bool => self::collects($collector, $class))) {
+                $names[] = $layer['name'];
             }
         }
 
         return $names;
+    }
+
+    /**
+     * Whether a collector takes a class, as Deptrac's `classLike` and `bool` collectors do.
+     *
+     * @param Collector $collector
+     */
+    private static function collects(array $collector, string $class): bool
+    {
+        if (isset($collector['must'], $collector['must_not'])) {
+            return array_all($collector['must'], static fn (array $must): bool => self::collects($must, $class))
+                && !array_any($collector['must_not'], static fn (array $mustNot): bool => self::collects($mustNot, $class));
+        }
+
+        return 1 === preg_match('{'.$collector['value'].'}', $class);
     }
 
     public function testTheLayerName(): void

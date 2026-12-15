@@ -40,6 +40,11 @@ an application, an infrastructure, an integration, a bundle class — sees every
 `allow` never takes anything away from the others. An expression the default already covers, such as
 `^Psr\\Log\\.*`, creates no layer.
 
+`Forbidden` is a `bool` collector: every class in a namespace (PHP's internal classes, `\DateTimeImmutable` or
+`Random\Randomizer`, stay out), but those of the expressions in its `must_not`, the expressions of every other layer
+joined into alternations of at most 8,000 characters. A single expression would grow with each package until PCRE
+no longer compiles it, at about 38,000 characters; these stay short however many packages the workspace holds.
+
 **Adding a dependency outside a library's list is a decision to ask for**, not a line to add on the way: the list is
 the record of what each library was allowed, and why it is short.
 
