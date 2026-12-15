@@ -323,6 +323,51 @@ final class CheckPackagesCommandTest extends CommandTestCase
         ], \array_slice($commands, 2, 3));
     }
 
+    public function testARootConstraintThatRefusesTheBranchAliasFailsTheMember(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/composer.json', json_encode([
+            'name' => 'phil/example-monorepo',
+            'require' => ['phil/slug' => '^0.2@dev', 'tilttek/dice' => '^0.1@dev'],
+            'require-dev' => ['phil/slug' => '^0.2@dev || ^0.1@dev', 'phil/slug-bundle' => 'dev-main'],
+        ], \JSON_THROW_ON_ERROR));
+        $this->put($root.'/packages/slug/composer.json', '{"name": "phil/slug", "extra": {"branch-alias": {"dev-main": "0.3.x-dev"}}}');
+        $this->put($root.'/packages/slug-bundle/composer.json', '{"name": "phil/slug-bundle", "extra": {"branch-alias": {"dev-main": "0.3.x-dev"}}}');
+        $this->put($root.'/packages/tilttek-dice/composer.json', '{"name": "tilttek/dice", "extra": {"branch-alias": {"dev-main": "0.1.x-dev"}}}');
+        $tester = $this->tester($root, 'check-packages');
+
+        self::assertSame(1, $tester->execute([]));
+        self::assertStringEndsWith(
+            "phil/slug: the root's require asks for ^0.2@dev, which its branch alias 0.3.x-dev does not satisfy\n"
+            ."phil/slug: the root's require-dev asks for ^0.2@dev || ^0.1@dev, which its branch alias 0.3.x-dev does not satisfy\n",
+            $tester->getDisplay(),
+        );
+        self::assertCount(3 * 4, $this->runner->runs);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function rootsThatPass(): iterable
+    {
+        yield 'a constraint that accepts the alias' => ['{"name": "phil/example-monorepo", "require-dev": {"phil/slug": "^0.3@dev"}}', '{"name": "phil/slug", "extra": {"branch-alias": {"dev-main": "0.3.x-dev"}}}'];
+        yield 'a member without a branch alias' => ['{"name": "phil/example-monorepo", "require-dev": {"phil/slug": "^0.2@dev"}}', '{"name": "phil/slug"}'];
+        yield 'an alias that is no minor' => ['{"name": "phil/example-monorepo", "require-dev": {"phil/slug": "^0.2@dev"}}', '{"name": "phil/slug", "extra": {"branch-alias": {"dev-main": "dev-next"}}}'];
+        yield 'a constraint that is no text' => ['{"name": "phil/example-monorepo", "require-dev": {"phil/slug": ["^0.2@dev"]}}', '{"name": "phil/slug", "extra": {"branch-alias": {"dev-main": "0.3.x-dev"}}}'];
+        yield 'a section that is no object' => ['{"name": "phil/example-monorepo", "require-dev": "phil/slug"}', '{"name": "phil/slug", "extra": {"branch-alias": {"dev-main": "0.3.x-dev"}}}'];
+    }
+
+    #[DataProvider('rootsThatPass')]
+    public function testARootConstraintThatCannotRefuseTheBranchAliasPasses(string $rootComposer, string $memberComposer): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug/composer.json', $memberComposer);
+        $tester = $this->tester($root, 'check-packages');
+        $this->put($root.'/composer.json', $rootComposer);
+
+        self::assertSame(0, $tester->execute(['packages' => ['slug']]), $tester->getDisplay());
+    }
+
     public function testAPackageOnItsOwnNeedsNoSiblings(): void
     {
         $root = $this->temporaryDirectory();

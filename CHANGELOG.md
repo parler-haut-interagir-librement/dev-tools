@@ -11,6 +11,13 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 The next version is 0.6.1-alpha.
 
+### Added
+
+- `phil-dev check-packages` fails a member of a monorepo when a constraint of the root's `require` or `require-dev`
+  refuses its branch alias, such as `^0.8@dev` once the alias is `0.9.x-dev`: the root's require-dev left behind by
+  `phil/ux-kit` at the release of 2026-12-11 went through. It reads carets, tildes, wildcards and comparisons
+  (`BranchAlias`) and leaves to Composer a constraint it cannot read.
+
 ### Fixed
 
 - The `Forbidden` layer that `phil-dev deptrac` generates is a `bool` collector: every class in a namespace, but those

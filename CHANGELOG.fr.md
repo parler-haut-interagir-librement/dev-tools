@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=42b24903fc7554e2b1f662de8f0a2e2bb3b1dbdcc4e03dbb4425ec349804772a -->
+<!-- phil-dev source-sha256=7e4fb710f4dac59cc9bfc2e32cb5c22804f0fd675704d88402f4b2e98d35ac29 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -11,6 +11,13 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 ## Non publié
 
 La prochaine version est la 0.6.1-alpha.
+
+### Ajouté
+
+- `phil-dev check-packages` fait échouer un membre d'un monodépôt quand une contrainte du `require` ou du `require-dev`
+  de la racine refuse son alias de branche, comme `^0.8@dev` une fois l'alias à `0.9.x-dev` : le require-dev de la
+  racine resté en arrière de `phil/ux-kit` à la sortie du 2026-12-11 était passé. Elle lit `^`, `~`, les jokers et les
+  comparaisons (`BranchAlias`) et laisse à Composer une contrainte qu'elle ne sait pas lire.
 
 ### Corrigé
 
