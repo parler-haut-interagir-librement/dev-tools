@@ -27,7 +27,7 @@ final class DevToolsCapabilitiesTest extends TestCase
         $composer = json_decode((string) file_get_contents(__DIR__.'/../../../composer.json'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($composer);
         self::assertIsArray($composer['extra']);
-        self::assertSame(['scan-dirs' => ['src/Mate'], 'includes' => ['resources/mate/services.php']], $composer['extra']['ai-mate']);
+        self::assertSame(['includes' => ['resources/mate/services.php'], 'scan-dirs' => ['src/Mate']], $composer['extra']['ai-mate']);
 
         $tools = new ReflectionDiscoverer()->discover(\dirname(__DIR__, 3), ['src/Mate'])->getTools();
         $names = array_map(static fn (ToolDefinition $tool): string => $tool->name, $tools);
