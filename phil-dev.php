@@ -36,8 +36,9 @@ return [
         // The member autoloader adds its prefixes to Composer's ClassLoader, which every Composer project holds.
         // The PHPStan rules of this package run inside PHPStan, on the classes of its parser. The rule on logger calls
         // names the PSR-3 interface by its `::class`, a string that loads nothing. The route smoke test is a trait of the
-        // test cases of packages, which name its data provider with the attribute of PHPUnit.
-        'allow' => ['^Symfony\\\\Bridge\\\\PhpUnit\\\\.*', '^PHPUnit\\\\Framework\\\\Attributes\\\\.*', '^Composer\\\\Autoload\\\\ClassLoader$', '^PHPStan\\\\.*', '^PhpParser\\\\.*', '^Psr\\\\Log\\\\LoggerInterface$'],
+        // test cases of packages, which name its data provider with the attribute of PHPUnit. The Mate tools carry the
+        // attribute of Symfony AI Mate, which loads them in its own process.
+        'allow' => ['^Symfony\\\\AI\\\\Mate\\\\Attribute\\\\.*', '^Symfony\\\\Bridge\\\\PhpUnit\\\\.*', '^PHPUnit\\\\Framework\\\\Attributes\\\\.*', '^Composer\\\\Autoload\\\\ClassLoader$', '^PHPStan\\\\.*', '^PhpParser\\\\.*', '^Psr\\\\Log\\\\LoggerInterface$'],
     ],
     // The loader of YAML catalogs of symfony/translation parses them with symfony/yaml, which no class names here.
     'unused' => ['ignore' => ['symfony/yaml']],

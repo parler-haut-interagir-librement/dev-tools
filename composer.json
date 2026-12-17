@@ -39,7 +39,9 @@
         "phpunit/phpunit": "~13.4.0",
         "psr/log": "^3.0",
         "shipmonk/composer-dependency-analyser": "^1.8",
+        "symfony/ai-mate": "^1.0@beta",
         "symfony/browser-kit": "^8.2.2",
+        "symfony/config": "^8.2",
         "symfony/dependency-injection": "^8.2",
         "symfony/framework-bundle": "^8.2",
         "symfony/http-client": "^8.2.2",
@@ -50,6 +52,7 @@
         "symfony/routing": "^8.2.2"
     },
     "suggest": {
+        "symfony/ai-mate": "For the Mate tools of phil-dev: check-packages, check-docs and the merge lock, to a coding agent (1.0 beta or later)",
         "symfony/browser-kit": "For RouteSmokeTesting, the route smoke test of a test kernel (8.2 or later)",
         "symfony/framework-bundle": "For RouteSmokeTesting, the route smoke test of a test kernel (8.2 or later)",
         "symfony/http-client": "For HttpRecording, to record and replay the HTTP exchanges of integration tests (8.2 or later)",
@@ -73,12 +76,21 @@
     ],
     "config": {
         "allow-plugins": {
-            "bamarni/composer-bin-plugin": true
+            "bamarni/composer-bin-plugin": true,
+            "symfony/ai-mate-composer-plugin": false
         },
         "process-timeout": 0,
         "sort-packages": true
     },
     "extra": {
+        "ai-mate": {
+            "includes": [
+                "resources/mate/services.php"
+            ],
+            "scan-dirs": [
+                "src/Mate"
+            ]
+        },
         "bamarni-bin": {
             "bin-links": false,
             "forward-command": true,

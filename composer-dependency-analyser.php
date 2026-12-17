@@ -28,6 +28,10 @@ return new Configuration()
     // parser it ships; it is required here in development only, for the tests of those rules.
     ->ignoreErrorsOnPath(__DIR__.'/src/PhpStan', [ErrorType::DEV_DEPENDENCY_IN_PROD, ErrorType::SHADOW_DEPENDENCY])
 
+    // The tools of `Mate` run inside Symfony AI Mate, which the project installs in development and which brings the
+    // attribute and the container of `resources/mate/services.php`; it is required here in development only.
+    ->ignoreErrorsOnPath(__DIR__.'/src/Mate', [ErrorType::DEV_DEPENDENCY_IN_PROD])
+
     // The applications the script of doctrine:audit is tested on load from `vendor-bin/doctrine-doctor`, with Doctrine,
     // in the process the test starts: this package's autoloader never loads them.
     ->ignoreUnknownClassesRegex('~^Phil\\\\DevTools\\\\Fixtures\\\\DoctrineAudit\\\\~');

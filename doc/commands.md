@@ -85,6 +85,25 @@ the `merge_commit`.
 The commands these run — Composer, the tests, the linters, git — write their output to the error output in JSON, never
 into the document.
 
+## Symfony AI Mate
+
+`phil/dev-tools` is an extension of [Symfony AI Mate](https://symfony.com/doc/current/ai/components/mate.html), the
+command line that gives a coding agent the tools of a project: `extra.ai-mate` of its `composer.json` points Mate at
+`src/Mate/` and at `resources/mate/services.php`. A project that has installed Mate in development (`composer require
+--dev symfony/ai-mate`, 1.0 beta or later) enables it in `mate/extensions.php` or with `vendor/bin/mate discover`.
+
+| Tool | What it returns |
+|---|---|
+| `phil-dev-check-packages` | The JSON report of `phil-dev check-packages`, of the packages given or all of them. Slow: it installs each package. |
+| `phil-dev-check-docs` | The JSON report of `phil-dev check-docs`. |
+| `phil-dev-merge-lock` | Whether a `merge-lot` holds the merge lock: its lot, branch, process and start, the seconds it has not moved, and why another merge could take it over. |
+
+```shell
+vendor/bin/mate tools:call phil-dev-merge-lock
+```
+
+The reports name packages, files, lines and rules; they hold no content of a file, no secret and no personal data.
+
 ## init
 
 Writes, if missing: `phil-dev.php`, `.php-cs-fixer.dist.php`, `rector.php`, `arkitect.php`, `phpstan.neon`,

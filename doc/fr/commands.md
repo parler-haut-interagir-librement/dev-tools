@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e8fb257977b229947d44620ba627faa6ad0865b315633c99cbd9d674d3ae419d -->
+<!-- phil-dev source-sha256=9d2eba60da7f1b7dd4ef6f43c76be3b3c5c122ef98e875adb19dd52ca5ac3437 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -85,6 +85,27 @@ avec `passed` et sa `duration_seconds`, le `lock` (son `file`, son `holder` et l
 
 Les commandes qu'elles exécutent — Composer, les tests, les correcteurs, git — écrivent leur sortie sur la sortie
 d'erreur en JSON, jamais dans le document.
+
+## Symfony AI Mate
+
+`phil/dev-tools` est une extension de [Symfony AI Mate](https://symfony.com/doc/current/ai/components/mate.html), la
+ligne de commande qui donne à un agent de code les outils d'un projet : l'`extra.ai-mate` de son `composer.json`
+dirige Mate vers `src/Mate/` et `resources/mate/services.php`. Un projet qui a installé Mate en développement
+(`composer require --dev symfony/ai-mate`, 1.0 bêta ou plus récente) l'active dans `mate/extensions.php` ou par
+`vendor/bin/mate discover`.
+
+| Outil | Ce qu'il rend |
+|---|---|
+| `phil-dev-check-packages` | Le rapport JSON de `phil-dev check-packages`, des paquets donnés ou de tous. Lent : il installe chaque paquet. |
+| `phil-dev-check-docs` | Le rapport JSON de `phil-dev check-docs`. |
+| `phil-dev-merge-lock` | Si un `merge-lot` tient le verrou de fusion : son lot, sa branche, son processus et son début, les secondes depuis son dernier mouvement, et pourquoi une autre fusion pourrait le reprendre. |
+
+```shell
+vendor/bin/mate tools:call phil-dev-merge-lock
+```
+
+Les rapports nomment des paquets, des fichiers, des lignes et des règles ; ils ne contiennent ni le contenu d'un
+fichier, ni secret, ni donnée personnelle.
 
 ## init
 

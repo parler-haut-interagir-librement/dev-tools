@@ -22,3 +22,8 @@ parameters:
             identifier: phil.systemTime
             path: src/Command/MergeLotCommand.php
             count: 2
+        # The age of the merge lock the Mate tool reports, read by an agent at the moment it asks.
+        -
+            identifier: phil.systemTime
+            path: src/Mate/DevToolsCapabilities.php
+            count: 1
