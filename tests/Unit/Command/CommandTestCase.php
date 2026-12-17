@@ -59,6 +59,21 @@ abstract class CommandTestCase extends TestCase
     }
 
     /**
+     * The JSON document a command wrote with `--format=json`, without the duration that changes with each run.
+     *
+     * @return array{command: string, exit_code: int, findings: list<array<string, mixed>>, summary: array<string, mixed>}
+     */
+    protected static function document(string $display): array
+    {
+        /** @var array{command: string, exit_code: int, findings: list<array<string, mixed>>, summary: array<string, mixed>} $document */
+        $document = json_decode($display, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsFloat($document['summary']['duration_seconds']);
+        unset($document['summary']['duration_seconds']);
+
+        return $document;
+    }
+
+    /**
      * Sets an environment variable for the duration of `$test`, then restores it.
      *
      * @template T

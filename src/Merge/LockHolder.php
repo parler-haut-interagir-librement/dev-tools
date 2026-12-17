@@ -41,7 +41,15 @@ final readonly class LockHolder
 
     public function toJson(): string
     {
-        return json_encode(['pid' => $this->pid, 'started' => $this->started, 'lot' => $this->lot, 'branch' => $this->branch], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES)."\n";
+        return json_encode($this->toArray(), \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES)."\n";
+    }
+
+    /**
+     * @return array{pid: int|null, started: string, lot: string, branch: string}
+     */
+    public function toArray(): array
+    {
+        return ['pid' => $this->pid, 'started' => $this->started, 'lot' => $this->lot, 'branch' => $this->branch];
     }
 
     public function describe(): string

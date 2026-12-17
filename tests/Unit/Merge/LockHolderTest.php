@@ -20,6 +20,7 @@ final class LockHolderTest extends TestCase
 
         self::assertSame("{\"pid\":42,\"started\":\"2026-11-25T10:00:00+00:00\",\"lot\":\"r72-merge-lot\",\"branch\":\"b/r72-merge-lot\"}\n", $holder->toJson());
         self::assertEquals($holder, LockHolder::fromJson($holder->toJson()));
+        self::assertSame(['pid' => 42, 'started' => '2026-11-25T10:00:00+00:00', 'lot' => 'r72-merge-lot', 'branch' => 'b/r72-merge-lot'], $holder->toArray());
         self::assertSame('lot r72-merge-lot (branch b/r72-merge-lot, PID 42, started 2026-11-25T10:00:00+00:00)', $holder->describe());
     }
 

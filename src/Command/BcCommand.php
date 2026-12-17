@@ -7,6 +7,8 @@ namespace Phil\DevTools\Command;
 use Override;
 use Phil\DevTools\Exception\InvalidManifest;
 use Phil\DevTools\Files;
+use Phil\DevTools\Report\Report;
+use Phil\DevTools\Report\Severity;
 use Phil\DevTools\Workspace\Package;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
@@ -28,6 +30,9 @@ use Symfony\Component\Console\Output\OutputInterface;
     the monorepo, and the checker runs there. --package narrows the members; a member without a split repository is
     left out. The checker checks out and installs two revisions of each package, so it runs as its own script, before
     each release.
+
+    With --format=json, each break the checker reports ([BC] REMOVED: …) is an error whose rule is its kind
+    (bc-removed), and a package left out or without a tag a notice.
     TXT)]
 final class BcCommand extends WorkspaceCommand
 {
@@ -39,12 +44,15 @@ final class BcCommand extends WorkspaceCommand
     {
         $this
             ->addArgument('arguments', InputArgument::IS_ARRAY, 'More arguments for the checker, after --')
-            ->addOption('package', 'p', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'In a monorepo: a member to check, by directory or Composer name; all by default');
+            ->addOption('package', 'p', InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'In a monorepo: a member to check, by directory or Composer name; all by default')
+            ->addFormatOption();
     }
 
     #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $report = $this->report($input, $output);
+        $output = $report->text;
         $workspace = $this->workspace();
         $root = $workspace->root;
         $pattern = $root->manifest->get('bc', 'tags') ?? '*';
@@ -58,15 +66,16 @@ final class BcCommand extends WorkspaceCommand
         // A worktree's .git is a file: git itself says where the top level is.
         if (!$toplevel->successful() || realpath(trim($toplevel->output)) !== realpath($root->dir)) {
             $output->writeln('Not the root of a git repository: nothing to compare.');
+            $report->add(Severity::Notice, 'bc-no-repository', 'Not the root of a git repository: nothing to compare.');
 
-            return self::SUCCESS;
+            return $report->close(self::SUCCESS);
         }
 
         /** @var list<string> $arguments */
         $arguments = $input->getArgument('arguments');
 
         if (!$workspace->isMonorepo()) {
-            return $this->checkPackage($output, $pattern, $arguments);
+            return $report->close($this->checkPackage($report, $pattern, $arguments));
         }
 
         /** @var list<string> $names */
@@ -74,44 +83,46 @@ final class BcCommand extends WorkspaceCommand
         $status = self::SUCCESS;
 
         foreach ($workspace->targets($names) as $member) {
-            if (self::SUCCESS !== $this->checkMember($output, $member, $pattern, $arguments)) {
+            if (self::SUCCESS !== $this->checkMember($report, $member, $pattern, $arguments)) {
                 $status = self::FAILURE;
             }
         }
 
-        return $status;
+        return $report->close($status);
     }
 
     /**
      * @param list<string> $arguments
      */
-    private function checkPackage(OutputInterface $output, string $pattern, array $arguments): int
+    private function checkPackage(Report $report, string $pattern, array $arguments): int
     {
+        $package = $this->workspace()->root->name;
         $root = $this->workspace()->root->dir;
         // The tags reachable from HEAD, the highest version first.
         $tags = $this->runner->capture(['git', 'tag', '--list', $pattern, '--merged', 'HEAD', '--sort=-v:refname'], $root)->output;
         $tag = trim(explode("\n", $tags)[0]);
 
         if ('' === $tag) {
-            $output->writeln('No tag yet: no released API to compare with.');
+            $report->text->writeln('No tag yet: no released API to compare with.');
+            $report->add(Severity::Notice, 'bc-no-tag', 'No tag yet: no released API to compare with.', $package);
 
             return self::SUCCESS;
         }
 
-        $output->writeln('Comparing with '.$tag.'.');
+        $report->text->writeln('Comparing with '.$tag.'.');
 
-        return $this->runner->run([$this->tool('bc', 'roave-backward-compatibility-check'), '--from='.$tag, ...$arguments], $root)->exitCode;
+        return $this->compare($report, $package, [$this->tool('bc', 'roave-backward-compatibility-check'), '--from='.$tag, ...$arguments], $root);
     }
 
     /**
      * @param list<string> $arguments
      */
-    private function checkMember(OutputInterface $output, Package $member, string $pattern, array $arguments): int
+    private function checkMember(Report $report, Package $member, string $pattern, array $arguments): int
     {
         $repository = $this->splitRepository($member);
 
         if (null === $repository) {
-            $output->writeln(\sprintf('%s: no split repository (split.repository, or bc.repository at the root): left out.', $member->name));
+            $this->notice($report, $member->name, 'bc-no-repository', 'No split repository (split.repository, or bc.repository at the root): left out.');
 
             return self::SUCCESS;
         }
@@ -120,7 +131,8 @@ final class BcCommand extends WorkspaceCommand
         $remote = $this->runner->capture(['git', 'ls-remote', '--tags', '--refs', $repository], $root->dir);
 
         if (!$remote->successful()) {
-            $output->writeln(\sprintf('%s: cannot read the tags of %s.', $member->name, $repository));
+            $report->text->writeln(\sprintf('%s: cannot read the tags of %s.', $member->name, $repository));
+            $report->add(Severity::Error, 'bc-tags-unreadable', \sprintf('Cannot read the tags of %s.', $repository), $member->name);
 
             return self::FAILURE;
         }
@@ -128,25 +140,60 @@ final class BcCommand extends WorkspaceCommand
         $tag = $this->highestTag($remote->output, $pattern);
 
         if (null === $tag) {
-            $output->writeln(\sprintf('%s: no tag yet in %s: no released API to compare with.', $member->name, $repository));
+            $this->notice($report, $member->name, 'bc-no-tag', \sprintf('No tag yet in %s: no released API to compare with.', $repository));
 
             return self::SUCCESS;
         }
 
-        $output->writeln(\sprintf('%s: comparing with %s of %s.', $member->name, $tag, $repository));
+        $report->text->writeln(\sprintf('%s: comparing with %s of %s.', $member->name, $tag, $repository));
         $scratch = $root->path('var/phil-dev/bc/'.str_replace('/', '-', $member->name));
 
         try {
             if (!$this->prepareScratch($member, $repository, $tag, $scratch)) {
-                $output->writeln(\sprintf('%s: the scratch repository could not be prepared.', $member->name));
+                $report->text->writeln(\sprintf('%s: the scratch repository could not be prepared.', $member->name));
+                $report->add(Severity::Error, 'bc-scratch', 'The scratch repository could not be prepared.', $member->name);
 
                 return self::FAILURE;
             }
 
-            return $this->runner->run([$this->tool('bc', 'roave-backward-compatibility-check'), '--from='.$tag, ...$arguments], $scratch)->exitCode;
+            return $this->compare($report, $member->name, [$this->tool('bc', 'roave-backward-compatibility-check'), '--from='.$tag, ...$arguments], $scratch);
         } finally {
             Files::removeDirectory($scratch);
         }
+    }
+
+    /**
+     * Runs the checker, its output on the terminal, or in JSON read into one finding per break.
+     *
+     * @param non-empty-list<string> $command
+     */
+    private function compare(Report $report, string $package, array $command, string $directory): int
+    {
+        if (!$report->isJson()) {
+            return $this->runner->run($command, $directory)->exitCode;
+        }
+
+        $result = $this->runner->capture($command, $directory, withErrors: true);
+        $breaks = 0;
+
+        foreach (explode("\n", $result->output) as $line) {
+            if (1 === preg_match('{^\[BC\] ([A-Z]+): (.+)$}', trim($line), $match)) {
+                $report->add(Severity::Error, 'bc-'.strtolower($match[1]), $match[2], $package);
+                ++$breaks;
+            }
+        }
+
+        if (!$result->successful() && 0 === $breaks) {
+            $report->add(Severity::Error, 'bc-failed', \sprintf('The checker failed with exit code %d.', $result->exitCode), $package);
+        }
+
+        return $result->exitCode;
+    }
+
+    private function notice(Report $report, string $package, string $rule, string $message): void
+    {
+        $report->text->writeln(\sprintf('%s: %s', $package, lcfirst($message)));
+        $report->add(Severity::Notice, $rule, $message, $package);
     }
 
     /**

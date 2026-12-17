@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=bd683899fd0bd487d76203c929b6b66eabfa02a4ac5542283dceb6ee4d7a3ab8 -->
+<!-- phil-dev source-sha256=e8fb257977b229947d44620ba627faa6ad0865b315633c99cbd9d674d3ae419d -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -45,6 +45,46 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `services up\|down\|env [--permanent]\|test\|record [-- arguments]` | Démarre et arrête MySQL, PostgreSQL et Gotenberg, et y fait pointer les tests. |
 | `php <version> [--build] [-- command]` | Exécute une commande sur une version de PHP de la matrice, dans son image Docker. |
 | `matrix` | Liste les versions de PHP et de Symfony sur lesquelles les paquets sont testés. |
+
+## Le rapport JSON
+
+`check-packages`, `check-docs`, `check-config`, `check-catalogs`, `check-translations`, `lint-docs`, `audit`, `bc` et
+`merge-lot` acceptent `--format=json` : la sortie standard ne contient alors qu'un document JSON, et le code de sortie
+est celui qu'aurait donné le texte. Le texte reste le défaut.
+
+```json
+{
+    "command": "check-docs",
+    "exit_code": 1,
+    "findings": [
+        {"package": "phil/dice", "file": "README.md", "line": 37, "rule": "broken-link", "severity": "error", "message": "SECURITY.md"}
+    ],
+    "summary": {"findings": 1, "errors": 1, "warnings": 0, "notices": 0, "duration_seconds": 0.412}
+}
+```
+
+Chaque constat nomme son paquet, son fichier et sa ligne quand il en a (`null` sinon), sa règle, sa gravité et son
+message. Une `error` fait échouer la commande ; un `warning` est signalé sans la faire échouer, comme une traduction en
+retard ou une convention que `check-config` signale sans `--strict` ; une `notice` dit ce qui a été sauté, comme un
+outil absent ou un paquet sans étiquette. Les règles sont les codes qu'imprime le texte (`broken-link`, `catalog-keys`,
+`translation-late`) et, là où le texte n'en a pas :
+
+| Commande | Règles |
+|---|---|
+| `check-config` | `config-convention`, une erreur sous `--strict` |
+| `check-packages` | `security-files`, `config-convention`, `doctrine-mapping-file`, `archive`, `root-constraint`, `test-database`, `step-failed` |
+| `lint-docs` | `cspell`, `markdownlint` et `vale`, un constat par ligne que signale l'outil (Vale avec `--output=line`) ; `tool-missing` |
+| `audit` | le CVE de chaque avis, sinon son identifiant ; `abandoned` ; lus dans `composer audit --format=json` |
+| `bc` | `bc-removed`, `bc-changed`, `bc-added`… d'après la sorte de chaque rupture `[BC]` ; `bc-failed`, `bc-no-tag`, `bc-no-repository`, `bc-tags-unreadable`, `bc-scratch` |
+| `merge-lot` | `merge-<étape>` pour l'étape qui l'a arrêtée (`merge-gates`, `merge-locked`), `lock-taken-over` |
+
+Le résumé ajoute ce que la commande compte : `catalogs` pour `check-catalogs`, `counts` pour `check-translations`,
+`gate: off` pour un audit désactivé. Celui de `merge-lot` donne le `lot`, la `branch`, les `gates` exécutées, chacune
+avec `passed` et sa `duration_seconds`, le `lock` (son `file`, son `holder` et le détenteur qu'il a repris,
+`taken_over`, s'il y a lieu) et le `merge_commit`.
+
+Les commandes qu'elles exécutent — Composer, les tests, les correcteurs, git — écrivent leur sortie sur la sortie
+d'erreur en JSON, jamais dans le document.
 
 ## init
 

@@ -430,4 +430,47 @@ final class CheckPackagesCommandTest extends CommandTestCase
 
         self::assertSame('vendor/bin/phpunit', $this->runner->commands()[2]);
     }
+
+    public function testTheWarningsAndTheFailuresAsJson(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug/config/doctrine/Slug.orm.xml', '<doctrine-mapping/>');
+        $tester = $this->tester($root, 'check-packages', [new ProcessResult(0), new ProcessResult(1, "Your requirements could not be resolved.\n")]);
+
+        self::assertSame(1, $tester->execute(['packages' => ['slug'], '--format' => 'json'], ['capture_stderr_separately' => true]));
+        self::assertSame([true, true], array_column($this->runner->runs, 'withErrors'));
+        self::assertSame("Your requirements could not be resolved.\n", $tester->getErrorOutput());
+        $document = self::document($tester->getDisplay());
+        self::assertSame([
+            ['package' => 'phil/slug', 'file' => null, 'line' => null, 'rule' => 'security-files', 'severity' => 'warning', 'message' => 'no SECURITY.md (phil-dev split --security-files adds it).'],
+            ['package' => 'phil/slug', 'file' => 'config/doctrine/Slug.orm.xml', 'line' => null, 'rule' => 'doctrine-mapping-file', 'severity' => 'warning', 'message' => 'config/doctrine/Slug.orm.xml maps entities in a file: map them by PHP attributes (#[ORM\\Entity], #[ORM\\Embeddable]).'],
+            ['package' => 'phil/slug', 'file' => null, 'line' => null, 'rule' => 'step-failed', 'severity' => 'error', 'message' => 'composer install failed'],
+        ], $document['findings']);
+        self::assertSame(1, $document['exit_code']);
+    }
+
+    public function testStrictMappingAndConventionsAsJson(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug-bundle/README.md', "# phil/slug-bundle\n\n".SecurityFiles::badge('o', 'slug-bundle')."\n");
+        $this->put($root.'/packages/slug-bundle/SECURITY.md', '# Security Policy');
+        $this->put($root.'/packages/slug-bundle/src/PhilSlugBundle.php', "<?php\n// DefinitionConfigurator\n\$root->children()->scalarNode('separator')->defaultValue('-')->end();\n");
+        $this->put($root.'/packages/slug-bundle/config/doctrine/Slug.orm.xml', '<doctrine-mapping/>');
+        $tester = $this->tester($root, 'check-packages');
+
+        self::assertSame(1, $tester->execute(['packages' => ['slug-bundle'], '--strict-mapping' => true, '--format' => 'json']));
+        $findings = self::document($tester->getDisplay())['findings'];
+        self::assertSame([['config-convention', 'warning'], ['doctrine-mapping-file', 'error']], array_map(null, array_column($findings, 'rule'), array_column($findings, 'severity')));
+    }
+
+    public function testEveryPackagePassesAsJson(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug-bundle/README.md', "# phil/slug-bundle\n\n".SecurityFiles::badge('o', 'slug-bundle')."\n");
+        $this->put($root.'/packages/slug-bundle/SECURITY.md', '# Security Policy');
+        $tester = $this->tester($root, 'check-packages');
+
+        self::assertSame(0, $tester->execute(['packages' => ['slug-bundle'], '--format' => 'json']));
+        self::assertSame([], self::document($tester->getDisplay())['findings']);
+    }
 }

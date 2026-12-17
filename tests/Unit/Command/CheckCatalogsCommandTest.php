@@ -116,4 +116,26 @@ final class CheckCatalogsCommandTest extends CommandTestCase
 
         return $root;
     }
+
+    public function testTheFindingsAsJson(): void
+    {
+        $root = $this->monorepo();
+        $this->put($root.'/packages/alpha/translations/a.en.php', "<?php return ['k' => 'K'];");
+        $tester = $this->tester($root, 'check-catalogs');
+
+        self::assertSame(1, $tester->execute(['--format' => 'json']));
+        $document = self::document($tester->getDisplay());
+        self::assertSame([['package' => 'phil/alpha', 'file' => 'translations/a.en.php', 'line' => null, 'rule' => 'catalog-keys', 'severity' => 'error', 'message' => 'The domain “a” has no fr catalog.']], $document['findings']);
+        self::assertSame(['findings' => 1, 'errors' => 1, 'warnings' => 0, 'notices' => 0, 'catalogs' => 1], $document['summary']);
+    }
+
+    public function testCleanCatalogsAsJson(): void
+    {
+        $tester = $this->tester($this->fixture('catalogs/clean'), 'check-catalogs');
+
+        self::assertSame(0, $tester->execute(['--format' => 'json']));
+        $document = self::document($tester->getDisplay());
+        self::assertSame(0, $document['exit_code']);
+        self::assertSame(8, $document['summary']['catalogs']);
+    }
 }

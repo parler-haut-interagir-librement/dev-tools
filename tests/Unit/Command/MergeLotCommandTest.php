@@ -483,6 +483,99 @@ final class MergeLotCommandTest extends TestCase
         yield 'an empty lot' => [['branch' => 'b/r1-lot', '--lot' => '']];
     }
 
+    #[MaximumDuration(5000)]
+    public function testTheMergeAsJson(): void
+    {
+        $this->lotRepository();
+
+        [$status, $display] = $this->mergeLot(['branch' => 'b/r1-lot', '--format' => 'json']);
+
+        $document = $this->document($display);
+        self::assertSame(0, $status, $display);
+        self::assertSame('merge-lot', $document['command']);
+        self::assertSame([], $document['findings']);
+        self::assertSame('r1-lot', $document['summary']['lot']);
+        self::assertSame('b/r1-lot', $document['summary']['branch']);
+        self::assertSame($this->repositoryGit($this->main, 'rev-parse', 'HEAD'), $document['summary']['merge_commit']);
+        self::assertIsArray($document['summary']['gates']);
+        self::assertSame(['cs', 'phpstan', 'test'], array_column($document['summary']['gates'], 'gate'));
+        self::assertSame([true, true, true], array_column($document['summary']['gates'], 'passed'));
+        self::assertContainsOnlyFloat(array_column($document['summary']['gates'], 'duration_seconds'));
+        self::assertIsArray($document['summary']['lock']);
+        self::assertIsString($document['summary']['lock']['file']);
+        self::assertSame(realpath($this->main).'/.git/fusion-lot.lock', realpath(\dirname($document['summary']['lock']['file'])).'/fusion-lot.lock');
+        self::assertIsArray($document['summary']['lock']['holder']);
+        self::assertSame(['pid' => (int) getmypid(), 'lot' => 'r1-lot', 'branch' => 'b/r1-lot'], array_intersect_key($document['summary']['lock']['holder'], ['pid' => 0, 'lot' => 0, 'branch' => 0]));
+        self::assertNull($document['summary']['lock']['taken_over']);
+    }
+
+    #[MaximumDuration(5000)]
+    public function testAFailedGateAsJson(): void
+    {
+        $this->lotRepository();
+
+        [$status, $display] = $this->mergeLot(['branch' => 'b/r1-lot', '--format' => 'json'], 'phpstan');
+
+        $document = $this->document($display);
+        self::assertSame(7, $status);
+        self::assertSame(7, $document['exit_code']);
+        self::assertSame([['package' => null, 'file' => null, 'line' => null, 'rule' => 'merge-gates', 'severity' => 'error', 'message' => 'The gate phpstan failed. Stopped: a gate failed.']], $document['findings']);
+        self::assertIsArray($document['summary']['gates']);
+        self::assertSame([['cs', true], ['phpstan', false]], array_map(null, array_column($document['summary']['gates'], 'gate'), array_column($document['summary']['gates'], 'passed')));
+        self::assertNull($document['summary']['merge_commit']);
+    }
+
+    #[MaximumDuration(5000)]
+    public function testALockHeldAsJson(): void
+    {
+        $this->lotRepository();
+        file_put_contents($this->main.'/.git/fusion-lot.lock', new LockHolder((int) getmypid(), 'r9-other', 'b/r9-other', 'then')->toJson());
+
+        [$status, $display] = $this->mergeLot(['branch' => 'b/r1-lot', '--format' => 'json']);
+
+        $document = $this->document($display);
+        self::assertSame(3, $status);
+        self::assertSame('merge-locked', $document['findings'][0]['rule']);
+        self::assertIsArray($document['summary']['lock']);
+        self::assertSame(['pid' => (int) getmypid(), 'started' => 'then', 'lot' => 'r9-other', 'branch' => 'b/r9-other'], $document['summary']['lock']['holder']);
+    }
+
+    #[MaximumDuration(5000)]
+    public function testALockTakenOverAsJson(): void
+    {
+        $this->lotRepository();
+        $lock = $this->main.'/.git/fusion-lot.lock';
+        file_put_contents($lock, new LockHolder((int) getmypid(), 'r9-other', 'b/r9-other', 'then')->toJson());
+        touch($lock, time() - 3600);
+
+        [$status, $display] = $this->mergeLot(['branch' => 'b/r1-lot', '--format' => 'json']);
+
+        $document = $this->document($display);
+        self::assertSame(0, $status, $display);
+        self::assertSame(['lock-taken-over', 'warning'], [$document['findings'][0]['rule'], $document['findings'][0]['severity']]);
+        self::assertIsArray($document['summary']['lock']);
+        self::assertSame(['pid' => (int) getmypid(), 'started' => 'then', 'lot' => 'r9-other', 'branch' => 'b/r9-other'], $document['summary']['lock']['taken_over']);
+    }
+
+    public function testInvalidNamesAsJson(): void
+    {
+        [$status, $display] = $this->mergeLot(['branch' => '--force', '--format' => 'json'], root: $this->temporaryDirectory());
+
+        self::assertSame(2, $status);
+        self::assertSame([['package' => null, 'file' => null, 'line' => null, 'rule' => 'merge-usage', 'severity' => 'error', 'message' => 'The branch, the main branch and the lot must be plain names. Stopped: nothing to merge.']], $this->document($display)['findings']);
+    }
+
+    /**
+     * @return array{command: string, exit_code: int, findings: list<array<string, mixed>>, summary: array<string, mixed>}
+     */
+    private function document(string $display): array
+    {
+        /** @var array{command: string, exit_code: int, findings: list<array<string, mixed>>, summary: array<string, mixed>} $document */
+        $document = json_decode($display, true, flags: \JSON_THROW_ON_ERROR);
+
+        return $document;
+    }
+
     /**
      * @param array<string, string> $input
      *

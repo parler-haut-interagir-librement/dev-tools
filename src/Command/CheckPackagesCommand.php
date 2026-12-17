@@ -10,6 +10,8 @@ use Phil\DevTools\Conventions\ConfigurationConventions;
 use Phil\DevTools\Conventions\DoctrineMapping;
 use Phil\DevTools\Files;
 use Phil\DevTools\Matrix\Matrix;
+use Phil\DevTools\Report\Report;
+use Phil\DevTools\Report\Severity;
 use Phil\DevTools\Services\TestDatabases;
 use Phil\DevTools\Services\TestServices;
 use Phil\DevTools\Split\ArchiveRules;
@@ -70,6 +72,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 
     A Doctrine mapping shipped as a file (*.orm.xml, *.orm.yml, *.orm.yaml, *.dcm.xml) is a warning too: entities
     and embeddable classes are mapped by PHP attributes. --strict-mapping makes each one a failure.
+
+    With --format=json, each failure is an error and each warning a warning; the output of Composer, of the analyser
+    and of the tests goes to the error output.
     TXT)]
 final class CheckPackagesCommand extends WorkspaceCommand
 {
@@ -83,16 +88,20 @@ final class CheckPackagesCommand extends WorkspaceCommand
             ->addArgument('packages', InputArgument::IS_ARRAY, 'The packages to check, by directory or Composer name; all by default')
             ->addOption('keep', null, InputOption::VALUE_NONE, 'Keep each temporary copy, to look into a failure')
             ->addOption('symfony', null, InputOption::VALUE_REQUIRED, 'Install each package with a Symfony version of the matrix, "floor" or "next"')
-            ->addOption('strict-mapping', null, InputOption::VALUE_NONE, 'Fail a package that ships a Doctrine mapping as XML or YAML, instead of warning');
+            ->addOption('strict-mapping', null, InputOption::VALUE_NONE, 'Fail a package that ships a Doctrine mapping as XML or YAML, instead of warning')
+            ->addFormatOption();
     }
 
     #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $report = $this->report($input, $output);
+        $output = $report->text;
         $workspace = $this->workspace();
         /** @var list<string> $names */
         $names = $input->getArgument('packages');
         $analyser = $workspace->root->path('vendor/bin/composer-dependency-analyser');
+        /** @var list<array{string, string, string}> $failures the rule, the package and what failed */
         $failures = [];
         $symfony = $input->getOption('symfony');
         $matrix = Matrix::load();
@@ -109,16 +118,12 @@ final class CheckPackagesCommand extends WorkspaceCommand
         foreach ($workspace->targets($names) as $package) {
             $output->writeln('== '.$package->name);
 
-            array_push($failures, ...$this->warn($package, $output, $conventions, $mapping, $strictMapping));
+            array_push($failures, ...$this->warn($package, $report, $conventions, $mapping, $strictMapping));
 
             $composer = json_decode(Files::read($package->path('composer.json')), true);
             $composer = \is_array($composer) ? $composer : [];
 
-            foreach (ArchiveRules::of($package->dir, $composer)->missing($package->dir, $composer) as $missing) {
-                $failures[] = $package->name.': '.$missing;
-            }
-
-            array_push($failures, ...$this->rootConstraintsRefusingTheAlias($root, $package->name, $composer));
+            array_push($failures, ...$this->manifestFailures($package, $composer, $root));
 
             $work = tempnam(sys_get_temp_dir(), 'phil-dev-');
 
@@ -152,14 +157,11 @@ final class CheckPackagesCommand extends WorkspaceCommand
             mkdir($environment['TMPDIR'], recursive: true);
             [$databases, $created] = $this->packageDatabases($workspace, $package);
             $environment = [...$environment, ...$databases];
-            array_push($failures, ...$created);
+            array_push($failures, ...array_map(static fn (string $failure): array => ['test-database', $package->name, $failure], $created));
+            $failed = [] === $created ? $this->firstFailedStep($steps, $work, $environment) : null;
 
-            foreach ([] === $created ? $steps : [] as $step) {
-                if (!$this->runner->run($step, $work, $environment)->successful()) {
-                    $failures[] = \sprintf('%s: %s failed', $package->name, implode(' ', \array_slice($step, 0, 2)));
-
-                    break;
-                }
+            if (null !== $failed) {
+                $failures[] = ['step-failed', $package->name, $failed.' failed'];
             }
 
             if (true === $input->getOption('keep')) {
@@ -172,14 +174,55 @@ final class CheckPackagesCommand extends WorkspaceCommand
         if ([] === $failures) {
             $output->writeln('Every package installs and passes on its own.');
 
-            return self::SUCCESS;
+            return $report->close(self::SUCCESS);
         }
 
-        foreach ($failures as $failure) {
-            $output->writeln($failure);
+        foreach ($failures as [$rule, $name, $failure]) {
+            $output->writeln($name.': '.$failure);
+            $report->add(Severity::Error, $rule, $failure, $name);
         }
 
-        return self::FAILURE;
+        return $report->close(self::FAILURE);
+    }
+
+    /**
+     * Runs the steps in the copy up to the first that fails, named by its first two words; null when all pass.
+     *
+     * @param list<non-empty-list<string>> $steps
+     * @param array<string, string>        $environment
+     */
+    private function firstFailedStep(array $steps, string $work, array $environment): ?string
+    {
+        foreach ($steps as $step) {
+            if (!$this->runner->run($step, $work, $environment)->successful()) {
+                return implode(' ', \array_slice($step, 0, 2));
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What fails the package before it is installed: its archive, and the root's constraints on it.
+     *
+     * @param array<mixed> $composer
+     * @param array<mixed> $root
+     *
+     * @return list<array{string, string, string}> rule, package, problem
+     */
+    private function manifestFailures(Package $package, array $composer, array $root): array
+    {
+        $failures = [];
+
+        foreach (ArchiveRules::of($package->dir, $composer)->missing($package->dir, $composer) as $missing) {
+            $failures[] = ['archive', $package->name, $missing];
+        }
+
+        foreach ($this->rootConstraintsRefusingTheAlias($root, $package->name, $composer) as $refusal) {
+            $failures[] = ['root-constraint', $package->name, $refusal];
+        }
+
+        return $failures;
     }
 
     /**
@@ -205,7 +248,7 @@ final class CheckPackagesCommand extends WorkspaceCommand
 
         $failures = new TestDatabases($this->runner, $workspace->root->dir)->create($database, $servers);
 
-        return [$urls, array_map(static fn (string $failure): string => $package->name.': '.$failure, $failures)];
+        return [$urls, $failures];
     }
 
     /**
@@ -308,7 +351,7 @@ final class CheckPackagesCommand extends WorkspaceCommand
             $constraint = \is_array($root[$section] ?? null) ? $root[$section][$name] ?? null : null;
 
             if (\is_string($constraint) && false === $alias->satisfies($constraint)) {
-                $failures[] = \sprintf("%s: the root's %s asks for %s, which its branch alias %s does not satisfy", $name, $section, $constraint, $alias->alias);
+                $failures[] = \sprintf("the root's %s asks for %s, which its branch alias %s does not satisfy", $section, $constraint, $alias->alias);
             }
         }
 
@@ -415,27 +458,37 @@ final class CheckPackagesCommand extends WorkspaceCommand
      * Writes the warnings of a package: what its split repository would lack, its configuration's conventions, and its
      * Doctrine mapping files, which fail it instead under `--strict-mapping`.
      *
-     * @return list<string> the failures
+     * @return list<array{string, string, string}> the failures: rule, package, problem
      */
-    private function warn(Package $package, OutputInterface $output, ConfigurationConventions $conventions, DoctrineMapping $mapping, bool $strictMapping): array
+    private function warn(Package $package, Report $report, ConfigurationConventions $conventions, DoctrineMapping $mapping, bool $strictMapping): array
     {
         $failures = [];
 
-        foreach ([...$this->securityWarnings($package), ...$conventions->check($package)] as $warning) {
-            $output->writeln('   warning: '.$warning);
+        foreach ($this->securityWarnings($package) as $warning) {
+            $this->warning($report, 'security-files', $package, $warning);
+        }
+
+        foreach ($conventions->check($package) as $warning) {
+            $this->warning($report, 'config-convention', $package, $warning);
         }
 
         foreach ($mapping->files($package) as $file) {
             $problem = $file.' maps entities in a file: map them by PHP attributes (#[ORM\\Entity], #[ORM\\Embeddable]).';
 
             if ($strictMapping) {
-                $failures[] = $package->name.': '.$problem;
+                $failures[] = ['doctrine-mapping-file', $package->name, $problem];
             } else {
-                $output->writeln('   warning: '.$problem);
+                $this->warning($report, 'doctrine-mapping-file', $package, $problem, $file);
             }
         }
 
         return $failures;
+    }
+
+    private function warning(Report $report, string $rule, Package $package, string $warning, ?string $file = null): void
+    {
+        $report->text->writeln('   warning: '.$warning);
+        $report->add(Severity::Warning, $rule, $warning, $package->name, $file);
     }
 
     /**

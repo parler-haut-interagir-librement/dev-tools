@@ -278,4 +278,73 @@ final class BcCommandTest extends CommandTestCase
 
         return $root;
     }
+
+    public function testTheBreaksAsJson(): void
+    {
+        $root = $this->package(['bc' => ['tags' => 'v*']]);
+        $breaks = "Comparing from v1.2.0 to HEAD\n[BC] REMOVED: Class Phil\\Example\\Card has been deleted\n  [BC] CHANGED: The return type of Phil\\Example\\Dice#roll() changed\n2 backwards-incompatible changes detected\n";
+        $tester = $this->tester($root, 'bc', [new ProcessResult(0, $root), new ProcessResult(0, "v1.2.0\n"), new ProcessResult(3, $breaks)]);
+
+        self::assertSame(3, $tester->execute(['--format' => 'json']));
+        self::assertTrue($this->runner->runs[2]['withErrors']);
+        $document = self::document($tester->getDisplay());
+        self::assertSame([
+            ['package' => 'phil/example', 'file' => null, 'line' => null, 'rule' => 'bc-removed', 'severity' => 'error', 'message' => 'Class Phil\\Example\\Card has been deleted'],
+            ['package' => 'phil/example', 'file' => null, 'line' => null, 'rule' => 'bc-changed', 'severity' => 'error', 'message' => 'The return type of Phil\\Example\\Dice#roll() changed'],
+        ], $document['findings']);
+        self::assertSame(3, $document['exit_code']);
+    }
+
+    public function testAFailureWithoutABreakAsJson(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'bc', [new ProcessResult(0, $root), new ProcessResult(0, "1.0.0\n"), new ProcessResult(255, "Fatal\n")]);
+
+        self::assertSame(255, $tester->execute(['--format' => 'json']));
+        self::assertSame([['package' => 'phil/example', 'file' => null, 'line' => null, 'rule' => 'bc-failed', 'severity' => 'error', 'message' => 'The checker failed with exit code 255.']], self::document($tester->getDisplay())['findings']);
+    }
+
+    public function testNoBreakAsJson(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'bc', [new ProcessResult(0, $root), new ProcessResult(0, "1.0.0\n"), new ProcessResult(0, "No backwards-incompatible changes detected\n")]);
+
+        self::assertSame(0, $tester->execute(['--format' => 'json']));
+        self::assertSame([], self::document($tester->getDisplay())['findings']);
+    }
+
+    public function testTheNoticesAndTheUnreadableTagsAsJson(): void
+    {
+        $root = $this->monorepo(['repository' => self::TEMPLATE]);
+        $tester = $this->tester($root, 'bc', [new ProcessResult(0, $root), new ProcessResult(128, ''), new ProcessResult(0, '')]);
+
+        self::assertSame(1, $tester->execute(['--format' => 'json']));
+        self::assertSame([
+            ['package' => 'phil/slug', 'file' => null, 'line' => null, 'rule' => 'bc-tags-unreadable', 'severity' => 'error', 'message' => 'Cannot read the tags of https://example.test/phil/slug.git.'],
+            ['package' => 'phil/slug-bundle', 'file' => null, 'line' => null, 'rule' => 'bc-no-tag', 'severity' => 'notice', 'message' => 'No tag yet in https://example.test/phil/slug-bundle.git: no released API to compare with.'],
+        ], self::document($tester->getDisplay())['findings']);
+    }
+
+    public function testOutsideARepositoryAndWithoutATagAsJson(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'bc', [new ProcessResult(128, '')]);
+
+        self::assertSame(0, $tester->execute(['--format' => 'json']));
+        self::assertSame('bc-no-repository', self::document($tester->getDisplay())['findings'][0]['rule']);
+
+        $tester = $this->tester($root, 'bc', [new ProcessResult(0, $root."\n"), new ProcessResult(0, '')]);
+
+        self::assertSame(0, $tester->execute(['--format' => 'json']));
+        self::assertSame(['package' => 'phil/example', 'file' => null, 'line' => null, 'rule' => 'bc-no-tag', 'severity' => 'notice', 'message' => 'No tag yet: no released API to compare with.'], self::document($tester->getDisplay())['findings'][0]);
+    }
+
+    public function testAMemberLeftOutAsJson(): void
+    {
+        $root = $this->monorepo([]);
+        $tester = $this->tester($root, 'bc', [new ProcessResult(0, $root)]);
+
+        self::assertSame(0, $tester->execute(['--package' => ['slug'], '--format' => 'json']));
+        self::assertSame(['package' => 'phil/slug', 'file' => null, 'line' => null, 'rule' => 'bc-no-repository', 'severity' => 'notice', 'message' => 'No split repository (split.repository, or bc.repository at the root): left out.'], self::document($tester->getDisplay())['findings'][0]);
+    }
 }

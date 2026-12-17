@@ -33,12 +33,16 @@ final class CheckCatalogsCommand extends WorkspaceCommand
     #[Override]
     protected function configure(): void
     {
-        $this->addArgument('packages', InputArgument::IS_ARRAY, 'The packages to check, by directory or Composer name; all by default');
+        $this
+            ->addArgument('packages', InputArgument::IS_ARRAY, 'The packages to check, by directory or Composer name; all by default')
+            ->addFormatOption();
     }
 
     #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $report = $this->report($input, $output);
+        $output = $report->text;
         $checker = new CatalogChecker();
         /** @var list<string> $names */
         $names = $input->getArgument('packages');
@@ -62,6 +66,7 @@ final class CheckCatalogsCommand extends WorkspaceCommand
 
                 foreach ($findings as $finding) {
                     $output->writeln((string) $finding);
+                    $report->addFinding($package->name, $finding);
                 }
             }
         } finally {
@@ -70,6 +75,8 @@ final class CheckCatalogsCommand extends WorkspaceCommand
 
         $output->writeln(\sprintf('%d catalog%s checked: %d finding%s.', $read, 1 === $read ? '' : 's', $failed, 1 === $failed ? '' : 's'));
 
-        return 0 === $failed ? self::SUCCESS : self::FAILURE;
+        $report->summarize('catalogs', $read);
+
+        return $report->close(0 === $failed ? self::SUCCESS : self::FAILURE);
     }
 }

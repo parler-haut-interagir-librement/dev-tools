@@ -6,6 +6,7 @@ namespace Phil\DevTools\Command;
 
 use Override;
 use Phil\DevTools\Conventions\ConfigurationConventions;
+use Phil\DevTools\Report\Severity;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -30,12 +31,16 @@ final class CheckConfigCommand extends WorkspaceCommand
     {
         $this
             ->addArgument('packages', InputArgument::IS_ARRAY, 'The packages to check, by directory or Composer name; all by default')
-            ->addOption('strict', null, InputOption::VALUE_NONE, 'Fail when a package strays from the conventions');
+            ->addOption('strict', null, InputOption::VALUE_NONE, 'Fail when a package strays from the conventions')
+            ->addFormatOption();
     }
 
     #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $report = $this->report($input, $output);
+        $output = $report->text;
+        $strict = true === $input->getOption('strict');
         $conventions = new ConfigurationConventions();
         /** @var list<string> $names */
         $names = $input->getArgument('packages');
@@ -52,6 +57,7 @@ final class CheckConfigCommand extends WorkspaceCommand
 
             foreach ($warnings as $warning) {
                 $output->writeln('   warning: '.$warning);
+                $report->add($strict ? Severity::Error : Severity::Warning, 'config-convention', $warning, $package->name);
                 ++$count;
             }
         }
@@ -59,11 +65,11 @@ final class CheckConfigCommand extends WorkspaceCommand
         if (0 === $count) {
             $output->writeln('Every bundle configuration follows the conventions.');
 
-            return self::SUCCESS;
+            return $report->close(self::SUCCESS);
         }
 
         $output->writeln(\sprintf('%d warnings on the configuration conventions.', $count));
 
-        return true === $input->getOption('strict') ? self::FAILURE : self::SUCCESS;
+        return $report->close($strict ? self::FAILURE : self::SUCCESS);
     }
 }

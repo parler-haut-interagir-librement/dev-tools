@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=b933f3cf90ce8fe124c409ffc7e6b4e0dcfcbb9473751732b854cc8b6ae65440 -->
+<!-- phil-dev source-sha256=72f6fb91f493529837bf5530e29c0e03b9be81e0499e8b37f261b07b65341e5b -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -14,6 +14,11 @@ La prochaine version est la 0.8.0-alpha.
 
 ### Ajouté
 
+- `--format=json` sur `check-packages`, `check-docs`, `check-config`, `check-catalogs`, `check-translations`,
+  `lint-docs`, `audit`, `bc` et `merge-lot` : un document JSON sur la sortie standard, un objet par constat (paquet,
+  fichier, ligne, règle, gravité, message) et un résumé, le code de sortie inchangé ; la sortie des commandes qu'elles
+  exécutent va sur la sortie d'erreur. Le résumé de `merge-lot` donne les portes passées et échouées avec leur durée,
+  le verrou et le commit de fusion. Le texte reste le défaut. Voir `doc/commands.md`.
 - `phil-dev doctrine:audit`, et le script `doctrine:audit` qu'écrit `init`, exécutent le `doctrine:doctor:analyze` de
   `ahmed-bhs/doctrine-doctor` dans chaque application de test fonctionnel des paquets qui requièrent `doctrine/orm` ou
   `doctrine/doctrine-bundle`, Doctrine Doctor ajouté aux bundles qu'enregistre le noyau. Le premier passage sur un

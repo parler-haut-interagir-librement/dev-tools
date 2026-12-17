@@ -30,12 +30,15 @@ final class CheckDocsCommand extends WorkspaceCommand
     {
         $this
             ->addArgument('packages', InputArgument::IS_ARRAY, 'The packages to check, by directory or Composer name; all by default')
-            ->addOption('forbid', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, "A regular expression of a term no package names, besides those of the root's docs.forbidden");
+            ->addOption('forbid', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, "A regular expression of a term no package names, besides those of the root's docs.forbidden")
+            ->addFormatOption();
     }
 
     #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $report = $this->report($input, $output);
+        $output = $report->text;
         $workspace = $this->workspace();
         /** @var list<string> $names */
         $names = $input->getArgument('packages');
@@ -47,6 +50,7 @@ final class CheckDocsCommand extends WorkspaceCommand
         foreach ($workspace->targets($names) as $package) {
             foreach ($checker->check($package) as $finding) {
                 $output->writeln(\sprintf('%s: %s', '' === $package->relative ? $package->name : $package->relative, $finding));
+                $report->addFinding($package->name, $finding);
                 ++$count;
             }
         }
@@ -54,11 +58,11 @@ final class CheckDocsCommand extends WorkspaceCommand
         if (0 === $count) {
             $output->writeln('The documentation passes every check.');
 
-            return self::SUCCESS;
+            return $report->close(self::SUCCESS);
         }
 
         $output->writeln(\sprintf('%d finding%s.', $count, 1 === $count ? '' : 's'));
 
-        return self::FAILURE;
+        return $report->close(self::FAILURE);
     }
 }
