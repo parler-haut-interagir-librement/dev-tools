@@ -30,6 +30,7 @@ final class LintDocsCommandTest extends CommandTestCase
             $path.'/vale --config='.$docs.'/vale.ini '.$files,
         ], $this->runner->commands());
         self::assertSame([$root, $root, $root], array_column($this->runner->runs, 'directory'));
+        self::assertSame([false, false, false], array_column($this->runner->runs, 'capture'));
         self::assertSame("== phil/example\n", $tester->getDisplay());
         self::assertFileExists($docs.'/vale.ini');
         self::assertStringContainsString('"language": "en,en-GB"', (string) file_get_contents($docs.'/cspell-phil-example.json'));

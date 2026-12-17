@@ -69,6 +69,14 @@ final class DevToolsCapabilitiesTest extends TestCase
         self::assertSame([\PHP_BINARY.' /tools/phil-dev check-packages --format=json --no-interaction'], $runner->commands());
     }
 
+    public function testThePhilDevOfThePackageByDefault(): void
+    {
+        $runner = new RecordingRunner([new ProcessResult(0, '{}')]);
+        new DevToolsCapabilities('/project', $runner)->checkDocs();
+
+        self::assertSame(realpath(\dirname(__DIR__, 3).'/bin/phil-dev'), realpath($runner->runs[0]['command'][1]));
+    }
+
     public function testTheMergeLockHeld(): void
     {
         $git = $this->temporaryDirectory();

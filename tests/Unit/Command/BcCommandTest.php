@@ -264,6 +264,15 @@ final class BcCommandTest extends CommandTestCase
         self::assertDirectoryDoesNotExist($scratch);
     }
 
+    public function testTheScratchRepositoryCannotBePreparedAsJson(): void
+    {
+        $root = $this->monorepo(['repository' => self::TEMPLATE]);
+        $tester = $this->tester($root, 'bc', [new ProcessResult(0, $root), new ProcessResult(0, "aaa1\trefs/tags/0.1.0\n"), new ProcessResult(128), new ProcessResult(0, 'tree')]);
+
+        self::assertSame(1, $tester->execute(['--package' => ['slug'], '--format' => 'json']));
+        self::assertSame([['package' => 'phil/slug', 'file' => null, 'line' => null, 'rule' => 'bc-scratch', 'severity' => 'error', 'message' => 'The scratch repository could not be prepared.']], self::document($tester->getDisplay())['findings']);
+    }
+
     /**
      * A monorepo of two members, slug and slug-bundle, whose root's phil-dev.php holds the bc section given; git is
      * not run, so no repository is made.

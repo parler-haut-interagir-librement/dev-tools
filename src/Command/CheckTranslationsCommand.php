@@ -73,7 +73,7 @@ final class CheckTranslationsCommand extends WorkspaceCommand
         foreach ($checks as [$package, $label, $findings]) {
             if (!$checker->blocks($package, $workspace->root)) {
                 $counts['advisory'] += \count($findings);
-                $this->addAll($report, $package->name, $findings, advisory: true, twinsBlock: false);
+                $this->addAll($report, $package->name, $findings, null);
                 $this->summarize($output, $label, $findings);
 
                 continue;
@@ -81,7 +81,7 @@ final class CheckTranslationsCommand extends WorkspaceCommand
 
             $twinsBlock = $requireTwins || $checker->twinsBlock($package, $workspace->root);
             $missing = [];
-            $this->addAll($report, $package->name, $findings, advisory: false, twinsBlock: $twinsBlock);
+            $this->addAll($report, $package->name, $findings, $twinsBlock);
 
             foreach ($findings as $finding) {
                 if (TranslationChecker::TWIN_MISSING === $finding->code && !$twinsBlock && !$output->isVerbose()) {
@@ -118,15 +118,16 @@ final class CheckTranslationsCommand extends WorkspaceCommand
     }
 
     /**
-     * Every finding, summed-up ones included: a notice in an advisory package, else an error unless it fails nothing.
+     * Every finding, summed-up ones included: a notice in an advisory package, whose twins block nothing (null), else an
+     * error unless it fails nothing.
      *
      * @param list<Finding> $findings
      */
-    private function addAll(Report $report, string $package, array $findings, bool $advisory, bool $twinsBlock): void
+    private function addAll(Report $report, string $package, array $findings, ?bool $twinsBlock): void
     {
         foreach ($findings as $finding) {
             $report->addFinding($package, $finding, match (true) {
-                $advisory => Severity::Notice,
+                null === $twinsBlock => Severity::Notice,
                 TranslationChecker::LATE === $finding->code, TranslationChecker::TWIN_MISSING === $finding->code && !$twinsBlock => Severity::Warning,
                 default => Severity::Error,
             });

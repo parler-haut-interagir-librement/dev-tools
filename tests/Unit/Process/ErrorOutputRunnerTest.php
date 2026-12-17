@@ -43,7 +43,11 @@ final class ErrorOutputRunnerTest extends TestCase
         $errors = new BufferedOutput();
 
         self::assertSame('read', new ErrorOutputRunner($inner, $errors)->capture(['git', 'log'], '/root', ['A' => 'b'], true)->output);
-        self::assertSame([['command' => ['git', 'log'], 'directory' => '/root', 'environment' => ['A' => 'b'], 'capture' => true, 'withErrors' => true, 'timeout' => null]], $inner->runs);
+        new ErrorOutputRunner($inner, $errors)->capture(['git', 'status'], '/root');
+        self::assertSame([
+            ['command' => ['git', 'log'], 'directory' => '/root', 'environment' => ['A' => 'b'], 'capture' => true, 'withErrors' => true, 'timeout' => null],
+            ['command' => ['git', 'status'], 'directory' => '/root', 'environment' => [], 'capture' => true, 'withErrors' => false, 'timeout' => null],
+        ], $inner->runs);
         self::assertSame('', $errors->fetch());
     }
 }

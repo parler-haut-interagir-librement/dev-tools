@@ -94,17 +94,18 @@ final class MergeLock
      */
     public function inspect(int $now): ?array
     {
-        if (!is_file($this->path)) {
+        clearstatcache(true, $this->path);
+        $moved = @filemtime($this->path);
+
+        if (false === $moved) {
             return null;
         }
 
         $holder = $this->read();
-        clearstatcache(true, $this->path);
-        $moved = @filemtime($this->path);
 
         return [
             'holder' => $holder->toArray(),
-            'idle_seconds' => false === $moved ? 0 : max(0, $now - $moved),
+            'idle_seconds' => max(0, $now - $moved),
             'stale' => $this->staleness($holder, $now),
         ];
     }

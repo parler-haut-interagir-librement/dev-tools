@@ -70,12 +70,29 @@ final class ReportTest extends TestCase
         $output = new BufferedOutput();
         $report = Report::open('audit', $this->input(['--format' => 'json']), $output);
         $report->add(Severity::Error, 'r', 'Clé à https://ph-il.ca/a');
+        $report->summarize('ratio', 2.0);
 
         self::assertSame(0, $report->close(0));
         $json = $output->fetch();
         self::assertStringContainsString("\n    \"command\": \"audit\",\n", $json);
         self::assertStringContainsString('"message": "Clé à https://ph-il.ca/a"', $json);
+        self::assertStringContainsString('"ratio": 2.0', $json);
         self::assertStringEndsWith("}\n", $json);
+    }
+
+    public function testTheDurationIsInSecondsSinceTheReportOpened(): void
+    {
+        $output = new BufferedOutput();
+        $report = Report::open('bc', $this->input(['--format' => 'json']), $output);
+        usleep(20_000);
+        $report->close(0);
+        $document = json_decode($output->fetch(), true, flags: \JSON_THROW_ON_ERROR);
+
+        self::assertIsArray($document);
+        self::assertIsArray($document['summary']);
+        self::assertIsFloat($document['summary']['duration_seconds']);
+        self::assertGreaterThanOrEqual(0.02, $document['summary']['duration_seconds']);
+        self::assertLessThan(0.9, $document['summary']['duration_seconds']);
     }
 
     public function testAnEmptyReportCountsNothing(): void

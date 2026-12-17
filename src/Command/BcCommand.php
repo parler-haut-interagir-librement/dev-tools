@@ -174,16 +174,16 @@ final class BcCommand extends WorkspaceCommand
         }
 
         $result = $this->runner->capture($command, $directory, withErrors: true);
-        $breaks = 0;
+        $broken = false;
 
         foreach (explode("\n", $result->output) as $line) {
             if (1 === preg_match('{^\[BC\] ([A-Z]+): (.+)$}', trim($line), $match)) {
                 $report->add(Severity::Error, 'bc-'.strtolower($match[1]), $match[2], $package);
-                ++$breaks;
+                $broken = true;
             }
         }
 
-        if (!$result->successful() && 0 === $breaks) {
+        if (!$result->successful() && !$broken) {
             $report->add(Severity::Error, 'bc-failed', \sprintf('The checker failed with exit code %d.', $result->exitCode), $package);
         }
 

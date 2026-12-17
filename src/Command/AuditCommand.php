@@ -59,8 +59,7 @@ final class AuditCommand extends WorkspaceCommand
 
         if (!\is_array($audit)) {
             $report->add(Severity::Error, 'audit-unreadable', 'composer audit wrote no JSON.');
-
-            return;
+            $audit = [];
         }
 
         foreach (\is_array($audit['advisories'] ?? null) ? $audit['advisories'] : [] as $package => $advisories) {
