@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=1090fe1ab0c48e66c29892a4b32379539edaadeeac635dfd81c640ca6ef187d7 -->
+<!-- phil-dev source-sha256=5d48b8b7a5d7983068ce602018f124c40bb60fb0c104cad2a8e84c1228b6651c -->
 # Vrais serveurs
 
 Les tests d'intégration d'un paquet s'exécutent contre de vrais serveurs quand leur URL est dans l'environnement, et
@@ -12,7 +12,8 @@ vendor/bin/phil-dev services down
 ```
 
 `resources/compose.yaml` contient les serveurs, sous le nom de projet `phil-dev-tools`, liés à 127.0.0.1, avec leurs
-données en tmpfs : ils démarrent vides et ne laissent rien derrière eux.
+données en tmpfs : ils démarrent vides et ne laissent rien derrière eux. Ils redémarrent avec Docker jusqu'à
+`services down`.
 
 | Serveur | Image | Port | Variable | Valeur donnée par `services env` |
 |---|---|---|---|---|
@@ -32,6 +33,33 @@ sans partager une table. `services up` la crée sur MySQL et PostgreSQL une fois
 et `services record` la créent avant de s'exécuter ; lancés depuis un autre worktree, ils créent la sienne. Un serveur
 dont la variable est déjà fixée ne reçoit rien : une URL fixée à la main nomme sa base. Les bases partent avec le tmpfs
 des serveurs à `services down`. Valkey garde la base 15 pour toutes les extractions.
+
+## Les URL permanentes
+
+`services env --permanent` affiche les URL à garder dans un profil de shell, une fois pour toutes les extractions :
+elles nomment `phil_test` elle-même, sur les ports fixes des serveurs.
+
+```sh
+export PHIL_TEST_MYSQL_URL='mysql://phil:phil@127.0.0.1:13306/phil_test?serverVersion=8.4'
+export PHIL_TEST_POSTGRESQL_URL='postgresql://phil:phil@127.0.0.1:15432/phil_test?serverVersion=17'
+```
+
+Les commandes qui lancent des tests n'emploient jamais une URL permanente telle quelle : `services test` et
+`services record` lui donnent la base de l'extraction, créée comme plus haut, et `check-packages` la base de chaque
+paquet. Une URL qui nomme une autre base est transmise telle qu'elle est fixée.
+
+Le compte des tests de MySQL peut créer les bases `phil_test_` suivies d'un suffixe : l'image l'accorde à `phil` au
+démarrage du serveur, depuis `resources/services/mysql/grants.sql`, et `services up` l'accorde de nouveau à un serveur
+démarré avant. Sur PostgreSQL, `phil` est le propriétaire du serveur. Un amorçage de tests peut alors donner à chaque
+processus de ParaTest une base à lui, créée quand elle manque, puisqu'un serveur redémarré est vide.
+
+## Une base par paquet
+
+Les tests d'intégration des paquets d'un monodépôt créent, remplissent et suppriment des tables aux mêmes noms. Lancés
+en même temps sur une même base, ils suppriment les tables les uns des autres au milieu d'un test. Avec une URL
+permanente, `check-packages` donne à la copie de chaque paquet une base à elle, `phil_test_`, le nom du paquet et une
+empreinte du paquet et de la racine, comme `phil_test_audit_bundle_1a2b3c4d`, créée sur les serveurs de `services` avant
+ses tests. Une base qui ne peut pas être créée fait échouer le paquet, sans lancer ses tests.
 
 Valkey s'exécute sans persistance, ni instantané ni fichier en ajout seul. `PHIL_TEST_VALKEY_URL` est un DSN de la
 forme `redis://host:port/database` que lisent les clients de Valkey, et nomme la base 15 : un test peut vider la base

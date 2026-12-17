@@ -8,6 +8,7 @@ use Phil\DevTools\Command\CheckPackagesCommand;
 use Phil\DevTools\Exception\InvalidManifest;
 use Phil\DevTools\Matrix\Matrix;
 use Phil\DevTools\Process\ProcessResult;
+use Phil\DevTools\Services\TestServices;
 use Phil\DevTools\Split\SecurityFiles;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -227,6 +228,35 @@ final class CheckPackagesCommandTest extends CommandTestCase
             $tester->getDisplay(),
         );
         self::assertCount(4, $this->runner->runs);
+    }
+
+    public function testAPermanentUrlGivesEachPackageItsOwnDatabase(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug/SECURITY.md', '# Security Policy');
+        $tester = $this->tester($root, 'check-packages');
+
+        $status = $this->withEnvironment('PHIL_TEST_MYSQL_URL', 'mysql://phil:phil@127.0.0.1:13306/phil_test?serverVersion=8.4', fn (): int => $this->withEnvironment('PHIL_TEST_POSTGRESQL_URL', 'postgresql://elsewhere/db', static fn (): int => $tester->execute(['packages' => ['slug']])));
+
+        self::assertSame(0, $status);
+        $database = TestServices::packageDatabase((string) realpath($root), 'phil/slug');
+        self::assertSame('docker compose --file '.TestServices::composeFile().' --project-name phil-dev-tools exec -T mysql mysql -uroot -pphil -e CREATE DATABASE IF NOT EXISTS `'.$database.'`; '.TestServices::MYSQL_GRANT, $this->runner->commands()[0]);
+        self::assertSame($root, $this->runner->runs[0]['directory']);
+        self::assertSame('vendor/bin/phpunit --no-configuration tests', $this->runner->commands()[4]);
+        self::assertSame('mysql://phil:phil@127.0.0.1:13306/'.$database.'?serverVersion=8.4', $this->runner->runs[4]['environment']['PHIL_TEST_MYSQL_URL']);
+        self::assertArrayNotHasKey('PHIL_TEST_POSTGRESQL_URL', $this->runner->runs[4]['environment']);
+    }
+
+    public function testADatabaseThatCannotBeCreatedFailsThePackage(): void
+    {
+        $root = $this->fixture('monorepo');
+        $tester = $this->tester($root, 'check-packages', [new ProcessResult(1, 'service "postgresql" is not running')]);
+
+        $status = $this->withEnvironment('PHIL_TEST_POSTGRESQL_URL', 'postgresql://phil:phil@127.0.0.1:15432/phil_test', static fn (): int => $tester->execute(['packages' => ['slug']]));
+
+        self::assertSame(1, $status);
+        self::assertStringContainsString('phil/slug: The database '.TestServices::packageDatabase((string) realpath($root), 'phil/slug').' could not be created on postgresql (phil-dev services up starts the servers): service "postgresql" is not running', $tester->getDisplay());
+        self::assertCount(1, $this->runner->runs);
     }
 
     public function testAFailureStopsThatPackageAndIsReported(): void

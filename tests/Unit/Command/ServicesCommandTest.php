@@ -22,7 +22,7 @@ final class ServicesCommandTest extends CommandTestCase
         self::assertSame(0, $this->withoutDatabaseUrls(fn (): int => $this->tester($root, 'services')->execute(['action' => 'up'])));
         self::assertSame([
             $compose.' up --detach --wait',
-            $compose.' exec -T mysql mysql -uroot -pphil -e CREATE DATABASE IF NOT EXISTS `'.$database.'`; GRANT ALL PRIVILEGES ON `'.$database."`.* TO 'phil'@'%';",
+            $compose.' exec -T mysql mysql -uroot -pphil -e CREATE DATABASE IF NOT EXISTS `'.$database.'`; '.TestServices::MYSQL_GRANT,
             $compose.' exec -T postgresql psql -U phil -d phil_test -c CREATE DATABASE "'.$database.'"',
         ], $this->runner->commands());
         self::assertSame([false, true, true], array_column($this->runner->runs, 'capture'));
@@ -89,6 +89,32 @@ final class ServicesCommandTest extends CommandTestCase
 
         self::assertCount(2, $this->runner->runs);
         self::assertStringContainsString(' exec -T postgresql psql ', $this->runner->commands()[0]);
+    }
+
+    public function testAPermanentUrlIsGivenTheDatabaseOfTheCheckout(): void
+    {
+        $root = $this->temporaryDirectory();
+        $database = TestServices::database($root);
+        $tester = $this->tester($root, 'services');
+
+        $this->withEnvironment('PHIL_TEST_MYSQL_URL', 'mysql://phil:phil@127.0.0.1:13306/phil_test?serverVersion=8.4', fn (): int => $this->withEnvironment('PHIL_TEST_POSTGRESQL_URL', 'postgresql://elsewhere/db', static fn (): int => $tester->execute(['action' => 'test'])));
+
+        self::assertCount(2, $this->runner->runs);
+        self::assertStringContainsString(' exec -T mysql mysql ', $this->runner->commands()[0]);
+        self::assertSame('mysql://phil:phil@127.0.0.1:13306/'.$database.'?serverVersion=8.4', $this->runner->runs[1]['environment']['PHIL_TEST_MYSQL_URL']);
+        self::assertSame('postgresql://elsewhere/db', $this->runner->runs[1]['environment']['PHIL_TEST_POSTGRESQL_URL']);
+    }
+
+    public function testEnvPrintsThePermanentUrls(): void
+    {
+        $root = $this->temporaryDirectory();
+        $tester = $this->tester($root, 'services');
+
+        $this->withoutDatabaseUrls(static fn (): int => $tester->execute(['action' => 'env', '--permanent' => true]));
+
+        self::assertStringContainsString("export PHIL_TEST_MYSQL_URL='mysql://phil:phil@127.0.0.1:13306/phil_test?serverVersion=8.4'\n", $tester->getDisplay());
+        self::assertStringContainsString("export PHIL_TEST_POSTGRESQL_URL='postgresql://phil:phil@127.0.0.1:15432/phil_test?serverVersion=17'\n", $tester->getDisplay());
+        self::assertSame([], $this->runner->runs);
     }
 
     public function testEnv(): void

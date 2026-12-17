@@ -41,7 +41,7 @@
 | `doctrine:audit [packages…] [--generate-baseline]` | Runs Doctrine Doctor in each functional test application of the packages that use Doctrine, against a baseline per package. |
 | `lsp [-- arguments]` | Checks each Symfony application with the diagnostics of Symfony Language Tools, every code blocking. |
 | `hotspots` | Lists the files that change most and are the most complex. |
-| `services up\|down\|env\|test\|record [-- arguments]` | Starts, stops and points the tests at MySQL, PostgreSQL and Gotenberg. |
+| `services up\|down\|env [--permanent]\|test\|record [-- arguments]` | Starts, stops and points the tests at MySQL, PostgreSQL and Gotenberg. |
 | `php <version> [--build] [-- command]` | Runs a command on a PHP version of the matrix, in its Docker image. |
 | `matrix` | Lists the versions of PHP and Symfony the packages are tested on. |
 
@@ -93,7 +93,9 @@ vendor/bin/phil-dev new tilttek/cards --planned --requires=tilttek/dice --title=
 
 Runs the checks of [The package skeleton](skeleton.md#the-documentation-checks) on each member of a monorepo, or on
 the package at the root; `PHIL_DEV_PACKAGES` or the arguments narrow the members. The terms no package names are the
-regular expressions of the root's `docs.forbidden` and of each `--forbid`.
+regular expressions of the root's `docs.forbidden` and of each `--forbid`. A name set by another party is no use of a
+term: `X-Hub-Signature-256`, the header GitHub signs its webhooks in, is written as GitHub writes it, even where `Hub`
+is forbidden.
 
 ## check-translations, stamp-translations
 
@@ -124,7 +126,9 @@ reported and the next package is checked. `--keep` keeps the copies. The tests o
 and with `PHIL_DEV_BROWSER_PORT` and `PHIL_DEV_DRIVER_PORT` set to two ports found free, which a browser suite reads
 through `FreePort` (see [Testing](testing.md#free-ports)) for its web server and its driver: two packages checked at
 once never fight over a fixed port. `COMPOSER_ROOT_VERSION` is the package's branch alias (`0.1.x-dev`): the copy has no
-git to tell its version, and a sibling it requires for its tests may require it back.
+git to tell its version, and a sibling it requires for its tests may require it back. A permanent
+`PHIL_TEST_MYSQL_URL` or `PHIL_TEST_POSTGRESQL_URL` gives each copy a database of its own: see
+[Real servers](services.md#one-database-per-package).
 
 In a monorepo, each constraint the root's `require` or `require-dev` puts on a member must accept the member's branch
 alias: the root asking `^0.8@dev` of `phil/ux-kit` once its alias is `0.9.x-dev` fails the member, as a sibling

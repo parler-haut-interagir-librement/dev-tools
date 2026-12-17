@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=5434bc701332bf4921d78c4d65e87ef96122c47a8d980770b56f7f4cb5b79b14 -->
+<!-- phil-dev source-sha256=b933f3cf90ce8fe124c409ffc7e6b4e0dcfcbb9473751732b854cc8b6ae65440 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -30,6 +30,12 @@ La prochaine version est la 0.8.0-alpha.
   `phil-dev split --security-files` copie à la racine quand ils manquent : gitleaks 8.30.1, épinglé par version et
   vérifié selon le SHA-256 de sa version, cherche des secrets dans les commits de chaque push sur `main` et de chaque
   demande de tirage, sans `tests/`. Voir `doc/workflow.md`.
+- Des URL de test permanentes : `phil-dev services env --permanent` affiche les `PHIL_TEST_MYSQL_URL` et
+  `PHIL_TEST_POSTGRESQL_URL` à garder dans un profil de shell, qui nomment `phil_test` elle-même. `services test` et
+  `services record` donnent à une URL permanente la base de l'extraction, et `check-packages` donne à la copie de
+  chaque paquet une base à elle, `phil_test_` avec le nom du paquet et une empreinte, créée avant ses tests : deux
+  paquets ne suppriment jamais les tables l'un de l'autre. Les serveurs de `services` redémarrent avec Docker jusqu'à
+  `services down`. Voir `doc/services.md`.
 
 ### Sécurité
 
@@ -44,6 +50,14 @@ La prochaine version est la 0.8.0-alpha.
 - Les exigences de développement de ce dépôt envers `symfony/browser-kit`, `symfony/http-client`,
   `symfony/http-foundation`, `symfony/http-kernel` et `symfony/routing` partent de 8.2.2, et le verrou installe
   Symfony 8.2.2, qui corrige les avis que `composer audit` signale contre 8.2.0, comme CVE-2026-151737 du client HTTP.
+
+### Corrigé
+
+- Le compte des tests de MySQL peut créer les bases `phil_test_*`, accordé au démarrage du serveur et de nouveau par
+  `services up` : un amorçage de tests qui donne à chaque processus de ParaTest sa propre base ne se rabat plus sur une
+  base commune, où les tests d'intégration de plusieurs paquets supprimaient les tables les uns des autres.
+- `check-docs` accepte `X-Hub-Signature-256` et `X-Hub-Signature`, les en-têtes des webhooks de GitHub, écrits comme
+  GitHub les écrit, sans y voir un emploi d'un terme interdit `Hub`.
 
 ## 0.7.0-alpha - 2026-12-15
 

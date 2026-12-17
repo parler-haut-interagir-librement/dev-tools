@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=8a03f456fd7df0ff9be088dc3110088054cc6e2c5eca9c99ae2e1a8b22e30799 -->
+<!-- phil-dev source-sha256=bd683899fd0bd487d76203c929b6b66eabfa02a4ac5542283dceb6ee4d7a3ab8 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -42,7 +42,7 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `doctrine:audit [packages…] [--generate-baseline]` | Exécute Doctrine Doctor dans chaque application de test fonctionnel des paquets qui emploient Doctrine, selon une base de référence par paquet. |
 | `lsp [-- arguments]` | Vérifie chaque application Symfony avec les diagnostics de Symfony Language Tools, chaque code bloquant. |
 | `hotspots` | Liste les fichiers qui changent le plus et qui sont les plus complexes. |
-| `services up\|down\|env\|test\|record [-- arguments]` | Démarre et arrête MySQL, PostgreSQL et Gotenberg, et y fait pointer les tests. |
+| `services up\|down\|env [--permanent]\|test\|record [-- arguments]` | Démarre et arrête MySQL, PostgreSQL et Gotenberg, et y fait pointer les tests. |
 | `php <version> [--build] [-- command]` | Exécute une commande sur une version de PHP de la matrice, dans son image Docker. |
 | `matrix` | Liste les versions de PHP et de Symfony sur lesquelles les paquets sont testés. |
 
@@ -95,7 +95,8 @@ vendor/bin/phil-dev new tilttek/cards --planned --requires=tilttek/dice --title=
 Exécute les vérifications du [squelette d'un paquet](skeleton.md#les-vérifications-de-la-documentation) sur chaque
 membre d'un monodépôt, ou sur le paquet à la racine ; `PHIL_DEV_PACKAGES` ou les arguments restreignent les membres.
 Les termes qu'aucun paquet ne nomme sont les expressions régulières du `docs.forbidden` de la racine et de chaque
-`--forbid`.
+`--forbid`. Un nom fixé par un tiers n'est pas un emploi d'un terme : `X-Hub-Signature-256`, l'en-tête dans lequel
+GitHub signe ses webhooks, s'écrit comme GitHub l'écrit, même là où `Hub` est interdit.
 
 ## check-translations, stamp-translations
 
@@ -129,7 +130,8 @@ vérifié. `--keep` garde les copies. Les tests de chaque copie s'exécutent ave
 `FreePort` (voir [Les tests](testing.md#les-ports-libres)) pour son serveur web et son pilote : deux paquets vérifiés en
 même temps ne se disputent jamais un port fixe. `COMPOSER_ROOT_VERSION` est l'alias de branche du paquet
 (`0.1.x-dev`) : la copie n'a pas de git pour dire sa version, et un paquet frère qu'exigent ses tests peut l'exiger en
-retour.
+retour. Une `PHIL_TEST_MYSQL_URL` ou une `PHIL_TEST_POSTGRESQL_URL` permanente donne à chaque copie une base à
+elle : voir [Vrais serveurs](services.md#une-base-par-paquet).
 
 Dans un monodépôt, chaque contrainte que le `require` ou le `require-dev` de la racine pose sur un membre doit accepter
 l'alias de branche du membre : la racine qui demande `^0.8@dev` de `phil/ux-kit` quand son alias est `0.9.x-dev` fait
