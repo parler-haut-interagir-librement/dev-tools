@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=4f3a2e3f8d2b5cce6a0ef8dca7d7911a97794c5bad62b7670fc5c8ebde9ac71d -->
+<!-- phil-dev source-sha256=e5475593a06fde9a492e997c781dc857a3d6171cfd5f1380c4764d919b995ac9 -->
 # phil/dev-tools
 
 **Shared development tooling for PHIL and Tilttek packages: quality-tool configurations, Composer scripts,
@@ -37,6 +37,7 @@ dans son *worktree*.
 | Les fichiers de sécurité d'un dépôt scindé (Dependabot, OpenSSF Scorecard, zizmor), son badge, `split --security-files`, les fichiers Dependabot et zizmor d'un monodépôt, la politique Snyk d'un monodépôt public | Implémentés et testés |
 | `lint-apps` : `lint:container`, `lint:expressions`, `lint:translations` et `lint:yaml` sur chaque application de test fonctionnel | Implémenté et testé |
 | `lsp` : les diagnostics de Symfony Language Tools sur chaque application Symfony, chaque code bloquant | Implémenté et testé |
+| `doctrine:audit` : Doctrine Doctor dans chaque application de test fonctionnel des paquets qui emploient Doctrine, selon une base de référence par paquet | Implémenté et testé |
 | `check-translations`, `stamp-translations`, le miroir français de `new` | Implémentés et testés |
 | `check-catalogs` : les messages ICU, les catégories de pluriel, les pluriels à barres et les clés anglaises et françaises des catalogues de traduction | Implémenté et testé |
 | `quiet` : les paquets verrouillés sans version depuis plus de 24 mois, chacun gardé avec sa raison | Implémenté et testé |

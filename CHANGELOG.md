@@ -7,6 +7,28 @@ All notable changes to `phil/dev-tools` will be documented in this file.
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+The next version is 0.8.0-alpha.
+
+### Added
+
+- `phil-dev doctrine:audit`, and the `doctrine:audit` script `init` writes, run `doctrine:doctor:analyze` of
+  `ahmed-bhs/doctrine-doctor` in each functional test application of the packages that require `doctrine/orm` or
+  `doctrine/doctrine-bundle`, with Doctrine Doctor added to the bundles the kernel registers. The first run of a package
+  writes its baseline, `tests/doctrine-doctor-baseline.json`, with the findings of all its kernels; the next runs fail on
+  a finding it does not hold, from the severity `doctrine.fail_on` of the root's `phil-dev.php` up, `info` by default.
+  `--generate-baseline` writes the baselines again, `doctrine.skip` leaves a kernel out and `'gates' => ['doctrine' =>
+  false]` turns the script off. The findings name their files relative to the root of the workspace, so that a baseline
+  matches in every checkout. See `doc/quality-gates.md`.
+
+### Security
+
+- The development requirements of this repository on `symfony/browser-kit`, `symfony/http-client`,
+  `symfony/http-foundation`, `symfony/http-kernel` and `symfony/routing` start at 8.2.2, and the lock installs Symfony
+  8.2.2, which fixes the advisories `composer audit` reports against 8.2.0, such as CVE-2026-151737 of the HTTP
+  client.
+
 ## 0.7.0-alpha - 2026-12-15
 
 ### Added

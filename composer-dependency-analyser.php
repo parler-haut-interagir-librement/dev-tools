@@ -26,4 +26,8 @@ return new Configuration()
 
     // The rules of `PhpStan` only ever run inside PHPStan, which each project installs in `vendor-bin/phpstan`, with the
     // parser it ships; it is required here in development only, for the tests of those rules.
-    ->ignoreErrorsOnPath(__DIR__.'/src/PhpStan', [ErrorType::DEV_DEPENDENCY_IN_PROD, ErrorType::SHADOW_DEPENDENCY]);
+    ->ignoreErrorsOnPath(__DIR__.'/src/PhpStan', [ErrorType::DEV_DEPENDENCY_IN_PROD, ErrorType::SHADOW_DEPENDENCY])
+
+    // The applications the script of doctrine:audit is tested on load from `vendor-bin/doctrine-doctor`, with Doctrine,
+    // in the process the test starts: this package's autoloader never loads them.
+    ->ignoreUnknownClassesRegex('~^Phil\\\\DevTools\\\\Fixtures\\\\DoctrineAudit\\\\~');

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=fa2d37866811b3fe9b2e8b5dde38bf491a217fb892dd42935bb99dcc2e86b911 -->
+<!-- phil-dev source-sha256=b24223b9c19074b36222912adc422abf3573cd23ade94de5bfc4dbea4ad100c2 -->
 # Configuration
 
 ## L'empilement
@@ -110,8 +110,10 @@ return [
 | | `markdownlint` | Racine seulement : des règles markdownlint par-dessus les règles communes. |
 | | `translations` | `blocking` ou `advisory` : si les échecs de `check-translations` arrêtent la porte. La valeur d'un paquet l'emporte sur celle de la racine ; sans l'une ni l'autre, un paquet public est bloquant et tout autre est indicatif ; voir [Les portes de qualité](quality-gates.md#pendant-que-les-paquets-existants-rattrapent-leur-retard). |
 | | `twins` | `blocking` ou `advisory`, la valeur par défaut : si un document à la racine sans son jumeau français (`CHANGELOG.fr.md`…) arrête la porte d'un paquet bloquant. La valeur d'un paquet l'emporte sur celle de la racine ; voir [Les portes de qualité](quality-gates.md#les-jumeaux-français-à-la-racine). |
-| `gates` | `audit`, `unused`, `normalize`, `twig`, `js`, `apps`, `lsp` | Racine seulement : `false` désactive cette porte. |
+| `gates` | `audit`, `unused`, `normalize`, `twig`, `js`, `apps`, `lsp`, `doctrine` | Racine seulement : `false` désactive cette porte. |
 | `apps` | `skip` | Les noyaux des applications de test fonctionnel que `lint-apps` laisse de côté, par nom de classe ; voir [Les portes de qualité](quality-gates.md#les-applications-de-test-fonctionnel). |
+| `doctrine` | `skip` | Les noyaux des applications de test fonctionnel que `doctrine:audit` laisse de côté, par nom de classe. |
+| | `fail_on` | Racine seulement : la gravité d'un constat nouveau qui fait échouer `doctrine:audit`, `info`, la valeur par défaut, `warning` ou `critical` ; voir [Les portes de qualité](quality-gates.md#doctrine-doctor). |
 | `phpunit` | `parallel` | Racine seulement : `false` exécute les tests avec PHPUnit au lieu de ParaTest. |
 | `psalm` | `excludes` | Les chemins que l'analyse de propagation laisse de côté. |
 | | `suppress` | Un type de problème, comme `TaintedHtml`, avec les chemins où il est une exception revue. |

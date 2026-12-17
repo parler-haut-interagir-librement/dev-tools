@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=f4e5f3067bc9e6978bfd91f4c9f1665e88f39132d1132114140be9bc5e495fe1 -->
+<!-- phil-dev source-sha256=37905031bff7a14622eed33b734813288335282ba1057011af7277e2f5116ad0 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -21,6 +21,7 @@ pour chaque lot ; les vérifications plus lentes sont des scripts à part.
 | La vérification de la compatibilité ascendante | `bc` | son propre script : il installe deux révisions |
 | Les bancs d'essai comparés à leur référence | `bench:compare` | son propre script : voir [Les bancs d'essai](benchmarks.md) |
 | La prose de la documentation, les points chauds | `docs:lint`, `hotspots` | leurs propres scripts : voir [Le travail dans un monodépôt](workflow.md) |
+| Le mapping, la configuration et le code qui emploie Doctrine, par Doctrine Doctor | `doctrine:audit` | son propre script, selon une base de référence par paquet : voir [plus bas](#doctrine-doctor) |
 | L'ensemble des fichiers et les liens de la documentation | `docs` | son propre script et les hooks : voir [Le squelette d'un paquet](skeleton.md#les-vérifications-de-la-documentation) |
 | Le miroir français de la documentation | `docs:translations` | son propre script et les hooks : voir [plus bas](#le-miroir-français-de-la-documentation) |
 | Les conventions de la configuration d'un bundle | `conventions` | son propre script, avertissements seulement, et `check-packages` : voir [Les commandes](commands.md#check-config) |
@@ -28,8 +29,8 @@ pour chaque lot ; les vérifications plus lentes sont des scripts à part.
 | La suite Unit dans un ordre aléatoire, sa graine affichée | `test:random` | son propre script, une fois par nuit : voir [Les commandes](commands.md#test) |
 | Les tests dans chaque fuseau horaire de la matrice des versions | `test:timezones` | son propre script, une fois par nuit : voir [plus bas](#phpunit) |
 
-Le `phil-dev.php` de la racine désactive l'une des portes `audit`, `unused`, `normalize`, `twig`, `js`, `apps` et `lsp`
-avec `'gates' => ['<name>' => false]` : la porte dit alors qu'elle est désactivée et passe. Les portes rapides
+Le `phil-dev.php` de la racine désactive l'une des portes `audit`, `unused`, `normalize`, `twig`, `js`, `apps`, `lsp` et
+`doctrine` avec `'gates' => ['<name>' => false]` : la porte dit alors qu'elle est désactivée et passe. Les portes rapides
 s'exécutent aussi sur les fichiers indexés avant chaque commit, par les hooks du
 [travail dans un monodépôt](workflow.md#les-hooks).
 
@@ -482,6 +483,35 @@ return [
     'apps' => ['skip' => ['Phil\ExampleBundle\Tests\Functional\App\OpenApiKernel']],
 ];
 ```
+
+## Doctrine Doctor
+
+`phil-dev doctrine:audit`, ou `composer doctrine:audit`, exécute le `doctrine:doctor:analyze` de
+[Doctrine Doctor](https://github.com/ahmed-bhs/doctrine-doctor) dans chaque application de test fonctionnel des paquets
+qui requièrent `doctrine/orm` ou `doctrine/doctrine-bundle` : les noyaux que trouve `lint-apps`, chacun dans un
+processus qui lui est propre, dans l'environnement `test` avec le débogage désactivé, pour que Symfony ne réécrive pas
+le `reference.php` et le `schema.json` de l'application avec Doctrine Doctor dedans. Ses analyseurs lisent le mapping des
+entités, la configuration de Doctrine et les dossiers de sources du paquet : une injection dans une requête, une
+cascade ou un mode de chargement qui charge trop, un type qui ne convient pas à sa colonne, et bien d'autres
+vérifications.
+
+Les applications de test n'enregistrent pas Doctrine Doctor : la commande ajoute son bundle à ceux qu'enregistre chaque
+noyau et construit le conteneur sous un `TMPDIR` qui lui est propre, vidé pour chaque noyau, pour qu'un conteneur
+compilé sans lui ne soit jamais réutilisé. Un noyau sans DoctrineBundle est sauté, de même qu'un noyau dont le
+constructeur demande plus que `$environment` et `$debug`. Les constats nomment leurs fichiers par rapport à la racine de
+l'espace de travail, pour qu'une base de référence écrite dans une copie de travail corresponde dans une autre. Sans
+l'ORM, l'analyseur des requêtes SQL brutes et celui de leurs sources sont laissés de côté : Doctrine Doctor 2.25 garde
+le second sans le premier, et le conteneur ne se compilerait pas.
+
+Le premier passage sur un paquet écrit sa base de référence, `tests/doctrine-doctor-baseline.json`, avec chaque constat
+de ses noyaux, et passe ; la base de référence est commitée avec le paquet. Les passages suivants échouent sur un
+constat que la base ne contient pas, à partir de la gravité `doctrine.fail_on` du `phil-dev.php` de la racine :
+`info`, la valeur par défaut, `warning` ou `critical`. `--generate-baseline` réécrit les bases de référence, une fois
+un constat corrigé ou accepté. Un paquet laisse un noyau de côté par son nom de classe, avec la raison, sous le
+`doctrine.skip` de son `phil-dev.php`.
+
+La racine requiert `ahmed-bhs/doctrine-doctor` en `require-dev`, avec ce que chargent ses services : `symfony/yaml`,
+`twig/twig` et `symfony/validator`. Le script n'est pas l'une des portes tant que les constats existants sont mesurés.
 
 ## Les catalogues de traduction
 

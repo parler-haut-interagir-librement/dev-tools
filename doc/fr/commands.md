@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=0a8d0e0564b88c3611f5640f28540f9fb757c0cd16bbca8c0a50b698cbb03304 -->
+<!-- phil-dev source-sha256=4be43d8fc5e06c2a4bf1b0e2437455c3d5acd67b571352a2ab656a104a8cbd11 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -39,6 +39,7 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `merge-lot <branch> [--main=NAME] [--lot=NAME]` | Fusionne la branche d'un lot dans main : verrou, rebase, portes, fusion, puis retrait de son *worktree* et de sa branche, avec arrêt au premier échec. |
 | `lint-docs [packages…]` | Vérifie la prose de la documentation avec cspell, markdownlint et Vale. |
 | `lint-apps [packages…]` | Vérifie le conteneur, les expressions, les traductions et le YAML de chaque application de test fonctionnel. |
+| `doctrine:audit [packages…] [--generate-baseline]` | Exécute Doctrine Doctor dans chaque application de test fonctionnel des paquets qui emploient Doctrine, selon une base de référence par paquet. |
 | `lsp [-- arguments]` | Vérifie chaque application Symfony avec les diagnostics de Symfony Language Tools, chaque code bloquant. |
 | `hotspots` | Liste les fichiers qui changent le plus et qui sont les plus complexes. |
 | `services up\|down\|env\|test\|record [-- arguments]` | Démarre et arrête MySQL, PostgreSQL et Gotenberg, et y fait pointer les tests. |
@@ -367,10 +368,11 @@ Voir [Les bancs d'essai](benchmarks.md).
 
 Voir [Le travail dans un monodépôt](workflow.md).
 
-## lint-apps, lsp
+## lint-apps, lsp, doctrine:audit
 
-Voir [Les portes de qualité](quality-gates.md#les-applications-de-test-fonctionnel) et
-[Les portes de qualité](quality-gates.md#les-diagnostics-de-symfony-language-tools).
+Voir [Les portes de qualité](quality-gates.md#les-applications-de-test-fonctionnel),
+[Les portes de qualité](quality-gates.md#les-diagnostics-de-symfony-language-tools) et
+[Les portes de qualité](quality-gates.md#doctrine-doctor).
 
 ## services, php, matrix
 

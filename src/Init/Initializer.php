@@ -41,7 +41,8 @@ final readonly class Initializer
 
     /**
      * The gates `composer gates` runs, cheapest first: each is reliable and fast enough for every batch. The slow
-     * checks — taint, fuzz, sbom, bc, bench:compare, twigstan, docs:lint, hotspots — are scripts of their own.
+     * checks — taint, fuzz, sbom, bc, bench:compare, twigstan, docs:lint, hotspots, doctrine:audit — are scripts of
+     * their own.
      *
      * @var list<string>
      */
@@ -156,6 +157,7 @@ final readonly class Initializer
             'catalogs' => $bin.' check-catalogs',
             'conventions' => $bin.' check-config',
             'lint:apps' => $bin.' lint-apps',
+            'doctrine:audit' => $bin.' doctrine:audit',
             'lsp' => $bin.' lsp',
             'hooks' => $bin.' hooks',
             'packages' => $bin.' check-packages',
@@ -212,6 +214,7 @@ final readonly class Initializer
             'catalogs' => 'The translation catalogs of each package: ICU messages, plural categories, pipe plurals and the keys of en and fr.',
             'conventions' => 'The conventions of each bundle configuration: root key, documented defaults, a recipe without the defaults; warnings.',
             'lint:apps' => 'The container, the expressions and the YAML of each functional test application, through its own console.',
+            'doctrine:audit' => 'Doctrine Doctor in each functional test application of the packages that use Doctrine, failing on the findings their baseline does not hold; a script of its own.',
             'lsp' => 'The diagnostics of Symfony Language Tools on each Symfony application, every code blocking.',
             'hooks' => 'Installs the git hooks of captainhook.json in the git directory the worktrees share, once the checkout has the tools they call.',
             'split' => 'The finished packages split to their public repositories; dry run unless --push is given.',

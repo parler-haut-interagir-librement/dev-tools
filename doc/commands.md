@@ -38,6 +38,7 @@
 | `merge-lot <branch> [--main=NAME] [--lot=NAME]` | Merges the branch of a lot into main: lock, rebase, gates, merge, then the removal of its worktree and branch, stopping at the first failure. |
 | `lint-docs [packages…]` | Lints the prose of the documentation with cspell, markdownlint and Vale. |
 | `lint-apps [packages…]` | Lints the container, the expressions, the translations and the YAML of each functional test application. |
+| `doctrine:audit [packages…] [--generate-baseline]` | Runs Doctrine Doctor in each functional test application of the packages that use Doctrine, against a baseline per package. |
 | `lsp [-- arguments]` | Checks each Symfony application with the diagnostics of Symfony Language Tools, every code blocking. |
 | `hotspots` | Lists the files that change most and are the most complex. |
 | `services up\|down\|env\|test\|record [-- arguments]` | Starts, stops and points the tests at MySQL, PostgreSQL and Gotenberg. |
@@ -350,10 +351,11 @@ See [Benchmarks](benchmarks.md).
 
 See [The monorepo workflow](workflow.md).
 
-## lint-apps, lsp
+## lint-apps, lsp, doctrine:audit
 
-See [Quality gates](quality-gates.md#the-functional-test-applications) and
-[Quality gates](quality-gates.md#the-diagnostics-of-symfony-language-tools).
+See [Quality gates](quality-gates.md#the-functional-test-applications),
+[Quality gates](quality-gates.md#the-diagnostics-of-symfony-language-tools) and
+[Quality gates](quality-gates.md#doctrine-doctor).
 
 ## services, php, matrix
 

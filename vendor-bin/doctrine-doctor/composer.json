@@ -1,0 +1,20 @@
+{
+    "require": {
+        "php": ">=8.5",
+        "ahmed-bhs/doctrine-doctor": "^2.25.1",
+        "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/orm": "^3.8",
+        "symfony/framework-bundle": "^8.2.2",
+        "symfony/validator": "^8.2.2",
+        "symfony/yaml": "^8.2.2",
+        "twig/twig": "^3.31.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Phil\\DevTools\\Fixtures\\DoctrineAudit\\": "../../tests/Fixtures/doctrine-audit/src/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

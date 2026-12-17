@@ -62,6 +62,7 @@ final class InitializerTest extends TestCase
         self::assertArrayNotHasKey('split', $composer['scripts']);
         self::assertStringContainsString(' staged phpstan"', (string) file_get_contents($root.'/captainhook.json'));
         self::assertSame('@php '.DevTools::binary($root).' infection --changed', $composer['scripts']['infection:changed']);
+        self::assertSame('@php '.DevTools::binary($root).' doctrine:audit', $composer['scripts']['doctrine:audit']);
         self::assertSame(new Initializer($root)->descriptions(false), $composer['scripts-descriptions']);
     }
 
