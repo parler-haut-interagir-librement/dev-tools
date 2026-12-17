@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=a2b61b877c88c6e944781d1f354b5a3b355fde25b52da0b3dc977a969e6b3395 -->
+<!-- phil-dev source-sha256=8a03f456fd7df0ff9be088dc3110088054cc6e2c5eca9c99ae2e1a8b22e30799 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -331,6 +331,7 @@ couleur, sans diff externe ni conversion de texte, si bien que ce qui a été co
 
 Chaque constat nomme le fichier, la ligne et la sorte de secret, jamais le secret lui-même, qui aboutirait dans les
 journaux du hook ; la commande échoue alors. Une clé qui a atteint un commit est à révoquer, pas seulement à retirer.
+Ce qu'il lit du correctif est soumis au fuzzing par la cible `staged-hygiene` de ce paquet.
 Le côté CI est le workflow gitleaks du monodépôt : voir
 [Le travail dans un monodépôt](workflow.md#les-fichiers-de-sécurité-dun-monodépôt).
 

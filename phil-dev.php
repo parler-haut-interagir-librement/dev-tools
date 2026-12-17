@@ -45,9 +45,9 @@ return [
     'docs' => ['public' => true, 'twins' => 'blocking'],
     'fuzz' => [
         // The reader of the kernels of functional test applications, the rules of a Composer archive, the regex
-        // generator, what merge-lot reads of its lock and of git, and the reader of the arguments of ICU messages, from
-        // the seeds of tests/Fuzz/corpus/<target>.
-        'targets' => ['test-kernels' => 'tests/Fuzz/test-kernels.php', 'archive-rules' => 'tests/Fuzz/archive-rules.php', 'regex-generator' => 'tests/Fuzz/regex-generator.php', 'merge-lock' => 'tests/Fuzz/merge-lock.php', 'icu-arguments' => 'tests/Fuzz/icu-arguments.php'],
+        // generator, what merge-lot reads of its lock and of git, the reader of the arguments of ICU messages, and what
+        // staged hygiene reads of the patch of the index, from the seeds of tests/Fuzz/corpus/<target>.
+        'targets' => ['test-kernels' => 'tests/Fuzz/test-kernels.php', 'archive-rules' => 'tests/Fuzz/archive-rules.php', 'regex-generator' => 'tests/Fuzz/regex-generator.php', 'merge-lock' => 'tests/Fuzz/merge-lock.php', 'icu-arguments' => 'tests/Fuzz/icu-arguments.php', 'staged-hygiene' => 'tests/Fuzz/staged-hygiene.php'],
     ],
     'infection' => [
         'mutators' => [

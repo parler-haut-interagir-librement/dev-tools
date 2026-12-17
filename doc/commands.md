@@ -315,7 +315,8 @@ conversion, so what was committed before is not read again:
 | A line with a private key (`-----BEGIN … PRIVATE KEY-----`) or a token in a published format: AWS access keys, GitHub and GitLab tokens, Slack tokens and webhooks, Stripe live keys, Google API keys, npm tokens, OpenAI and Anthropic keys. | Outside `tests/`, where the fixtures keep keys made for the tests. |
 
 Each finding names the file, the line and the kind of secret, never the secret itself, which would reach the logs of
-the hook; the command then fails. A key that reached a commit is to be revoked, not only removed. The CI side is the
+the hook; the command then fails. A key that reached a commit is to be revoked, not only removed. What it reads of the
+patch is fuzzed by the `staged-hygiene` target of this package. The CI side is the
 gitleaks workflow of the monorepo: see [The monorepo workflow](workflow.md#the-security-files-of-a-monorepo).
 
 ## hooks

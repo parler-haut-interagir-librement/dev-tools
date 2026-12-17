@@ -195,6 +195,17 @@ final class StagedHygieneTest extends TestCase
         self::assertSame([], StagedHygiene::findings(['a.txt'], [], $patch));
     }
 
+    /**
+     * Found by the fuzz target: counted on from the largest integer, a line number became a float that PHP warns of.
+     */
+    public function testALineNumberTooLongIsNoHunk(): void
+    {
+        $patch = "diff --git a/a.txt b/a.txt\n@@ -1 +9223372036854775807 @@\n+".str_repeat('<', 7)."\n+".str_repeat('<', 7)."\n";
+
+        self::assertSame([], StagedHygiene::findings(['a.txt'], [], $patch));
+        self::assertSame(['a.txt:999999999999999999: a conflict marker.'], StagedHygiene::findings(['a.txt'], [], "diff --git a/a.txt b/a.txt\n@@ -1 +999999999999999999 @@\n+".str_repeat('<', 7)."\n"));
+    }
+
     public function testAFileAndALineOfSecretsAreBothReported(): void
     {
         self::assertSame(

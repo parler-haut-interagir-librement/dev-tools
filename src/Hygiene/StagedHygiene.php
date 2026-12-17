@@ -91,7 +91,8 @@ final readonly class StagedHygiene
 
     /**
      * The lines the patch of one file adds, each numbered from its hunk header: before the first one, the lines that
-     * start with `+` are the header's `+++`.
+     * start with `+` are the header's `+++`. A line number has at most 18 digits, which no file reaches: counted on, a
+     * longer one would overflow the integers of PHP.
      *
      * @return list<string>
      */
@@ -101,7 +102,7 @@ final readonly class StagedHygiene
         $number = 0;
 
         foreach (explode("\n", $block) as $line) {
-            if (1 === preg_match('/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/', $line, $hunk)) {
+            if (1 === preg_match('/^@@ -\d+(?:,\d+)? \+(\d{1,18})(?:,\d+)? @@/', $line, $hunk)) {
                 $number = (int) $hunk[1];
 
                 continue;
