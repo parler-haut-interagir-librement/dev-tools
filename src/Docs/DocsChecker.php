@@ -442,9 +442,7 @@ final readonly class DocsChecker
                 continue;
             }
 
-            foreach (explode("\n", $this->read($package->path($file))) as $index => $line) {
-                $line = (string) preg_replace(self::THIRD_PARTY_NAMES, '', $line);
-
+            foreach (explode("\n", (string) preg_replace(self::THIRD_PARTY_NAMES, '', $this->read($package->path($file)))) as $index => $line) {
                 foreach ($this->forbidden as $pattern) {
                     if (1 === preg_match($pattern, $line, $match)) {
                         $findings[] = new Finding('forbidden-term', $file, $index + 1, \sprintf('"%s" matches %s', $match[0], $pattern));

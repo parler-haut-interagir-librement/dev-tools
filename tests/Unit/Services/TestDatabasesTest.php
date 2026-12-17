@@ -39,11 +39,12 @@ final class TestDatabasesTest extends TestCase
 
     public function testADatabaseThatExistsIsKeptAndAFailureIsReported(): void
     {
-        $runner = new RecordingRunner([new ProcessResult(1, "ERROR:  database \"phil_test_x\" already exists\n"), new ProcessResult(1, "  service \"mysql\" is not running\n")]);
+        $runner = new RecordingRunner([new ProcessResult(1, "ERROR:  database \"phil_test_x\" already exists\n"), new ProcessResult(1, "  service \"mysql\" is not running\n"), new ProcessResult(1, 'down')]);
 
         self::assertSame([
             'The database phil_test_x could not be created on mysql (phil-dev services up starts the servers): service "mysql" is not running',
-        ], new TestDatabases($runner, '/work')->create('phil_test_x', ['postgresql', 'mysql']));
-        self::assertCount(2, $runner->runs);
+            'The database phil_test_x could not be created on postgresql (phil-dev services up starts the servers): down',
+        ], new TestDatabases($runner, '/work')->create('phil_test_x', ['postgresql', 'mysql', 'postgresql']));
+        self::assertCount(3, $runner->runs);
     }
 }
