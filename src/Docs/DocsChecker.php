@@ -72,6 +72,12 @@ final readonly class DocsChecker
      */
     private const string CODE_SPAN = '/(?<![`\\\\])(`+)(?!`).*?(?<!`)\\1(?!`)/su';
 
+    /**
+     * The names set by others that a forbidden term may be part of: GitHub signs its webhooks in `X-Hub-Signature-256`
+     * (`X-Hub-Signature` with SHA-1), which a package that checks them writes as GitHub does, in either case.
+     */
+    private const string THIRD_PARTY_NAMES = '/\bX-Hub-Signature\b/i';
+
     /** @var list<string> */
     private const array SCANNED_EXTENSIONS = ['md', 'php', 'json', 'yaml', 'yml', 'twig', 'xml', 'neon', 'txt', 'tpl', 'dist'];
 
@@ -437,6 +443,8 @@ final readonly class DocsChecker
             }
 
             foreach (explode("\n", $this->read($package->path($file))) as $index => $line) {
+                $line = (string) preg_replace(self::THIRD_PARTY_NAMES, '', $line);
+
                 foreach ($this->forbidden as $pattern) {
                     if (1 === preg_match($pattern, $line, $match)) {
                         $findings[] = new Finding('forbidden-term', $file, $index + 1, \sprintf('"%s" matches %s', $match[0], $pattern));

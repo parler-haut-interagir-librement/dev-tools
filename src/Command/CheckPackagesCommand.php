@@ -10,6 +10,8 @@ use Phil\DevTools\Conventions\ConfigurationConventions;
 use Phil\DevTools\Conventions\DoctrineMapping;
 use Phil\DevTools\Files;
 use Phil\DevTools\Matrix\Matrix;
+use Phil\DevTools\Services\TestDatabases;
+use Phil\DevTools\Services\TestServices;
 use Phil\DevTools\Split\ArchiveRules;
 use Phil\DevTools\Split\SecurityFiles;
 use Phil\DevTools\Testing\FreePort;
@@ -43,6 +45,11 @@ use Symfony\Component\Console\Output\OutputInterface;
     inside the copy, and with PHIL_DEV_BROWSER_PORT and PHIL_DEV_DRIVER_PORT set to ports found free, which
     a browser suite reads through FreePort for its web server and its driver. COMPOSER_ROOT_VERSION is the
     package's branch alias, so that a sibling it requires for its tests may require it back.
+
+    A permanent PHIL_TEST_MYSQL_URL or PHIL_TEST_POSTGRESQL_URL, one that names phil_test itself, gives each copy
+    a database of its own on that server, phil_test_ followed by the package's name and a hash, created on the
+    servers of phil-dev services before its tests: two packages never drop each other's tables. A URL that names
+    another database is passed on as set.
 
     In a monorepo, each constraint the root's require or require-dev puts on a member must accept the member's
     branch alias (^0.9@dev for 0.9.x-dev): a root left at ^0.8@dev after the alias moved fails the member. A
@@ -143,8 +150,11 @@ final class CheckPackagesCommand extends WorkspaceCommand
                 ...$this->rootVersion($composer),
             ];
             mkdir($environment['TMPDIR'], recursive: true);
+            [$databases, $created] = $this->packageDatabases($workspace, $package);
+            $environment = [...$environment, ...$databases];
+            array_push($failures, ...$created);
 
-            foreach ($steps as $step) {
+            foreach ([] === $created ? $steps : [] as $step) {
                 if (!$this->runner->run($step, $work, $environment)->successful()) {
                     $failures[] = \sprintf('%s: %s failed', $package->name, implode(' ', \array_slice($step, 0, 2)));
 
@@ -170,6 +180,32 @@ final class CheckPackagesCommand extends WorkspaceCommand
         }
 
         return self::FAILURE;
+    }
+
+    /**
+     * The URLs of the package's own databases, for each permanent URL of the environment, and what failed when they
+     * were created.
+     *
+     * @return array{array<string, string>, list<string>}
+     */
+    private function packageDatabases(Workspace $workspace, Package $package): array
+    {
+        $database = TestServices::packageDatabase((string) realpath($workspace->root->dir), $package->name);
+        $urls = [];
+        $servers = [];
+
+        foreach (TestServices::SQL_SERVERS as $variable => $server) {
+            $url = getenv($variable);
+
+            if (\is_string($url) && TestServices::isPermanent($url)) {
+                $urls[$variable] = TestServices::withDatabase($url, $database);
+                $servers[] = $server;
+            }
+        }
+
+        $failures = new TestDatabases($this->runner, $workspace->root->dir)->create($database, $servers);
+
+        return [$urls, array_map(static fn (string $failure): string => $package->name.': '.$failure, $failures)];
     }
 
     /**

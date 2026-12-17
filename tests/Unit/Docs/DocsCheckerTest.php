@@ -467,6 +467,18 @@ final class DocsCheckerTest extends TestCase
         ], $this->check($dir, ['/\b(Secret|Other)Site\b/', '/Site\./']));
     }
 
+    public function testGitHubSignatureHeadersNameNoForbiddenTerm(): void
+    {
+        $dir = $this->package();
+        $this->put($dir.'/doc/webhooks.md', "GitHub signs in `X-Hub-Signature-256`, formerly X-Hub-Signature.\nRead x-hub-signature-256.\nX-Hub-Signatures\naX-Hub-Signature\nthe Hub\n");
+
+        self::assertSame([
+            '[forbidden-term] doc/webhooks.md:3: "Hub" matches /\bHub\b/',
+            '[forbidden-term] doc/webhooks.md:4: "Hub" matches /\bHub\b/',
+            '[forbidden-term] doc/webhooks.md:5: "Hub" matches /\bHub\b/',
+        ], array_values(array_filter($this->check($dir, ['/\bHub\b/']), static fn (string $finding): bool => str_starts_with($finding, '[forbidden-term]'))));
+    }
+
     public function testTheSkeletonPasses(): void
     {
         self::assertSame([], $this->check($this->package(), ['/\bnever-there\b/']));

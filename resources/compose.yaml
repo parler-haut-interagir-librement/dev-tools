@@ -4,12 +4,15 @@
 # Every port is bound to 127.0.0.1 and can be moved by its variable. Port 3999 is left free on purpose: a Mercure hub
 # used by tests listens there.
 #
-# The data lives in tmpfs: the servers start empty each time, and stopping them leaves nothing behind.
+# The data lives in tmpfs: the servers start empty each time, and stopping them leaves nothing behind. They restart with
+# Docker until `phil-dev services down`, so that the permanent URLs of `phil-dev services env --permanent` keep
+# pointing at them.
 name: phil-dev-tools
 
 services:
   mysql:
     image: mysql:8.4
+    restart: unless-stopped
     environment:
       MYSQL_DATABASE: phil_test
       MYSQL_USER: phil
@@ -19,6 +22,8 @@ services:
       - "127.0.0.1:${PHIL_DEV_MYSQL_PORT:-13306}:3306"
     tmpfs:
       - /var/lib/mysql
+    volumes:
+      - "./services/mysql:/docker-entrypoint-initdb.d:ro"
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uphil", "-pphil"]
       interval: 2s
@@ -27,6 +32,7 @@ services:
 
   postgresql:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: phil_test
       POSTGRES_USER: phil
@@ -43,6 +49,7 @@ services:
 
   gotenberg:
     image: gotenberg/gotenberg:9
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${PHIL_DEV_GOTENBERG_PORT:-3011}:3000"
     healthcheck:
@@ -54,6 +61,7 @@ services:
   # Without persistence: no snapshot, no append-only file. Database 15 is the tests' own by convention.
   valkey:
     image: valkey/valkey:9-alpine
+    restart: unless-stopped
     command: ["valkey-server", "--save", "", "--appendonly", "no"]
     ports:
       - "127.0.0.1:${PHIL_DEV_VALKEY_PORT:-16379}:6379"

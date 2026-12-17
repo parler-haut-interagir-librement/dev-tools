@@ -28,6 +28,12 @@ The next version is 0.8.0-alpha.
   `phil-dev split --security-files` copies to the root when they are missing: gitleaks 8.30.1, pinned by version and
   checked against the SHA-256 of its release, looks for secrets in the commits of each push to `main` and each pull
   request, `tests/` left out. See `doc/workflow.md`.
+- Permanent test URLs: `phil-dev services env --permanent` prints the `PHIL_TEST_MYSQL_URL` and
+  `PHIL_TEST_POSTGRESQL_URL` to keep in a shell profile, which name `phil_test` itself. `services test` and
+  `services record` give a permanent URL the database of the checkout, and `check-packages` gives the copy of each
+  package a database of its own, `phil_test_` with the package's name and a hash, created before its tests: two
+  packages never drop each other's tables. The servers of `services` restart with Docker until `services down`. See
+  `doc/services.md`.
 
 ### Security
 
@@ -43,6 +49,14 @@ The next version is 0.8.0-alpha.
   `symfony/http-foundation`, `symfony/http-kernel` and `symfony/routing` start at 8.2.2, and the lock installs Symfony
   8.2.2, which fixes the advisories `composer audit` reports against 8.2.0, such as CVE-2026-151737 of the HTTP
   client.
+
+### Fixed
+
+- The tests' account of MySQL may create the databases `phil_test_*`, granted when the server starts and again by
+  `services up`: a test bootstrap that gives each ParaTest process its own database no longer falls back on a shared
+  one, where the integration tests of several packages dropped each other's tables.
+- `check-docs` takes `X-Hub-Signature-256` and `X-Hub-Signature`, GitHub's webhook headers, written as GitHub writes
+  them, for no use of a forbidden term `Hub`.
 
 ## 0.7.0-alpha - 2026-12-15
 

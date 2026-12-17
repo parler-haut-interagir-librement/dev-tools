@@ -5,18 +5,21 @@ declare(strict_types=1);
 namespace Phil\DevTools\Command;
 
 use Override;
+use Phil\DevTools\Services\TestDatabases;
 use Phil\DevTools\Services\TestServices;
 use Phil\DevTools\Testing\HttpRecording;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'services', description: 'Starts, stops and points the tests at MySQL 8, PostgreSQL 17, Gotenberg 9 and Valkey 9', help: <<<'TXT'
     up    starts the servers of resources/compose.yaml, waits until they are healthy, and creates the database
           of this checkout;
     down  stops them, leaving nothing behind;
-    env   prints the variables the integration tests read, as shell exports;
+    env   prints the variables the integration tests read, as shell exports; --permanent prints the URLs
+          to keep in a shell profile, which name phil_test itself;
     test  creates the database of this checkout, then runs the Integration suite with those variables;
     record runs it with SYMFONY_HTTP_RECORDER=record as well, rewriting the HAR files of the tests marked
           #[UseRecord] from the real services.
@@ -26,7 +29,13 @@ use Symfony\Component\Console\Output\OutputInterface;
     PHIL_DEV_POSTGRESQL_PORT, PHIL_DEV_GOTENBERG_PORT and PHIL_DEV_VALKEY_PORT —, unless they are already set.
     MySQL and PostgreSQL are given the database of the checkout, phil_test_ followed by the name and a hash of
     its root, so that the worktrees of a repository never share tables; it is created on the server whose URL
-    is not already set. PHIL_TEST_VALKEY_URL names database 15.
+    is not already set. A permanent URL, one that names phil_test itself, is given the database of the checkout
+    as well, created the same way; a URL that names another database is kept as set. PHIL_TEST_VALKEY_URL names
+    database 15.
+
+    The servers restart with Docker, until services down: the permanent URLs keep pointing at them. Their data
+    lives in tmpfs, so a restarted server is empty; the tests' account of MySQL may create the databases
+    phil_test_*, which a test bootstrap creates when they are missing.
     TXT)]
 final class ServicesCommand extends WorkspaceCommand
 {
@@ -38,7 +47,8 @@ final class ServicesCommand extends WorkspaceCommand
     {
         $this
             ->addArgument('action', InputArgument::REQUIRED, 'up, down, env, test or record')
-            ->addArgument('arguments', InputArgument::IS_ARRAY, 'For test and record: more arguments for PHPUnit, after --');
+            ->addArgument('arguments', InputArgument::IS_ARRAY, 'For test and record: more arguments for PHPUnit, after --')
+            ->addOption('permanent', null, InputOption::VALUE_NONE, 'For env: the URLs to keep in a shell profile, naming phil_test');
     }
 
     #[Override]
@@ -61,16 +71,16 @@ final class ServicesCommand extends WorkspaceCommand
         }
 
         if ('env' === $action) {
-            return $this->printEnvironment($output, $database);
+            return $this->printEnvironment($output, true === $input->getOption('permanent') ? TestServices::DATABASE : $database);
         }
 
         if ('up' === $action) {
             $up = $this->runner->run([...$compose, 'up', '--detach', '--wait'], $root)->exitCode;
 
-            return self::SUCCESS === $up ? $this->createDatabase($output, $compose, $root, $database) : $up;
+            return self::SUCCESS === $up ? $this->createDatabase($output, $root, $database) : $up;
         }
 
-        if (self::SUCCESS !== $this->createDatabase($output, $compose, $root, $database)) {
+        if (self::SUCCESS !== $this->createDatabase($output, $root, $database)) {
             return self::FAILURE;
         }
 
@@ -82,32 +92,28 @@ final class ServicesCommand extends WorkspaceCommand
     }
 
     /**
-     * Creates the database of the checkout on MySQL and PostgreSQL, unless their URL is already set: a URL set by
-     * hand names a database of its own, on a server these containers may not be.
-     *
-     * @param non-empty-list<string> $compose
+     * Creates the database of the checkout on MySQL and PostgreSQL, unless their URL names another: a URL set by hand
+     * names a database of its own, on a server these containers may not be.
      */
-    private function createDatabase(OutputInterface $output, array $compose, string $root, string $database): int
+    private function createDatabase(OutputInterface $output, string $root, string $database): int
     {
-        $status = self::SUCCESS;
+        $servers = [];
 
-        foreach (TestServices::SQL_SERVERS as $variable => $service) {
-            if (!\in_array(getenv($variable), [false, ''], true)) {
-                continue;
-            }
+        foreach (TestServices::SQL_SERVERS as $variable => $server) {
+            $url = getenv($variable);
 
-            // The names of databases database() makes hold only letters, digits and underscores: no quoting to escape.
-            $created = 'mysql' === $service
-                ? $this->runner->capture([...$compose, 'exec', '-T', 'mysql', 'mysql', '-uroot', '-pphil', '-e', \sprintf("CREATE DATABASE IF NOT EXISTS `%1\$s`; GRANT ALL PRIVILEGES ON `%1\$s`.* TO 'phil'@'%%';", $database)], $root, withErrors: true)
-                : $this->runner->capture([...$compose, 'exec', '-T', 'postgresql', 'psql', '-U', 'phil', '-d', TestServices::DATABASE, '-c', \sprintf('CREATE DATABASE "%s"', $database)], $root, withErrors: true);
-
-            if (!$created->successful() && !str_contains($created->output, 'already exists')) {
-                $output->writeln(\sprintf('The database %s could not be created on %s (phil-dev services up starts the servers): %s', $database, $service, trim($created->output)));
-                $status = self::FAILURE;
+            if (!\is_string($url) || '' === $url || TestServices::isPermanent($url)) {
+                $servers[] = $server;
             }
         }
 
-        return $status;
+        $failures = new TestDatabases($this->runner, $root)->create($database, $servers);
+
+        foreach ($failures as $failure) {
+            $output->writeln($failure);
+        }
+
+        return [] === $failures ? self::SUCCESS : self::FAILURE;
     }
 
     private function printEnvironment(OutputInterface $output, string $database): int

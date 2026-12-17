@@ -17,7 +17,8 @@ use Phil\DevTools\DevTools;
  * | `PHIL_TEST_VALKEY_URL` | Valkey 9 | `redis://127.0.0.1:16379/15` |
  *
  * `<database>` is the checkout's own, from database(): two worktrees running their integration tests side by side
- * never share tables.
+ * never share tables. The permanent URLs, those `phil-dev services env --permanent` prints to keep in a shell profile,
+ * name `phil_test` itself: a command that runs tests replaces it by the database of its checkout or of its package.
  */
 final class TestServices
 {
@@ -33,6 +34,15 @@ final class TestServices
 
     /** The database the compose file creates, which the servers start with. */
     public const string DATABASE = 'phil_test';
+
+    /**
+     * Lets the tests' account create the databases `phil_test_` and a suffix — of a checkout, a package, a ParaTest
+     * process — on MySQL, where it owns only `phil_test` otherwise. On PostgreSQL, the account is the server's owner.
+     */
+    public const string MYSQL_GRANT = "GRANT ALL PRIVILEGES ON `phil\\_test\\_%`.* TO 'phil'@'%';";
+
+    /** The database name of a URL: after the authority, before the query. */
+    private const string URL_DATABASE = '~^([a-z][a-z0-9+]*://[^/?#]+/)([A-Za-z0-9_]+)(.*)$~sD';
 
     /** The SQL servers of the compose file, by the variable of their URL. */
     public const array SQL_SERVERS = [self::MYSQL => 'mysql', self::POSTGRESQL => 'postgresql'];
@@ -54,8 +64,35 @@ final class TestServices
     }
 
     /**
+     * The database of a package checked on its own from the checkout at `$root`, such as `phil_test_audit_bundle_1a2b3c4d`
+     * for `phil/audit-bundle`: two packages, or one package checked from two checkouts at once, never share tables.
+     */
+    public static function packageDatabase(string $root, string $package): string
+    {
+        $name = trim(substr((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(basename($package))), 0, 32), '_');
+
+        return self::DATABASE.'_'.$name.'_'.substr(hash('sha256', $root."\0".$package), 0, 8);
+    }
+
+    /**
+     * Whether `$url` is a permanent URL: one that names `phil_test` itself, which a run replaces by a database of its own.
+     */
+    public static function isPermanent(string $url): bool
+    {
+        return 1 === preg_match(self::URL_DATABASE, $url, $parts) && self::DATABASE === $parts[2];
+    }
+
+    /**
+     * `$url` naming `$database` instead of its own database; unchanged when it names none.
+     */
+    public static function withDatabase(string $url, string $database): string
+    {
+        return 1 === preg_match(self::URL_DATABASE, $url, $parts) ? $parts[1].$database.$parts[3] : $url;
+    }
+
+    /**
      * The variables of the tests, each from the environment when it is set, else pointing at the servers of the compose
-     * file on their ports, MySQL and PostgreSQL at `$database`.
+     * file on their ports, MySQL and PostgreSQL at `$database`. A permanent URL is given `$database` too.
      *
      * @param array<string, string> $environment the environment to read, `getenv()` by default
      *
@@ -77,7 +114,11 @@ final class TestServices
 
         foreach ($defaults as $name => $default) {
             $value = $environment[$name] ?? '';
-            $variables[$name] = '' === $value ? $default : $value;
+            $variables[$name] = match (true) {
+                '' === $value => $default,
+                isset(self::SQL_SERVERS[$name]) && self::isPermanent($value) => self::withDatabase($value, $database),
+                default => $value,
+            };
         }
 
         return $variables;

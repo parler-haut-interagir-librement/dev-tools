@@ -25,6 +25,9 @@
         <ini name="display_errors" value="1" />
         <ini name="error_reporting" value="-1" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- The permanent URLs of a shell profile would give the copies of check-packages databases: a test sets its own. -->
+        <env name="PHIL_TEST_MYSQL_URL" value="" force="true" />
+        <env name="PHIL_TEST_POSTGRESQL_URL" value="" force="true" />
     </php>
 
     <testsuites>
