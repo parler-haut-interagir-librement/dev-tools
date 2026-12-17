@@ -30,12 +30,21 @@ final class SecurityFiles
 
     public const string ZIZMOR = '.github/workflows/zizmor.yml';
 
+    public const string GITLEAKS = '.github/workflows/gitleaks.yml';
+
+    public const string GITLEAKS_CONFIG = '.gitleaks.toml';
+
     /**
      * The files a monorepo gets at its root, by path, each with its resource.
      *
      * @var array<string, string>
      */
-    public const array MONOREPO = [self::DEPENDABOT => 'security/monorepo/dependabot.yml', self::ZIZMOR => 'security/monorepo/zizmor.yml'];
+    public const array MONOREPO = [
+        self::DEPENDABOT => 'security/monorepo/dependabot.yml',
+        self::ZIZMOR => 'security/monorepo/zizmor.yml',
+        self::GITLEAKS => 'security/monorepo/gitleaks.yml',
+        self::GITLEAKS_CONFIG => 'security/monorepo/.gitleaks.toml',
+    ];
 
     /**
      * What a README shows when it has a security badge: an OpenSSF Scorecard, or a Snyk badge.

@@ -1,0 +1,6 @@
+x.pem tests/k.key
+diff --git a/x.pem b/x.pem
+Binary files differ
+diff --git a/tests/k.key b/tests/k.key
+@@ -1 +0,0 @@
+-old

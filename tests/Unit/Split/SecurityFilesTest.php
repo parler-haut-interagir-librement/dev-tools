@@ -52,6 +52,29 @@ final class SecurityFilesTest extends TestCase
     }
 
     /**
+     * QH-01: gitleaks, pinned by its version and the SHA-256 of its release, on the commits of each push to main and
+     * each pull request, the tests left out as by the hook.
+     */
+    public function testTheGitleaksOfAMonorepo(): void
+    {
+        $workflow = (string) file_get_contents(DevTools::resource(SecurityFiles::MONOREPO[SecurityFiles::GITLEAKS]));
+        $configuration = (string) file_get_contents(DevTools::resource(SecurityFiles::MONOREPO[SecurityFiles::GITLEAKS_CONFIG]));
+
+        self::assertSame(1, preg_match_all('/uses: [a-z\/-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/m', $workflow));
+        self::assertDoesNotMatchRegularExpression('/uses: [^@]+@(?![0-9a-f]{40} )/', $workflow, 'every action is pinned to a commit');
+        self::assertMatchesRegularExpression("/GITLEAKS_VERSION: '\\d+\\.\\d+\\.\\d+'\n  GITLEAKS_SHA256: '[0-9a-f]{64}'\n/", $workflow);
+        self::assertStringContainsString('| sha256sum --check --strict', $workflow);
+        self::assertStringContainsString("permissions: {}\n", $workflow);
+        self::assertStringContainsString("persist-credentials: false\n", $workflow);
+        self::assertStringContainsString("    branches: ['main']\n  pull_request:\n", $workflow);
+        self::assertStringContainsString('--config .gitleaks.toml', $workflow);
+        self::assertSame(2, substr_count($workflow, '${{'), 'the expressions reach the script through its environment only');
+        self::assertSame(2, preg_match_all('/^          (?:BASE|HEAD): \$\{\{ /m', $workflow));
+        self::assertStringContainsString("[extend]\nuseDefault = true\n", $configuration);
+        self::assertStringContainsString("paths = ['''(^|/)tests/''']", $configuration);
+    }
+
+    /**
      * @return iterable<string, array{list<string>, list<string>}>
      */
     public static function scripts(): iterable

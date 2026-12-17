@@ -45,15 +45,17 @@ return [
     'docs' => ['public' => true, 'twins' => 'blocking'],
     'fuzz' => [
         // The reader of the kernels of functional test applications, the rules of a Composer archive, the regex
-        // generator, what merge-lot reads of its lock and of git, and the reader of the arguments of ICU messages, from
-        // the seeds of tests/Fuzz/corpus/<target>.
-        'targets' => ['test-kernels' => 'tests/Fuzz/test-kernels.php', 'archive-rules' => 'tests/Fuzz/archive-rules.php', 'regex-generator' => 'tests/Fuzz/regex-generator.php', 'merge-lock' => 'tests/Fuzz/merge-lock.php', 'icu-arguments' => 'tests/Fuzz/icu-arguments.php'],
+        // generator, what merge-lot reads of its lock and of git, the reader of the arguments of ICU messages, and what
+        // staged hygiene reads of the patch of the index, from the seeds of tests/Fuzz/corpus/<target>.
+        'targets' => ['test-kernels' => 'tests/Fuzz/test-kernels.php', 'archive-rules' => 'tests/Fuzz/archive-rules.php', 'regex-generator' => 'tests/Fuzz/regex-generator.php', 'merge-lock' => 'tests/Fuzz/merge-lock.php', 'icu-arguments' => 'tests/Fuzz/icu-arguments.php', 'staged-hygiene' => 'tests/Fuzz/staged-hygiene.php'],
     ],
     'infection' => [
         'mutators' => [
             // The two numbers of a version, matched as digits when the matrix is read, multiply the same as strings.
             // A port read from the variable, matched as one to five digits, is compared with 65535 as a number either way.
-            'CastInt' => ['ignore' => [Version::class.'::id'], 'ignoreSourceCodeByRegex' => ['.*\(int\) \$value > self::HIGHEST.*']],
+            // The first line of a hunk, matched as digits, numbers the added lines the same as a string: `++` and `%d`
+            // read it as a number, and no added line follows a hunk that starts at 0.
+            'CastInt' => ['ignore' => [Version::class.'::id'], 'ignoreSourceCodeByRegex' => ['.*\(int\) \$value > self::HIGHEST.*', '.*\$number = \(int\) \$hunk\[1\];']],
             // The root a command runs on exists, so realpath() never returns false for it; a document DOM has loaded
             // always saves.
             // The name of a socket that has just been bound is a string: it is false only for a socket already closed.

@@ -53,7 +53,9 @@ use Symfony\Component\Console\Output\OutputInterface;
     unfinished git merge is aborted first. A branch already merged by its merge commit only has its worktree and
     branch removed.
 
-    The lot is the branch without its b/ prefix, unless --lot names it.
+    The lot is the branch without its b/ prefix, unless --lot names it. --processes=<n> runs the tests of the gates
+    with that many ParaTest processes, through PHIL_DEV_TEST_PROCESSES, instead of one per core: a merge during the
+    day leaves the machine to its user.
 
         phil-dev merge-lot b/r72-merge-lot
     TXT)]
@@ -72,7 +74,8 @@ final class MergeLotCommand extends WorkspaceCommand
         $this
             ->addArgument('branch', InputArgument::REQUIRED, 'The branch of the lot, checked out in its worktree')
             ->addOption('main', null, InputOption::VALUE_REQUIRED, 'The branch it is merged into', 'main')
-            ->addOption('lot', null, InputOption::VALUE_REQUIRED, 'The lot named in the merge commit; the branch without b/ by default');
+            ->addOption('lot', null, InputOption::VALUE_REQUIRED, 'The lot named in the merge commit; the branch without b/ by default')
+            ->addOption('processes', null, InputOption::VALUE_REQUIRED, 'The number of ParaTest processes of the tests of the gates; one per core by default');
     }
 
     #[Override]
@@ -86,6 +89,15 @@ final class MergeLotCommand extends WorkspaceCommand
         if (!\is_string($branch) || !\is_string($main) || !$this->isBranchName($branch) || !$this->isBranchName($main) || 1 !== preg_match('/^[^\x00-\x1f\x7f]+$/', $lot)) {
             return $this->fail($output, MergeFailure::Usage, 'The branch, the main branch and the lot must be plain names.');
         }
+
+        $processesOption = $input->getOption('processes');
+        $processes = null === $processesOption ? null : self::wholeNumber($processesOption);
+
+        if (null !== $processesOption && (null === $processes || $processes < 1)) {
+            return $this->fail($output, MergeFailure::Usage, '--processes takes a whole number from 1.');
+        }
+
+        $gateEnvironment = null === $processes ? [] : [TestCommand::PROCESSES_VARIABLE => (string) $processes];
 
         $top = $this->git(['rev-parse', '--show-toplevel'], $this->root());
         $common = $this->git(['rev-parse', '--path-format=absolute', '--git-common-dir'], $this->root());
@@ -111,7 +123,7 @@ final class MergeLotCommand extends WorkspaceCommand
                     : \sprintf('The merge of lot %s did not finish: run phil-dev merge-lot %s again after this one.', $takeover->previous->lot, $takeover->previous->branch));
             }
 
-            $failure = $this->merge($output, $lock, trim($top->output), $branch, $main, $lot, $takeover);
+            $failure = $this->merge($output, $lock, trim($top->output), $branch, $main, $lot, $takeover, $gateEnvironment);
         } finally {
             $lock->release($pid);
         }
@@ -121,8 +133,10 @@ final class MergeLotCommand extends WorkspaceCommand
 
     /**
      * Every step after the lock; null once the lot is merged and its worktree and branch removed.
+     *
+     * @param array<string, string> $gateEnvironment the variables the gates run with, besides TMPDIR
      */
-    private function merge(OutputInterface $output, MergeLock $lock, string $top, string $branch, string $main, string $lot, ?LockTakeover $takeover): ?MergeFailure
+    private function merge(OutputInterface $output, MergeLock $lock, string $top, string $branch, string $main, string $lot, ?LockTakeover $takeover, array $gateEnvironment): ?MergeFailure
     {
         $current = $this->git(['symbolic-ref', '--quiet', '--short', 'HEAD'], $top);
 
@@ -152,7 +166,7 @@ final class MergeLotCommand extends WorkspaceCommand
             return $this->stop($output, MergeFailure::Usage, \sprintf('No worktree of its own has %s checked out.', $branch));
         }
 
-        $failure = $this->clean($output, $worktree) ?? $this->rebase($output, $lock, $worktree, $main) ?? $this->gates($output, $lock, $worktree);
+        $failure = $this->clean($output, $worktree) ?? $this->rebase($output, $lock, $worktree, $main) ?? $this->gates($output, $lock, $worktree, $gateEnvironment);
 
         if ($failure instanceof MergeFailure) {
             return $failure;
@@ -234,8 +248,10 @@ final class MergeLotCommand extends WorkspaceCommand
 
     /**
      * Runs each gate of the worktree's `gates` script but Infection, the full PHPStan among them.
+     *
+     * @param array<string, string> $environment
      */
-    private function gates(OutputInterface $output, MergeLock $lock, string $worktree): ?MergeFailure
+    private function gates(OutputInterface $output, MergeLock $lock, string $worktree, array $environment): ?MergeFailure
     {
         $gates = $this->gatesOf($worktree);
 
@@ -253,7 +269,7 @@ final class MergeLotCommand extends WorkspaceCommand
             $lock->touch();
             $output->writeln(\sprintf('Gate %s.', $gate));
 
-            if (!$this->runner->run([...$this->composer(), 'run-script', $gate], $worktree, ['TMPDIR' => $temporary])->successful()) {
+            if (!$this->runner->run([...$this->composer(), 'run-script', $gate], $worktree, ['TMPDIR' => $temporary, ...$environment])->successful()) {
                 return $this->stop($output, MergeFailure::Gates, \sprintf('The gate %s failed.', $gate));
             }
         }

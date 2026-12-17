@@ -6,7 +6,9 @@ namespace Phil\DevTools\Command;
 
 use Override;
 use Phil\DevTools\Config\Tooling;
+use Phil\DevTools\Hygiene\StagedHygiene;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -32,8 +34,16 @@ use Symfony\Component\Console\Output\OutputInterface;
     files, an exception that matches elsewhere, or a type coverage computed on the files analysed, would be reported
     as unneeded. The full analysis still reports them.
 
+    hygiene reads what the index adds to every staged file, whatever its type, and fails on what must never be
+    committed: a conflict marker (<<<<<<< or >>>>>>> at the start of a line), anywhere; outside tests/, a file of
+    secrets by its name (.env.local, .env.<env>.local, .env.local.php, *.pem, *.key, *.p12, *.pfx, id_rsa and its
+    kin), a new .env, and a line holding a private key or a token in one of ten published formats (AWS, GitHub,
+    GitLab, Slack, Stripe, Google, npm, OpenAI, Anthropic). A finding names the file, the line and the kind of
+    secret, never the secret. --in-dir does not narrow it: a secret is refused wherever it is.
+
         phil-dev staged php-cs-fixer
         phil-dev staged phpstan --in-dir=packages/
+        phil-dev staged hygiene
     TXT)]
 final class StagedCommand extends WorkspaceCommand
 {
@@ -71,11 +81,13 @@ final class StagedCommand extends WorkspaceCommand
      */
     private const array PHPSTAN_CONFIGURATIONS = ['phpstan.neon', 'phpstan.neon.dist', 'phpstan.dist.neon'];
 
+    public const string HYGIENE = 'hygiene';
+
     #[Override]
     protected function configure(): void
     {
         $this
-            ->addArgument('tool', InputArgument::REQUIRED, 'php-cs-fixer, phpstan or twig-cs-fixer')
+            ->addArgument('tool', InputArgument::REQUIRED, 'php-cs-fixer, phpstan, twig-cs-fixer or hygiene')
             ->addOption('in-dir', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Only the staged files under this directory, relative to the root; repeatable');
     }
 
@@ -84,8 +96,12 @@ final class StagedCommand extends WorkspaceCommand
     {
         $name = $input->getArgument('tool');
 
+        if (self::HYGIENE === $name) {
+            return $this->hygiene($output);
+        }
+
         if (!\is_string($name) || !\array_key_exists($name, self::TOOLS)) {
-            $output->writeln(\sprintf('<error>Unknown tool %s: php-cs-fixer, phpstan or twig-cs-fixer.</error>', \is_string($name) ? $name : ''));
+            $output->writeln(\sprintf('<error>Unknown tool %s: php-cs-fixer, phpstan, twig-cs-fixer or hygiene.</error>', \is_string($name) ? OutputFormatter::escape($name) : ''));
 
             return self::INVALID;
         }
@@ -177,8 +193,40 @@ final class StagedCommand extends WorkspaceCommand
     }
 
     /**
-     * The staged files — added, copied, modified or renamed — with the extension, under one of the directories when
-     * any is given, as git names them relative to the root, in its order.
+     * Fails on the conflict markers, the files of secrets and the keys the index adds; see {@see StagedHygiene}.
+     */
+    private function hygiene(OutputInterface $output): int
+    {
+        $files = $this->staged('ACMR');
+
+        if ([] === $files) {
+            $output->writeln('Nothing staged: nothing to check.');
+
+            return self::SUCCESS;
+        }
+
+        // Without context, colour, external diff or text conversion, the patch holds the index's own added lines, one
+        // block per file in the order of the list above.
+        $patch = $this->runner->capture(['git', 'diff', '--cached', '--no-color', '--no-ext-diff', '--no-textconv', '--unified=0', '--diff-filter=ACMR'], $this->workspace()->root->dir);
+        $findings = StagedHygiene::findings($files, $this->staged('A'), $patch->output);
+
+        if ([] === $findings) {
+            $output->writeln(\sprintf('%d staged files: no conflict marker, file of secrets or key.', \count($files)));
+
+            return self::SUCCESS;
+        }
+
+        foreach ($findings as $finding) {
+            $output->writeln(OutputFormatter::escape($finding));
+        }
+
+        $output->writeln('<error>Take these out of the commit: a key that reached a commit is to be revoked, not only removed.</error>');
+
+        return self::FAILURE;
+    }
+
+    /**
+     * The staged files with the extension, under one of the directories when any is given.
      *
      * @param list<string> $directories
      *
@@ -186,11 +234,10 @@ final class StagedCommand extends WorkspaceCommand
      */
     private function stagedFiles(string $extension, array $directories): array
     {
-        $listed = $this->runner->capture(['git', 'diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR'], $this->workspace()->root->dir);
         $prefixes = array_map(static fn (string $directory): string => rtrim($directory, '/').'/', $directories);
         $files = [];
 
-        foreach (explode("\0", $listed->output) as $file) {
+        foreach ($this->staged('ACMR') as $file) {
             if (!str_ends_with($file, '.'.$extension)) {
                 continue;
             }
@@ -201,5 +248,19 @@ final class StagedCommand extends WorkspaceCommand
         }
 
         return $files;
+    }
+
+    /**
+     * The staged files of the statuses of git's --diff-filter, such as ACMR for added, copied, modified or renamed,
+     * as git names them relative to the root, in its order: read separated by NUL bytes, whatever their names hold.
+     *
+     * @return list<string>
+     */
+    private function staged(string $statuses): array
+    {
+        $listed = $this->runner->capture(['git', 'diff', '--cached', '--name-only', '-z', '--diff-filter='.$statuses], $this->workspace()->root->dir);
+
+        // Each name ends with its NUL byte: the negative limit drops what follows the last one, nothing.
+        return explode("\0", $listed->output, -1);
     }
 }

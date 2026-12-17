@@ -19,7 +19,7 @@
 | `witnesses` | Checks that PHPStan still reports each forbidden call in its witness. |
 | `generate` | Writes the generated Deptrac, Infection, Psalm, Biome and churn-php configurations under `var/phil-dev/`. |
 | `test [--suite=NAME] [--random[=SEED]] [--timezone=NAME]… [--timezones] [-- arguments]` | Runs the tests with ParaTest, or PHPUnit when ParaTest is missing or the order is random; once per timezone asked for. |
-| `staged <php-cs-fixer\|phpstan\|twig-cs-fixer> [--in-dir=DIR…]` | Runs a fast gate on the staged files, for the pre-commit hook. |
+| `staged <php-cs-fixer\|phpstan\|twig-cs-fixer\|hygiene> [--in-dir=DIR…]` | Runs a fast gate on the staged files, for the pre-commit hook; `hygiene` refuses conflict markers, files of secrets and keys. |
 | `hooks [--check]` | Installs the git hooks of `captainhook.json` in the git directory the worktrees share, or checks that the checkout has the tools they call. |
 | `audit` | Checks the installed packages against the security advisories. |
 | `unused` | Finds the required packages the code never uses. |
@@ -35,7 +35,7 @@
 | `bench [--baseline\|--compare] [--threshold=PERCENT] [-- arguments]` | Runs the benchmarks, stores the baseline, or compares with it. |
 | `bench:worker [package] [--ext] [--build]` | Measures a page served by FrankenPHP in worker mode, or on the image with PHP extensions. |
 | `split [packages…] [--push] [--branch=NAME] [--tag=TAG] [--security-files]` | Splits the finished packages to their public repositories, with their security files; `--security-files` adds the missing `SECURITY.md` and badge to the members instead. |
-| `merge-lot <branch> [--main=NAME] [--lot=NAME]` | Merges the branch of a lot into main: lock, rebase, gates, merge, then the removal of its worktree and branch, stopping at the first failure. |
+| `merge-lot <branch> [--main=NAME] [--lot=NAME] [--processes=N]` | Merges the branch of a lot into main: lock, rebase, gates, merge, then the removal of its worktree and branch, stopping at the first failure. |
 | `lint-docs [packages…]` | Lints the prose of the documentation with cspell, markdownlint and Vale. |
 | `lint-apps [packages…]` | Lints the container, the expressions, the translations and the YAML of each functional test application. |
 | `doctrine:audit [packages…] [--generate-baseline]` | Runs Doctrine Doctor in each functional test application of the packages that use Doctrine, against a baseline per package. |
@@ -69,6 +69,11 @@ it requires the coverage metadata of every test, registers the slow-test detecto
 `packages/tilttek-example`. `--bundle` writes a bundle and adds `-bundle` to the name when it is missing; a name that
 ends with `-bundle` is a bundle without the option. Only the `phil` and `tilttek` vendors are accepted: the wording of
 each is in the templates. A directory that exists and is not empty is refused.
+
+`--dir` names the directory, relative to the root. It stays inside the root, as the default does: a directory given as
+an absolute path, one with a `..` segment, or one whose existing part leads out of the root through a symbolic link is
+refused before anything is written, with exit code 2. This is the lesson of the path traversal Copier 9.15.2 fixed: a
+generator never writes outside its target.
 
 | Option | Effect |
 |---|---|
@@ -269,6 +274,10 @@ runs every suite in the timezones of the matrix, once a night.
 normal verbosity, `SHELL_VERBOSITY=0`. ParaTest, a Symfony console application, read the `-1` that `phil-dev -q` exports
 and left with code 2 without a word, so `composer -q test` failed with nothing to read.
 
+`PHIL_DEV_TEST_PROCESSES=<n>` runs ParaTest with `--processes=<n>` instead of one process per core, to leave the machine
+to its user; `merge-lot --processes` sets it for its gates. A `--processes` among the arguments after `--` wins; PHPUnit,
+in one process, ignores the variable. A value that is not a whole number from 1 is refused.
+
 `test`, `infection` and `services test|record` run with `TMPDIR` under `var/tmp/` of the root, unless it already points
 inside the root: the test kernels that keep their cache under the system's temporary directory get one per checkout,
 and a clone and its worktrees can run their tests at the same time.
@@ -293,6 +302,22 @@ unneeded: the type coverage is computed on the files analysed, and its exception
 parameter has no native type matches only on the whole project. An exception that sets `reportUnmatched` itself keeps
 its setting. The full analysis, `phil-dev phpstan`, still reports the exceptions that match nothing: a package needs no
 `reportUnmatched => false` of its own for the hook.
+
+`staged hygiene` refuses what must never be committed, in every staged file whatever its type; `--in-dir` does not
+narrow it. It reads the lines the index adds, from `git diff --cached --unified=0`, without colour, external diff or text
+conversion, so what was committed before is not read again:
+
+| Refused | Where |
+|---|---|
+| A conflict marker: `<<<<<<<` or `>>>>>>>` at the start of a line, alone or before a space. The `=======` between them is left alone, as a Markdown heading underlines itself so. | Everywhere. |
+| A file of secrets by its name: `.env.local`, `.env.<env>.local`, `.env.local.php`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa`, `id_dsa`, `id_ecdsa`, `id_ed25519`. | Outside `tests/`. |
+| A new `.env`. A Symfony application commits its defaults to `.env`, so a modified one is kept; its secrets go in `.env.local`, which git ignores. | Outside `tests/`. |
+| A line with a private key (`-----BEGIN … PRIVATE KEY-----`) or a token in a published format: AWS access keys, GitHub and GitLab tokens, Slack tokens and webhooks, Stripe live keys, Google API keys, npm tokens, OpenAI and Anthropic keys. | Outside `tests/`, where the fixtures keep keys made for the tests. |
+
+Each finding names the file, the line and the kind of secret, never the secret itself, which would reach the logs of
+the hook; the command then fails. A key that reached a commit is to be revoked, not only removed. What it reads of the
+patch is fuzzed by the `staged-hygiene` target of this package. The CI side is the
+gitleaks workflow of the monorepo: see [The monorepo workflow](workflow.md#the-security-files-of-a-monorepo).
 
 ## hooks
 

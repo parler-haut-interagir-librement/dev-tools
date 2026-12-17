@@ -232,4 +232,75 @@ final class StagedCommandTest extends CommandTestCase
         self::assertFileDoesNotExist($root.'/pwned2');
         self::assertFileDoesNotExist($root.'/pwned3');
     }
+
+    public function testHygieneReadsThePatchOfTheIndex(): void
+    {
+        $root = $this->package();
+        $patch = "diff --git a/src/A.php b/src/A.php\n--- a/src/A.php\n+++ b/src/A.php\n@@ -4,0 +5 @@\n+".str_repeat('<', 7)." <b>HEAD</b>\n";
+        $tester = $this->tester($root, 'staged', [new ProcessResult(0, "src/A.php\0.env.local\0"), new ProcessResult(0, $patch), new ProcessResult(0, ".env.local\0")]);
+
+        self::assertSame(Command::FAILURE, $tester->execute(['tool' => 'hygiene', '--in-dir' => ['lib']]));
+        self::assertSame([
+            'git diff --cached --name-only -z --diff-filter=ACMR',
+            'git diff --cached --no-color --no-ext-diff --no-textconv --unified=0 --diff-filter=ACMR',
+            'git diff --cached --name-only -z --diff-filter=A',
+        ], $this->runner->commands());
+        self::assertSame([$root, $root, $root], array_column($this->runner->runs, 'directory'));
+        self::assertSame(
+            "src/A.php:5: a conflict marker.\n.env.local: a file of secrets, refused outside tests/.\n"
+            ."Take these out of the commit: a key that reached a commit is to be revoked, not only removed.\n",
+            $tester->getDisplay(),
+        );
+    }
+
+    public function testHygieneWithNothingStaged(): void
+    {
+        $tester = $this->tester($this->package(), 'staged', [new ProcessResult(0, '')]);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['tool' => 'hygiene']));
+        self::assertSame("Nothing staged: nothing to check.\n", $tester->getDisplay());
+        self::assertCount(1, $this->runner->runs);
+    }
+
+    public function testHygieneOnCleanFiles(): void
+    {
+        $tester = $this->tester($this->package(), 'staged', [new ProcessResult(0, "src/A.php\0README.md\0"), new ProcessResult(0, "diff --git a/src/A.php b/src/A.php\n@@ -1 +1 @@\n+<?php\n")]);
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['tool' => 'hygiene']));
+        self::assertSame("2 staged files: no conflict marker, file of secrets or key.\n", $tester->getDisplay());
+    }
+
+    /**
+     * End to end, through git: each finding is the right file's, whatever the names, the renames and the binaries
+     * staged beside it, and the secret itself is never printed.
+     */
+    public function testHygieneThroughGit(): void
+    {
+        $root = $this->package();
+        $git = static fn (string ...$arguments): string => new LocalProcessRunner()->capture(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...array_values($arguments)], $root)->output;
+        $key = 'AKIAIOSFODNN7EXAMPLE';
+        $git('init', '--quiet');
+        $this->put($root.'/moved.txt', implode("\n", range(1, 20))."\n");
+        $this->put($root.'/.env', "APP_ENV=dev\n");
+        $git('add', '--all');
+        $git('commit', '--quiet', '--no-verify', '-m', 'Départ');
+        $git('mv', 'moved.txt', 'renamed.txt');
+        $this->put($root.'/renamed.txt', implode("\n", range(1, 20))."\nKEY=".$key."\n");
+        $this->put($root.'/.env', "APP_ENV=dev\nAPP_SECRET=changeme\n");
+        $this->put($root.'/a b; c.md', "# Title\n\n".str_repeat('>', 7)." theirs\n");
+        $this->put($root.'/image.bin', "\0\1\2".$key);
+        $this->put($root.'/config/jwt/private.pem', 'x');
+        $this->put($root.'/tests/Fixtures/sp.key', '-----BEGIN '."PRIVATE KEY-----\n");
+        $git('add', '--all');
+
+        $tester = new CommandTester(new Application($root, new LocalProcessRunner())->find('staged'));
+
+        self::assertSame(Command::FAILURE, $tester->execute(['tool' => 'hygiene']));
+        self::assertSame(
+            "a b; c.md:3: a conflict marker.\nconfig/jwt/private.pem: a file of secrets, refused outside tests/.\nrenamed.txt:21: an AWS access key.\n"
+            ."Take these out of the commit: a key that reached a commit is to be revoked, not only removed.\n",
+            $tester->getDisplay(),
+        );
+        self::assertStringNotContainsString($key, $tester->getDisplay());
+    }
 }

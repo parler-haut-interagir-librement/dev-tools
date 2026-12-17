@@ -60,6 +60,7 @@ A monorepo uses the `captainhook.json` that `init` writes, as a package does, wi
     "pre-commit": {
         "enabled": true,
         "actions": [
+            {"action": "php vendor/bin/phil-dev staged hygiene", "conditions": []},
             {"action": "php vendor/bin/phil-dev staged php-cs-fixer", "conditions": [{"exec": "\\CaptainHook\\App\\Hook\\Condition\\FileStaged\\OfType", "args": ["php"]}]},
             {"action": "php vendor/bin/phil-dev staged phpstan", "conditions": [{"exec": "\\CaptainHook\\App\\Hook\\Condition\\FileStaged\\OfType", "args": ["php"]}]},
             {"action": "php vendor/bin/phil-dev staged twig-cs-fixer", "conditions": [{"exec": "\\CaptainHook\\App\\Hook\\Condition\\FileStaged\\OfType", "args": ["twig"]}]},
@@ -76,7 +77,8 @@ A monorepo uses the `captainhook.json` that `init` writes, as a package does, wi
 A script of the monorepo's own that runs a tool on
 the staged files gives way to `phil-dev staged`, which does the same from git, without a shell; `staged phpstan` passes
 when every staged file is outside what PHPStan analyses, so `--in-dir=packages/` is only needed to keep the root's own
-files out. The hooks then need, in each checkout, `vendor-bin/captainhook/`, `vendor-bin/php-cs-fixer/`,
+files out. `staged hygiene` runs at every commit, whatever is staged: it refuses conflict markers, files of secrets and
+keys (see [Commands](commands.md#staged)). The hooks then need, in each checkout, `vendor-bin/captainhook/`, `vendor-bin/php-cs-fixer/`,
 `vendor-bin/phpstan/` and `vendor-bin/twig/`, each with its `composer.json` and `composer.lock` committed.
 
 ## The merge of a lot
@@ -124,6 +126,9 @@ changed a lock file.
 
 The gates run with `TMPDIR` under `var/tmp/` of the worktree, and Composer is the one running the script when the
 command runs from a Composer script, else the one on the `PATH`. `--main` names another branch to merge into.
+`--processes=<n>` runs the tests of the gates with `n` ParaTest processes instead of one per core, through
+`PHIL_DEV_TEST_PROCESSES`, which `phil-dev test` reads: a merge during the day leaves the machine to its user. A value
+that is not a whole number from 1 stops the command before the lock, with exit code 2.
 What the command reads of its lock and of `git worktree list` is fuzzed by the `merge-lock` target of this package.
 
 ## The split
@@ -220,6 +225,8 @@ and commit.
 |---|---|
 | `.github/dependabot.yml` | Dependabot watches the `composer` dependencies of the root and of each `vendor-bin/` directory, the `npm` ones of the root, of each member and of its `assets/`, and the `github-actions`. A release waits seven days before Dependabot proposes it (`cooldown`), so that a compromised or broken release is usually withdrawn first; the security updates do not wait. The updates come grouped: Symfony, then the other development and production dependencies, then every action. |
 | `.github/workflows/zizmor.yml` | zizmor audits the workflows of the monorepo, as in a split repository, at each push to `main`, each pull request and each week. |
+| `.github/workflows/gitleaks.yml` | gitleaks looks for secrets in the commits each push to `main` and each pull request bring, the CI side of `phil-dev staged hygiene`, which a commit made with the hooks off skips. Its binary is pinned by version and checked against the SHA-256 its release publishes; its findings are redacted. |
+| `.gitleaks.toml` | The configuration of that workflow: the rules of gitleaks, with `tests/` left out, where the fixtures keep keys made for the tests. |
 
 ### Snyk on a public monorepo
 

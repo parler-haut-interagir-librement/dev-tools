@@ -1,0 +1,10 @@
+# The configuration of the gitleaks workflow: gitleaks's own rules, the tests left out. The fixtures keep keys made for
+# the tests, as `phil-dev staged hygiene` allows them under tests/.
+title = "gitleaks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Keys made for the tests"
+paths = ['''(^|/)tests/''']

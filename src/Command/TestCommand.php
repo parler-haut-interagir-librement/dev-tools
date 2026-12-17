@@ -8,6 +8,7 @@ use Override;
 use Phil\DevTools\Config\PhpUnitConfig;
 use Phil\DevTools\Matrix\Matrix;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -39,6 +40,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 
     -q hides the progress of the tests, not their failures: ParaTest and PHPUnit run at the normal verbosity,
     with --no-progress.
+
+    PHIL_DEV_TEST_PROCESSES=<n> runs ParaTest with --processes=<n> instead of one process per core, to leave the
+    machine to its user; merge-lot --processes sets it for its gates. A --processes among the arguments wins.
     TXT)]
 final class TestCommand extends WorkspaceCommand
 {
@@ -50,6 +54,11 @@ final class TestCommand extends WorkspaceCommand
      * -1 and left with code 2 without a word. The tests run at the normal verbosity, and -q only hides the progress.
      */
     public const string VERBOSITY_VARIABLE = 'SHELL_VERBOSITY';
+
+    /**
+     * The number of ParaTest's processes, when it is set: merge-lot hands it down to the test script of the gates.
+     */
+    public const string PROCESSES_VARIABLE = 'PHIL_DEV_TEST_PROCESSES';
 
     #[Override]
     protected function configure(): void
@@ -81,7 +90,13 @@ final class TestCommand extends WorkspaceCommand
 
         // ParaTest shuffles the files, not the tests of a class: a random order runs in one PHPUnit process.
         $parallel = false === $random && is_file($paratest) && $root->manifest->flag('phpunit', 'parallel', true);
-        $command = [$parallel ? $paratest : $root->path('vendor/bin/phpunit')];
+        $processes = $parallel ? $this->processes($output) : [];
+
+        if (null === $processes) {
+            return self::INVALID;
+        }
+
+        $command = [$parallel ? $paratest : $root->path('vendor/bin/phpunit'), ...$processes];
         $configuration = new PhpUnitConfig($workspace, narrowed: $workspace->isNarrowed())->generated();
 
         if (null !== $configuration) {
@@ -138,6 +153,31 @@ final class TestCommand extends WorkspaceCommand
         $output->writeln(\sprintf('<error>The tests fail in %s.</error>', implode(', ', $failed)));
 
         return self::FAILURE;
+    }
+
+    /**
+     * ParaTest's `--processes` from the variable, none when it is unset or empty; null, the error written, when it is
+     * not a whole number from 1.
+     *
+     * @return list<string>|null
+     */
+    private function processes(OutputInterface $output): ?array
+    {
+        $processes = getenv(self::PROCESSES_VARIABLE);
+
+        if (!\is_string($processes) || '' === $processes) {
+            return [];
+        }
+
+        $number = self::wholeNumber($processes);
+
+        if (null === $number || $number < 1) {
+            $output->writeln(\sprintf('<error>%s takes a whole number of processes from 1: "%s" is not one.</error>', self::PROCESSES_VARIABLE, OutputFormatter::escape($processes)));
+
+            return null;
+        }
+
+        return ['--processes='.$processes];
     }
 
     /**

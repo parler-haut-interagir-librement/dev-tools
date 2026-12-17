@@ -24,7 +24,8 @@ the package is public, then blocks (see [Quality gates](quality-gates.md#while-t
 `--title` sets the title of the README and of its mirror, the package name by default; `--description-fr` the French
 description, the English one by default. `--requires=phil/geo,tilttek/dice` adds those packages to `require`, at
 `^0.1@dev` unless a constraint follows a colon, and names them in `composer-dependency-analyser.php` as unused until
-the code uses them.
+the code uses them. `--dir` names the directory, relative to the root; it never leads out of the root, by `..`, an
+absolute path or a symbolic link (see [Commands](commands.md#new)).
 
 ## A planned package
 

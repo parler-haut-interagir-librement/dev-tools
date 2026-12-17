@@ -6,9 +6,12 @@ namespace Phil\DevTools\Command;
 
 use DateTimeImmutable;
 use Override;
+use Phil\DevTools\Exception\DirectoryOutsideRoot;
+use Phil\DevTools\Skeleton\PackageDirectory;
 use Phil\DevTools\Skeleton\PackageName;
 use Phil\DevTools\Skeleton\SkeletonWriter;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -26,6 +29,9 @@ use Symfony\Component\Console\Output\OutputInterface;
     doc/reference.md that say so and describe what it will do (--description, its first sentence as the
     summary of composer.json; --description-fr for the French mirror), and a smoke test. --requires adds
     packages to its require, at ^0.1@dev unless a constraint follows a colon (symfony/uid:^8.2).
+
+    The directory, --dir or the default, stays inside the root: an absolute path, a segment "..", or a symbolic
+    link that leads out of the root is refused before anything is written.
     TXT)]
 final class NewCommand extends WorkspaceCommand
 {
@@ -53,6 +59,15 @@ final class NewCommand extends WorkspaceCommand
         $root = $this->root();
         $dir = $input->getOption('dir');
         $relative = \is_string($dir) && '' !== $dir ? $dir : (is_dir($root.'/packages') ? 'packages/'.$name->directory() : $name->directory());
+
+        try {
+            $directory = PackageDirectory::inside($root, $relative);
+        } catch (DirectoryOutsideRoot $directoryOutsideRoot) {
+            $output->writeln(\sprintf('<error>%s</error>', OutputFormatter::escape($directoryOutsideRoot->getMessage())));
+
+            return self::INVALID;
+        }
+
         $year = $input->getOption('year');
         $libraryExists = is_dir($root.'/packages/'.PackageName::parse($name->library())->directory());
 
@@ -70,7 +85,7 @@ final class NewCommand extends WorkspaceCommand
 
         $files = $writer->write(
             $name,
-            $root.'/'.$relative,
+            $directory,
             \is_string($description) ? $description : '',
             $libraryExists,
             true === $input->getOption('planned'),

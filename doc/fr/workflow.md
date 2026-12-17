@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=136e2d3af43b3367581c789ef4133ea2fba5a530b8a758d3166133513d276f56 -->
+<!-- phil-dev source-sha256=a8fa7921c95ee92f41af9c544491cfb83dbfa9005625e613d09f768507d16db6 -->
 # Le travail dans un monodépôt
 
 Cinq outils servent le travail autour du code : les hooks avant chaque commit, la fusion d'un lot dans main, la
@@ -64,6 +64,7 @@ binaire :
     "pre-commit": {
         "enabled": true,
         "actions": [
+            {"action": "php vendor/bin/phil-dev staged hygiene", "conditions": []},
             {"action": "php vendor/bin/phil-dev staged php-cs-fixer", "conditions": [{"exec": "\\CaptainHook\\App\\Hook\\Condition\\FileStaged\\OfType", "args": ["php"]}]},
             {"action": "php vendor/bin/phil-dev staged phpstan", "conditions": [{"exec": "\\CaptainHook\\App\\Hook\\Condition\\FileStaged\\OfType", "args": ["php"]}]},
             {"action": "php vendor/bin/phil-dev staged twig-cs-fixer", "conditions": [{"exec": "\\CaptainHook\\App\\Hook\\Condition\\FileStaged\\OfType", "args": ["twig"]}]},
@@ -80,7 +81,9 @@ binaire :
 racine. Un script propre au monodépôt qui exécute un outil sur les fichiers indexés cède la place à
 `phil-dev staged`, qui fait la même chose à partir de git, sans shell ; `staged phpstan` passe quand chaque fichier
 indexé est hors de ce qu'analyse PHPStan, si bien que `--in-dir=packages/` ne sert qu'à garder dehors les propres
-fichiers de la racine. Les hooks ont alors besoin, dans chaque copie de travail, de `vendor-bin/captainhook/`,
+fichiers de la racine. `staged hygiene` s'exécute à chaque commit, quoi qu'il y ait dans l'index : il refuse les
+marqueurs de conflit, les fichiers de secrets et les clés (voir [Les commandes](commands.md#staged)). Les hooks ont
+alors besoin, dans chaque copie de travail, de `vendor-bin/captainhook/`,
 `vendor-bin/php-cs-fixer/`, `vendor-bin/phpstan/` et `vendor-bin/twig/`, chacun avec son `composer.json` et son
 `composer.lock` validés.
 
@@ -132,7 +135,10 @@ fusion a changé un fichier de verrouillage.
 
 Les portes s'exécutent avec `TMPDIR` sous le `var/tmp/` du *worktree*, et Composer est celui qui exécute le script
 quand la commande est lancée depuis un script Composer, sinon celui du `PATH`. `--main` nomme une autre branche dans
-laquelle fusionner. Ce que la commande lit de son verrou et de `git worktree list` est soumis au fuzzing par la cible
+laquelle fusionner. `--processes=<n>` exécute les tests des portes avec `n` processus de ParaTest au lieu d'un par
+cœur, par `PHIL_DEV_TEST_PROCESSES`, que lit `phil-dev test` : une fusion pendant la journée laisse la machine à son
+utilisateur. Une valeur qui n'est pas un nombre entier à partir de 1 arrête la commande avant le verrou, avec le code
+de sortie 2. Ce que la commande lit de son verrou et de `git worktree list` est soumis au fuzzing par la cible
 `merge-lock` de ce paquet.
 
 ## La scission
@@ -233,6 +239,8 @@ sont laissés dans l'arbre de travail, pour être revus et validés.
 |---|---|
 | `.github/dependabot.yml` | Dependabot surveille les dépendances `composer` de la racine et de chaque dossier `vendor-bin/`, les dépendances `npm` de la racine, de chaque membre et de son `assets/`, et les `github-actions`. Une version attend sept jours avant que Dependabot la propose (`cooldown`), pour qu'une version compromise ou cassée soit d'habitude retirée d'abord ; les mises à jour de sécurité n'attendent pas. Les mises à jour arrivent groupées : Symfony, puis les autres dépendances de développement et de production, puis toutes les actions. |
 | `.github/workflows/zizmor.yml` | zizmor audite les workflows du monodépôt, comme dans un dépôt scindé, à chaque push sur `main`, à chaque demande de tirage et chaque semaine. |
+| `.github/workflows/gitleaks.yml` | gitleaks cherche des secrets dans les commits qu'apportent chaque push sur `main` et chaque demande de tirage, le côté CI de `phil-dev staged hygiene`, qu'un commit fait avec les hooks éteints saute. Son binaire est épinglé par version et vérifié selon le SHA-256 que publie sa version ; ses constats sont masqués. |
+| `.gitleaks.toml` | La configuration de ce workflow : les règles de gitleaks, sans `tests/`, où les fixtures gardent des clés faites pour les tests. |
 
 ### Snyk sur un monodépôt public
 
