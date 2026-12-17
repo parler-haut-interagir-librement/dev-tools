@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=4177b65010f7e68ef80d6e487729c4aaf28ba55188041d172d664cb56d8118f7 -->
+<!-- phil-dev source-sha256=cffc49c247ac26847605d47773fc0cff9f11df65e8a04462fd5b91d87e1cc050 -->
 # Référence
 
 | Type | Rôle |
@@ -68,6 +68,7 @@
 | `resources/compose.yaml` | Les vrais serveurs, et FrankenPHP pour le banc d'essai en mode *worker*, sur l'image simple et sur `bench-ext`. |
 | `resources/bench-ext/Dockerfile` | L'image des bancs d'essai dotée d'extensions PHP, construite à la demande. |
 | `resources/lint/app.php` | Vérifie une application de test fonctionnel par sa propre console, pour `lint-apps`. |
+| `resources/doctrine/audit.php` | Exécute Doctrine Doctor dans une application de test fonctionnel, pour `doctrine:audit`. |
 | `package.json` | Les dépendances npm de développement : le dictionnaire français de cspell. |
 | `resources/biome/download.php` | Télécharge Biome par `kocal/biome-js-bundle`, sans noyau Symfony. |
 | `resources/docs/words.txt`, `resources/docs/vale/Phil/` | Les mots communs de cspell, et le style de Vale. |

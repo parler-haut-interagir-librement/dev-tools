@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=854a0cdb924578765642f35d25620d814a09b8fc1ec750e28cd8ba310026ad2c -->
+<!-- phil-dev source-sha256=e8a4ced933715d539e2f1a85a23a8f97f51b2ca771689b472f2d189b7a56e749 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -7,6 +7,28 @@ Tous les changements notables de `phil/dev-tools` sont consignés dans ce fichie
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/), et les versions suivent le
 [versionnage sémantique](https://semver.org/).
+
+## Non publié
+
+La prochaine version est la 0.8.0-alpha.
+
+### Ajouté
+
+- `phil-dev doctrine:audit`, et le script `doctrine:audit` qu'écrit `init`, exécutent le `doctrine:doctor:analyze` de
+  `ahmed-bhs/doctrine-doctor` dans chaque application de test fonctionnel des paquets qui requièrent `doctrine/orm` ou
+  `doctrine/doctrine-bundle`, Doctrine Doctor ajouté aux bundles qu'enregistre le noyau. Le premier passage sur un
+  paquet écrit sa base de référence, `tests/doctrine-doctor-baseline.json`, avec les constats de tous ses noyaux ; les
+  passages suivants échouent sur un constat qu'elle ne contient pas, à partir de la gravité `doctrine.fail_on` du
+  `phil-dev.php` de la racine, `info` par défaut. `--generate-baseline` réécrit les bases de référence, `doctrine.skip`
+  laisse un noyau de côté et `'gates' => ['doctrine' => false]` désactive le script. Les constats nomment leurs
+  fichiers par rapport à la racine de l'espace de travail, pour qu'une base de référence corresponde dans chaque copie
+  de travail. Voir `doc/quality-gates.md`.
+
+### Sécurité
+
+- Les exigences de développement de ce dépôt envers `symfony/browser-kit`, `symfony/http-client`,
+  `symfony/http-foundation`, `symfony/http-kernel` et `symfony/routing` partent de 8.2.2, et le verrou installe
+  Symfony 8.2.2, qui corrige les avis que `composer audit` signale contre 8.2.0, comme CVE-2026-151737 du client HTTP.
 
 ## 0.7.0-alpha - 2026-12-15
 

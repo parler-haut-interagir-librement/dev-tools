@@ -39,15 +39,15 @@
         "phpunit/phpunit": "~13.4.0",
         "psr/log": "^3.0",
         "shipmonk/composer-dependency-analyser": "^1.8",
-        "symfony/browser-kit": "^8.2",
+        "symfony/browser-kit": "^8.2.2",
         "symfony/dependency-injection": "^8.2",
         "symfony/framework-bundle": "^8.2",
-        "symfony/http-client": "^8.2",
-        "symfony/http-foundation": "^8.2",
-        "symfony/http-kernel": "^8.2",
+        "symfony/http-client": "^8.2.2",
+        "symfony/http-foundation": "^8.2.2",
+        "symfony/http-kernel": "^8.2.2",
         "symfony/phpunit-bridge": "^8.2",
         "symfony/process": "^8.2",
-        "symfony/routing": "^8.2"
+        "symfony/routing": "^8.2.2"
     },
     "suggest": {
         "symfony/browser-kit": "For RouteSmokeTesting, the route smoke test of a test kernel (8.2 or later)",
@@ -109,6 +109,7 @@
         "docs": "@php bin/phil-dev check-docs",
         "docs:lint": "@php bin/phil-dev lint-docs",
         "docs:translations": "@php bin/phil-dev check-translations",
+        "doctrine:audit": "@php bin/phil-dev doctrine:audit",
         "fuzz": "@php bin/phil-dev fuzz",
         "gates": [
             "@deps",
@@ -170,6 +171,7 @@
         "docs": "The documentation checks of each package.",
         "docs:lint": "The prose of the documentation, with cspell, markdownlint and Vale; a script of its own.",
         "docs:translations": "The French mirror of the documentation of each package, blocking or advisory by docs.translations.",
+        "doctrine:audit": "Doctrine Doctor in each functional test application of the packages that use Doctrine, failing on the findings their baseline does not hold; a script of its own.",
         "fuzz": "The fuzz targets of the packages, each for its time budget; a script of its own.",
         "gates": "Every quality gate, in order: the slow checks are scripts of their own.",
         "hooks": "Installs the git hooks of captainhook.json in the git directory the worktrees share, once the checkout has the tools they call.",

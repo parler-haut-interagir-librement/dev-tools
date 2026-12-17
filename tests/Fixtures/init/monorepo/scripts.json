@@ -46,6 +46,7 @@
         "catalogs": "@php @bin@ check-catalogs",
         "conventions": "@php @bin@ check-config",
         "lint:apps": "@php @bin@ lint-apps",
+        "doctrine:audit": "@php @bin@ doctrine:audit",
         "lsp": "@php @bin@ lsp",
         "hooks": "@php @bin@ hooks",
         "packages": "@php @bin@ check-packages",
@@ -106,6 +107,7 @@
         "catalogs": "The translation catalogs of each package: ICU messages, plural categories, pipe plurals and the keys of en and fr.",
         "conventions": "The conventions of each bundle configuration: root key, documented defaults, a recipe without the defaults; warnings.",
         "lint:apps": "The container, the expressions and the YAML of each functional test application, through its own console.",
+        "doctrine:audit": "Doctrine Doctor in each functional test application of the packages that use Doctrine, failing on the findings their baseline does not hold; a script of its own.",
         "lsp": "The diagnostics of Symfony Language Tools on each Symfony application, every code blocking.",
         "hooks": "Installs the git hooks of captainhook.json in the git directory the worktrees share, once the checkout has the tools they call.",
         "split": "The finished packages split to their public repositories; dry run unless --push is given."

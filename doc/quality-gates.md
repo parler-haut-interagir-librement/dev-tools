@@ -20,6 +20,7 @@ the slower checks are scripts of their own.
 | The backward-compatibility check | `bc` | its own script: it installs two revisions |
 | The benchmarks against their baseline | `bench:compare` | its own script: see [Benchmarks](benchmarks.md) |
 | The prose of the documentation, the hotspots | `docs:lint`, `hotspots` | their own scripts: see [The monorepo workflow](workflow.md) |
+| The mapping, the configuration and the code that uses Doctrine, with Doctrine Doctor | `doctrine:audit` | its own script, against a baseline per package: see [below](#doctrine-doctor) |
 | The file set and the links of the documentation | `docs` | its own script and the hooks: see [The package skeleton](skeleton.md#the-documentation-checks) |
 | The French mirror of the documentation | `docs:translations` | its own script and the hooks: see [below](#the-french-mirror-of-the-documentation) |
 | The conventions of a bundle configuration | `conventions` | its own script, warnings only, and `check-packages`: see [Commands](commands.md#check-config) |
@@ -27,7 +28,8 @@ the slower checks are scripts of their own.
 | The Unit suite in random order, its seed printed | `test:random` | its own script, once a night: see [Commands](commands.md#test) |
 | The tests in each timezone of the version matrix | `test:timezones` | its own script, once a night: see [below](#phpunit) |
 
-The root's `phil-dev.php` turns off one of the gates `audit`, `unused`, `normalize`, `twig`, `js`, `apps` and `lsp` with
+The root's `phil-dev.php` turns off one of the gates `audit`, `unused`, `normalize`, `twig`, `js`, `apps`, `lsp` and
+`doctrine` with
 `'gates' => ['<name>' => false]`: the gate then says it is off and passes. The fast gates also run on the staged files
 before each commit, through the hooks of [The monorepo workflow](workflow.md#the-hooks).
 
@@ -460,6 +462,32 @@ return [
     'apps' => ['skip' => ['Phil\ExampleBundle\Tests\Functional\App\OpenApiKernel']],
 ];
 ```
+
+## Doctrine Doctor
+
+`phil-dev doctrine:audit`, or `composer doctrine:audit`, runs `doctrine:doctor:analyze` of
+[Doctrine Doctor](https://github.com/ahmed-bhs/doctrine-doctor) in each functional test application of the packages that
+require `doctrine/orm` or `doctrine/doctrine-bundle`: the kernels `lint-apps` finds, each in a process of its own, in the
+`test` environment with debug off, so that Symfony does not write the `reference.php` and `schema.json` of the
+application again with Doctrine Doctor in them. Its analyzers read the mapping of the entities, the configuration of
+Doctrine and the source directories of the package, for injection in a query, a cascade or a fetch mode that loads too
+much, a type that does not fit its column, and many other checks.
+
+The test applications do not register Doctrine Doctor: the command adds its bundle to those each kernel registers and
+builds the container under a `TMPDIR` of its own, emptied for each kernel, so that a container compiled without it is
+never reused. A kernel without DoctrineBundle is skipped, and so is one whose constructor needs more than `$environment`
+and `$debug`. The findings name their files relative to the root of the workspace, so that a baseline written in one
+checkout matches in another. Without the ORM, the analyzer of raw SQL queries and that of their sources are left out:
+Doctrine Doctor 2.25 keeps the second without the first, and the container would not compile.
+
+The first run of a package writes its baseline, `tests/doctrine-doctor-baseline.json`, with every finding of its
+kernels, and passes; the baseline is committed with the package. The next runs fail on a finding the baseline does not
+hold, from the severity `doctrine.fail_on` of the root's `phil-dev.php` up: `info`, the default, `warning` or
+`critical`. `--generate-baseline` writes the baselines again, once a finding is fixed or accepted. A package leaves a
+kernel out by its class name, with the reason, under `doctrine.skip` of its `phil-dev.php`.
+
+The root requires `ahmed-bhs/doctrine-doctor` in `require-dev`, with what its services load: `symfony/yaml`,
+`twig/twig` and `symfony/validator`. The script is not one of the gates while the existing findings are measured.
 
 ## The translation catalogs
 

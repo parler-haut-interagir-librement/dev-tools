@@ -34,6 +34,7 @@ several batches can work at once in their own worktrees.
 | The security files of a split repository (Dependabot, OpenSSF Scorecard, zizmor), its badge, `split --security-files`, the Dependabot and zizmor files of a monorepo, the Snyk policy of a public monorepo | Implemented and tested |
 | `lint-apps`: `lint:container`, `lint:expressions`, `lint:translations` and `lint:yaml` on each functional test application | Implemented and tested |
 | `lsp`: the diagnostics of Symfony Language Tools on each Symfony application, every code blocking | Implemented and tested |
+| `doctrine:audit`: Doctrine Doctor in each functional test application of the packages that use Doctrine, against a baseline per package | Implemented and tested |
 | `check-translations`, `stamp-translations`, the French mirror of `new` | Implemented and tested |
 | `check-catalogs`: the ICU messages, plural categories, pipe plurals and English and French keys of the translation catalogs | Implemented and tested |
 | `quiet`: the locked packages without a release for more than 24 months, each kept one with its reason | Implemented and tested |

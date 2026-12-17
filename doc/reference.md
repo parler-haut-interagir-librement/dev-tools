@@ -67,6 +67,7 @@
 | `resources/compose.yaml` | The real servers, and FrankenPHP for the worker-mode benchmark, on the plain image and on `bench-ext`. |
 | `resources/bench-ext/Dockerfile` | The image of the benchmarks with PHP extensions, built on demand. |
 | `resources/lint/app.php` | Lints one functional test application through its own console, for `lint-apps`. |
+| `resources/doctrine/audit.php` | Runs Doctrine Doctor in one functional test application, for `doctrine:audit`. |
 | `package.json` | The npm development dependencies: the French dictionary of cspell. |
 | `resources/biome/download.php` | Downloads Biome through `kocal/biome-js-bundle`, without a Symfony kernel. |
 | `resources/docs/words.txt`, `resources/docs/vale/Phil/` | The shared words of cspell, and the Vale style. |

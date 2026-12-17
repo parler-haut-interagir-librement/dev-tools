@@ -13,6 +13,7 @@ use Phil\DevTools\Command\CheckDocsCommand;
 use Phil\DevTools\Command\CheckPackagesCommand;
 use Phil\DevTools\Command\CheckTranslationsCommand;
 use Phil\DevTools\Command\DeptracCommand;
+use Phil\DevTools\Command\DoctrineAuditCommand;
 use Phil\DevTools\Command\FuzzCommand;
 use Phil\DevTools\Command\GenerateCommand;
 use Phil\DevTools\Command\HooksCommand;
@@ -92,6 +93,7 @@ final class Application extends Console
             new MergeLotCommand($root, $runner),
             new LintDocsCommand($root, $runner),
             new LintAppsCommand($root, $runner),
+            new DoctrineAuditCommand($root, $runner),
             new HotspotsCommand($root, $runner),
         ]);
     }

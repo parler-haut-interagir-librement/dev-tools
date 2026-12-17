@@ -22,8 +22,9 @@ return [
         // the autoloader of the workspace it lints, whose Symfony kernel and console this package does not require. The
         // common Castor tasks run inside Castor, which gives them its functions; what they decide is in `src/Castor`.
         // The normalize script loads composer-normalize from its own vendor-bin, and the fuzz launcher php-fuzzer from
-        // its own: both are tested by running them.
-        'excludePaths' => ['resources/castor/tasks.php', 'resources/normalize/composer-json.php', 'config/arkitect.php', 'config/php-cs-fixer.php', 'config/rector.php', 'config/twig-loader.php', 'tests/Fuzz/*', 'resources/lint/app.php', 'resources/fuzz/php-fuzzer.php'],
+        // its own: both are tested by running them. The script of doctrine:audit, also tested by running it, calls the
+        // protected methods of the kernel it runs in from a closure bound to it.
+        'excludePaths' => ['resources/doctrine/audit.php', 'resources/castor/tasks.php', 'resources/normalize/composer-json.php', 'config/arkitect.php', 'config/php-cs-fixer.php', 'config/rector.php', 'config/twig-loader.php', 'tests/Fuzz/*', 'resources/lint/app.php', 'resources/fuzz/php-fuzzer.php'],
     ],
     'rector' => [
         // The rule on the queries of Doctrine and its test name Doctrine's classes by strings: this package does not
