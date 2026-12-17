@@ -105,6 +105,39 @@ final class MergeLotCommandTest extends TestCase
         self::assertSame(['repo-wt-r1-lot: run-script cs', 'repo-wt-r1-lot: run-script phpstan'], $this->composerCalls());
     }
 
+    /**
+     * The tests of a merge during the day leave the machine to its user (rounds of 2026-12-16).
+     */
+    #[MaximumDuration(5000)]
+    public function testTheGatesRunWithTheProcessesGiven(): void
+    {
+        $this->lotRepository();
+
+        [$status, $display] = $this->mergeLot(['branch' => 'b/r1-lot', '--processes' => '1']);
+
+        self::assertSame(0, $status, $display);
+        self::assertSame(['repo-wt-r1-lot: run-script cs [1 processes]', 'repo-wt-r1-lot: run-script phpstan [1 processes]', 'repo-wt-r1-lot: run-script test [1 processes]'], $this->composerCalls());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function badProcesses(): iterable
+    {
+        yield 'zero' => ['0'];
+        yield 'a word' => ['two'];
+        yield 'negative' => ['-1'];
+    }
+
+    #[DataProvider('badProcesses')]
+    public function testABadNumberOfProcessesMergesNothing(string $processes): void
+    {
+        [$status, $display] = $this->mergeLot(['branch' => 'b/r1-lot', '--processes' => $processes], root: $this->temporaryDirectory());
+
+        self::assertSame(MergeFailure::Usage->value, $status);
+        self::assertStringStartsWith("--processes takes a whole number from 1.\n", $display);
+    }
+
     #[MaximumDuration(5000)]
     public function testWithoutGatesNothingIsMerged(): void
     {

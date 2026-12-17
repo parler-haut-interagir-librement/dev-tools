@@ -12,7 +12,7 @@ use RuntimeException;
 /**
  * A throwaway repository with a lot to merge: its checkout of main, whose composer.json has a gates script, and the
  * branch `b/r1-lot` checked out in a worktree beside it, one commit ahead. Composer is a PHP script that writes each
- * call to a log and fails the calls that hold the text of `PHIL_DEV_FAKE_COMPOSER_FAIL`; git runs without the global and
+ * call to a log, with the ParaTest processes it was given, and fails the calls that hold the text of `PHIL_DEV_FAKE_COMPOSER_FAIL`; git runs without the global and
  * system configurations of the machine.
  */
 trait LotRepository
@@ -39,7 +39,8 @@ trait LotRepository
         $this->composerScript = $base.'/composer.php';
         $this->put($this->composerScript, <<<'PHP'
             <?php
-            $call = implode(' ', array_slice($argv, 1));
+            $processes = getenv('PHIL_DEV_TEST_PROCESSES');
+            $call = implode(' ', array_slice($argv, 1)).(false === $processes ? '' : ' ['.$processes.' processes]');
             file_put_contents((string) getenv('PHIL_DEV_FAKE_COMPOSER_LOG'), basename((string) getcwd()).': '.$call."\n", FILE_APPEND);
             $fail = (string) getenv('PHIL_DEV_FAKE_COMPOSER_FAIL');
             exit('' !== $fail && str_contains($call, $fail) ? 1 : 0);
@@ -103,6 +104,8 @@ trait LotRepository
             'PHIL_DEV_FAKE_COMPOSER_LOG' => $this->composerLog,
             'PHIL_DEV_FAKE_COMPOSER_FAIL' => $failing,
             'PHIL_DEV_ROOT' => null,
+            // Set when merge-lot --processes runs this suite: the merges of the tests set it themselves.
+            'PHIL_DEV_TEST_PROCESSES' => null,
         ];
         $previous = [];
 

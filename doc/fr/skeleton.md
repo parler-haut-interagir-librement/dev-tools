@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=bd0143e81ea024224d9230b7cdd47230485d139d4f986cc5b27349209b9c935e -->
+<!-- phil-dev source-sha256=af11d8cf66f8610fdde8c0c8528eccc813fca58d563d9a9b814677fba8880e51 -->
 # Le squelette d'un paquet
 
 `phil-dev new <vendor/name> [--bundle] [--planned]` écrit l'ensemble de fichiers qu'a chaque paquet, à partir des
@@ -27,7 +27,8 @@ le paquet soit public, puis bloquant (voir
 `--title` fixe le titre du README et de son miroir, le nom du paquet par défaut ; `--description-fr` la description
 française, l'anglaise par défaut. `--requires=phil/geo,tilttek/dice` ajoute ces paquets à `require`, en `^0.1@dev` à
 moins qu'une contrainte suive un deux-points, et les nomme dans `composer-dependency-analyser.php` comme inutilisés
-jusqu'à ce que le code les utilise.
+jusqu'à ce que le code les utilise. `--dir` nomme le dossier, relatif à la racine ; il ne sort jamais de la racine,
+ni par `..`, ni par un chemin absolu, ni par un lien symbolique (voir [Les commandes](commands.md#new)).
 
 ## Un paquet prévu
 

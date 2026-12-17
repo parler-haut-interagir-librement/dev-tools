@@ -11,6 +11,10 @@
         "enabled": true,
         "actions": [
             {
+                "action": "php bin/phil-dev staged hygiene",
+                "conditions": []
+            },
+            {
                 "action": "php bin/phil-dev staged php-cs-fixer",
                 "conditions": [
                     {

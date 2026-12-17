@@ -29,6 +29,7 @@ FrankenPHP
 Français
 Gamache
 geolocation
+gitleaks
 Gnome
 Gotenberg
 Haut

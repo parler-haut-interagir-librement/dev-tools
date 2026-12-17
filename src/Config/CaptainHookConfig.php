@@ -8,10 +8,11 @@ use JsonException;
 use RuntimeException;
 
 /**
- * The CaptainHook configuration `init` writes: before each commit, the fast gates on the staged files only — the code
- * style and PHPStan on the PHP files, the code style of the Twig templates, the normalized `composer.json`, the
- * documentation checks and those of its translations. Each action runs only when a file of its type is staged; the slow gates stay in
- * `composer gates`. The staged files reach the tools through `phil-dev staged`, which reads them from git and hands
+ * The CaptainHook configuration `init` writes: before each commit, the fast gates on the staged files only — what must
+ * never be committed, whatever the type of the file (conflict markers, files of secrets, keys), the code style and
+ * PHPStan on the PHP files, the code style of the Twig templates, the normalized `composer.json`, the documentation
+ * checks and those of its translations. Each action but the first runs only when a file of its type is staged; the
+ * slow gates stay in `composer gates`. The staged files reach the tools through `phil-dev staged`, which reads them from git and hands
  * them over as arguments, never through CaptainHook's `{$STAGED_FILES}`, which joins the names into a shell command
  * unquoted.
  */
@@ -41,6 +42,7 @@ final readonly class CaptainHookConfig
             'pre-commit' => [
                 'enabled' => true,
                 'actions' => [
+                    ['action' => 'php '.$this->binary.' staged hygiene', 'conditions' => []],
                     $this->action('php '.$this->binary.' staged php-cs-fixer', 'php'),
                     $this->action('php '.$this->binary.' staged phpstan', 'php'),
                     $this->action('php '.$this->binary.' staged twig-cs-fixer', 'twig'),

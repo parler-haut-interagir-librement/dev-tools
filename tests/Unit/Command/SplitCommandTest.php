@@ -340,6 +340,8 @@ final class SplitCommandTest extends CommandTestCase
             ."tilttek/dice: added SECURITY.md.\n"
             ."The root: added .github/dependabot.yml.\n"
             ."The root: added .github/workflows/zizmor.yml.\n"
+            ."The root: added .github/workflows/gitleaks.yml.\n"
+            ."The root: added .gitleaks.toml.\n"
             ."The root: added .github/workflows/snyk.yml.\n"
             ."Nothing was split or committed: review the changes, then commit them.\n",
             $tester->getDisplay(),
@@ -360,6 +362,8 @@ final class SplitCommandTest extends CommandTestCase
         self::assertFileEquals(DevTools::resource('security/monorepo/snyk.yml'), $root.'/.github/workflows/snyk.yml');
         self::assertFileEquals(DevTools::resource('security/monorepo/dependabot.yml'), $root.'/.github/dependabot.yml');
         self::assertFileEquals(DevTools::resource('security/monorepo/zizmor.yml'), $root.'/.github/workflows/zizmor.yml');
+        self::assertFileEquals(DevTools::resource('security/monorepo/gitleaks.yml'), $root.'/.github/workflows/gitleaks.yml');
+        self::assertFileEquals(DevTools::resource('security/monorepo/.gitleaks.toml'), $root.'/.gitleaks.toml');
 
         $tester->execute(['--security-files' => true, 'packages' => ['slug']]);
         self::assertSame("phil/slug: nothing to add.\nNothing was split or committed: review the changes, then commit them.\n", $tester->getDisplay());

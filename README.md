@@ -30,8 +30,9 @@ several batches can work at once in their own worktrees.
 | `taint`, `fuzz`, `sbom`, `bc`, `twigstan` | Implemented and tested |
 | `bench --baseline` and `--compare`, `bench:worker` and the FrankenPHP service, the `bench-ext` image | Implemented and tested |
 | `split`, the CaptainHook configuration, `staged` and `hooks`, `lint-docs` and its French dictionary, `hotspots` | Implemented and tested |
-| `merge-lot`: the merge of a lot into main, its lock, its gates and its cleanup, stopping at the first failure | Implemented and tested |
-| The security files of a split repository (Dependabot, OpenSSF Scorecard, zizmor), its badge, `split --security-files`, the Dependabot and zizmor files of a monorepo, the Snyk policy of a public monorepo | Implemented and tested |
+| `staged hygiene`: conflict markers, files of secrets and keys refused at each commit; `new --dir` held inside the root | Implemented and tested |
+| `merge-lot`: the merge of a lot into main, its lock, its gates and its cleanup, stopping at the first failure; `--processes` for the tests of its gates | Implemented and tested |
+| The security files of a split repository (Dependabot, OpenSSF Scorecard, zizmor), its badge, `split --security-files`, the Dependabot, zizmor and gitleaks files of a monorepo, the Snyk policy of a public monorepo | Implemented and tested |
 | `lint-apps`: `lint:container`, `lint:expressions`, `lint:translations` and `lint:yaml` on each functional test application | Implemented and tested |
 | `lsp`: the diagnostics of Symfony Language Tools on each Symfony application, every code blocking | Implemented and tested |
 | `doctrine:audit`: Doctrine Doctor in each functional test application of the packages that use Doctrine, against a baseline per package | Implemented and tested |

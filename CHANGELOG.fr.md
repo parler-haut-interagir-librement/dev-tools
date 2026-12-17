@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e8a4ced933715d539e2f1a85a23a8f97f51b2ca771689b472f2d189b7a56e749 -->
+<!-- phil-dev source-sha256=5434bc701332bf4921d78c4d65e87ef96122c47a8d980770b56f7f4cb5b79b14 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -23,8 +23,23 @@ La prochaine version est la 0.8.0-alpha.
   laisse un noyau de côté et `'gates' => ['doctrine' => false]` désactive le script. Les constats nomment leurs
   fichiers par rapport à la racine de l'espace de travail, pour qu'une base de référence corresponde dans chaque copie
   de travail. Voir `doc/quality-gates.md`.
+- `phil-dev merge-lot --processes=<n>` exécute les tests des portes avec `n` processus de ParaTest au lieu d'un par
+  cœur, par `PHIL_DEV_TEST_PROCESSES`, que lit désormais `phil-dev test` : une fusion pendant la journée laisse la
+  machine à son utilisateur. Voir `doc/workflow.md`.
+- Le workflow gitleaks d'un monodépôt, `.github/workflows/gitleaks.yml` avec son `.gitleaks.toml`, que
+  `phil-dev split --security-files` copie à la racine quand ils manquent : gitleaks 8.30.1, épinglé par version et
+  vérifié selon le SHA-256 de sa version, cherche des secrets dans les commits de chaque push sur `main` et de chaque
+  demande de tirage, sans `tests/`. Voir `doc/workflow.md`.
 
 ### Sécurité
+
+- `phil-dev staged hygiene`, la première action du `captainhook.json` qu'écrit `init`, s'exécute à chaque commit et
+  refuse ce que l'index ajoute d'un marqueur de conflit, partout, et hors de `tests/` d'un fichier de secrets d'après
+  son nom (`.env.local`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, clés SSH), d'un nouveau `.env` et d'une ligne qui contient
+  une clé privée ou un jeton d'un des dix formats publiés. Un constat nomme le fichier, la ligne et la sorte de secret,
+  jamais le secret. Voir `doc/commands.md`.
+- `phil-dev new` refuse un dossier, `--dir` ou celui par défaut, qui est absolu, qui remonte par `..` ou qui sort de la
+  racine par un lien symbolique, avant toute écriture : la leçon de la traversée de chemin que Copier 9.15.2 a corrigée.
 
 - Les exigences de développement de ce dépôt envers `symfony/browser-kit`, `symfony/http-client`,
   `symfony/http-foundation`, `symfony/http-kernel` et `symfony/routing` partent de 8.2.2, et le verrou installe

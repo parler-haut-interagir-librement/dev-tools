@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e5475593a06fde9a492e997c781dc857a3d6171cfd5f1380c4764d919b995ac9 -->
+<!-- phil-dev source-sha256=8a1a3a46f7e002c9a44377b1fa8d0c88d8e0eb746e6e6d1d23be5d94dabaf627 -->
 # phil/dev-tools
 
 **Shared development tooling for PHIL and Tilttek packages: quality-tool configurations, Composer scripts,
@@ -33,8 +33,9 @@ dans son *worktree*.
 | `taint`, `fuzz`, `sbom`, `bc`, `twigstan` | Implémentés et testés |
 | `bench --baseline` et `--compare`, `bench:worker` et le service FrankenPHP, l'image `bench-ext` | Implémentés et testés |
 | `split`, la configuration de CaptainHook, `staged` et `hooks`, `lint-docs` et son dictionnaire français, `hotspots` | Implémentés et testés |
-| `merge-lot` : la fusion d'un lot dans main, son verrou, ses portes et son nettoyage, avec arrêt au premier échec | Implémentée et testée |
-| Les fichiers de sécurité d'un dépôt scindé (Dependabot, OpenSSF Scorecard, zizmor), son badge, `split --security-files`, les fichiers Dependabot et zizmor d'un monodépôt, la politique Snyk d'un monodépôt public | Implémentés et testés |
+| `staged hygiene` : marqueurs de conflit, fichiers de secrets et clés refusés à chaque commit ; `new --dir` tenu dans la racine | Implémentés et testés |
+| `merge-lot` : la fusion d'un lot dans main, son verrou, ses portes et son nettoyage, avec arrêt au premier échec ; `--processes` pour les tests de ses portes | Implémentée et testée |
+| Les fichiers de sécurité d'un dépôt scindé (Dependabot, OpenSSF Scorecard, zizmor), son badge, `split --security-files`, les fichiers Dependabot, zizmor et gitleaks d'un monodépôt, la politique Snyk d'un monodépôt public | Implémentés et testés |
 | `lint-apps` : `lint:container`, `lint:expressions`, `lint:translations` et `lint:yaml` sur chaque application de test fonctionnel | Implémenté et testé |
 | `lsp` : les diagnostics de Symfony Language Tools sur chaque application Symfony, chaque code bloquant | Implémenté et testé |
 | `doctrine:audit` : Doctrine Doctor dans chaque application de test fonctionnel des paquets qui emploient Doctrine, selon une base de référence par paquet | Implémenté et testé |

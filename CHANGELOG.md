@@ -21,8 +21,23 @@ The next version is 0.8.0-alpha.
   `--generate-baseline` writes the baselines again, `doctrine.skip` leaves a kernel out and `'gates' => ['doctrine' =>
   false]` turns the script off. The findings name their files relative to the root of the workspace, so that a baseline
   matches in every checkout. See `doc/quality-gates.md`.
+- `phil-dev merge-lot --processes=<n>` runs the tests of the gates with `n` ParaTest processes instead of one per core,
+  through `PHIL_DEV_TEST_PROCESSES`, which `phil-dev test` now reads: a merge during the day leaves the machine to its
+  user. See `doc/workflow.md`.
+- The gitleaks workflow of a monorepo, `.github/workflows/gitleaks.yml` with its `.gitleaks.toml`, which
+  `phil-dev split --security-files` copies to the root when they are missing: gitleaks 8.30.1, pinned by version and
+  checked against the SHA-256 of its release, looks for secrets in the commits of each push to `main` and each pull
+  request, `tests/` left out. See `doc/workflow.md`.
 
 ### Security
+
+- `phil-dev staged hygiene`, the first action of the `captainhook.json` that `init` writes, runs at every commit and
+  refuses what the index adds of a conflict marker, anywhere, and outside `tests/` of a file of secrets by its name
+  (`.env.local`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, SSH keys), a new `.env` and a line holding a private key or a
+  token in one of ten published formats. A finding names the file, the line and the kind of secret, never the secret.
+  See `doc/commands.md`.
+- `phil-dev new` refuses a directory, `--dir` or the default, that is absolute, climbs with `..`, or leads out of the
+  root through a symbolic link, before writing anything: the lesson of the path traversal Copier 9.15.2 fixed.
 
 - The development requirements of this repository on `symfony/browser-kit`, `symfony/http-client`,
   `symfony/http-foundation`, `symfony/http-kernel` and `symfony/routing` start at 8.2.2, and the lock installs Symfony

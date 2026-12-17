@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use Phil\DevTools\Command\NewCommand;
 use Phil\DevTools\Split\SecurityFiles;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Console\Command\Command;
 
 #[CoversClass(NewCommand::class)]
 final class NewCommandTest extends CommandTestCase
@@ -90,5 +92,45 @@ final class NewCommandTest extends CommandTestCase
         self::assertStringNotContainsString("'status'", (string) file_get_contents($root.'/cards/phil-dev.php'));
         self::assertStringStartsWith("# phil/cards\n", (string) file_get_contents($root.'/cards/README.md'));
         self::assertFileExists($root.'/cards/tests/Unit/.gitkeep');
+    }
+
+    /**
+     * The lesson of Copier's path traversal: nothing is written outside the root, by `..`, an absolute path or a link.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function directoriesOutsideTheRoot(): iterable
+    {
+        yield 'climbing out' => ['../cards'];
+        yield 'absolute' => ['/cards'];
+        yield 'through a link' => ['out/cards'];
+    }
+
+    #[DataProvider('directoriesOutsideTheRoot')]
+    public function testNothingIsWrittenOutsideTheRoot(string $directory): void
+    {
+        $base = $this->temporaryDirectory();
+        mkdir($base.'/root');
+        mkdir($base.'/outside');
+        symlink($base.'/outside', $base.'/root/out');
+        $tester = $this->tester($base.'/root', 'new');
+
+        self::assertSame(Command::INVALID, $tester->execute(['package' => 'phil/cards', '--dir' => $directory]));
+        self::assertStringContainsString(\sprintf('The directory "%s" ', $directory), $tester->getDisplay());
+        self::assertSame(['out'], array_values(array_diff((array) scandir($base.'/root'), ['.', '..'])));
+        self::assertSame([], array_values(array_diff((array) scandir($base.'/outside'), ['.', '..'])));
+        self::assertDirectoryDoesNotExist($base.'/cards');
+    }
+
+    public function testTheDefaultDirectoryIsHeldInsideTheRootToo(): void
+    {
+        $root = $this->temporaryDirectory();
+        $outside = $this->temporaryDirectory();
+        symlink($outside, $root.'/packages');
+        $tester = $this->tester($root, 'new');
+
+        self::assertSame(Command::INVALID, $tester->execute(['package' => 'phil/cards'], ['decorated' => true]));
+        self::assertSame("\e[37;41mThe directory \"packages/cards\" leads out of the root through a symbolic link.\e[39;49m\n", $tester->getDisplay());
+        self::assertDirectoryDoesNotExist($outside.'/cards');
     }
 }

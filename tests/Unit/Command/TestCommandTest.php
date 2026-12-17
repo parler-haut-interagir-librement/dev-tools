@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Phil\DevTools\Tests\Unit\Command;
 
+use Override;
 use Phil\DevTools\Command\TestCommand;
 use Phil\DevTools\Process\ProcessResult;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -13,6 +14,75 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[CoversClass(TestCommand::class)]
 final class TestCommandTest extends CommandTestCase
 {
+    /**
+     * The number of processes the tests run with, when merge-lot --processes runs this suite.
+     */
+    private string|false $processes = false;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->processes = getenv(TestCommand::PROCESSES_VARIABLE);
+        putenv(TestCommand::PROCESSES_VARIABLE);
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        putenv(false === $this->processes ? TestCommand::PROCESSES_VARIABLE : TestCommand::PROCESSES_VARIABLE.'='.$this->processes);
+    }
+
+    public function testTheProcessesOfParaTestFromTheVariable(): void
+    {
+        $root = $this->package();
+        $this->put($root.'/vendor/bin/paratest', '');
+        $tester = $this->tester($root, 'test');
+
+        self::assertSame(0, $this->withEnvironment(TestCommand::PROCESSES_VARIABLE, '1', static fn (): int => $tester->execute(['--suite' => 'Unit', 'arguments' => ['--processes=3']])));
+        self::assertSame([$root.'/vendor/bin/paratest --processes=1 --testsuite=Unit --processes=3'], $this->runner->commands());
+    }
+
+    public function testAnEmptyVariableKeepsOneProcessPerCore(): void
+    {
+        $root = $this->package();
+        $this->put($root.'/vendor/bin/paratest', '');
+        $tester = $this->tester($root, 'test');
+
+        self::assertSame(0, $this->withEnvironment(TestCommand::PROCESSES_VARIABLE, '', static fn (): int => $tester->execute([])));
+        self::assertSame([$root.'/vendor/bin/paratest'], $this->runner->commands());
+    }
+
+    public function testPhpUnitIgnoresTheVariable(): void
+    {
+        $root = $this->package();
+        $tester = $this->tester($root, 'test');
+
+        self::assertSame(0, $this->withEnvironment(TestCommand::PROCESSES_VARIABLE, 'none', static fn (): int => $tester->execute([])));
+        self::assertSame([$root.'/vendor/bin/phpunit'], $this->runner->commands());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function badProcesses(): iterable
+    {
+        yield 'zero' => ['0'];
+        yield 'a word' => ['<two>'];
+        yield 'negative' => ['-2'];
+    }
+
+    #[DataProvider('badProcesses')]
+    public function testABadNumberOfProcessesIsRefused(string $processes): void
+    {
+        $root = $this->package();
+        $this->put($root.'/vendor/bin/paratest', '');
+        $tester = $this->tester($root, 'test');
+
+        self::assertSame(2, $this->withEnvironment(TestCommand::PROCESSES_VARIABLE, $processes, static fn (): int => $tester->execute([])));
+        self::assertSame(\sprintf("PHIL_DEV_TEST_PROCESSES takes a whole number of processes from 1: \"%s\" is not one.\n", $processes), $tester->getDisplay());
+        self::assertSame([], $this->runner->runs);
+    }
+
     /**
      * Round 99: composer -q test left with code 2 and nothing on screen, ParaTest having read SHELL_VERBOSITY=-1.
      */

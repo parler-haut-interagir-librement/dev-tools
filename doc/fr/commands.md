@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=4be43d8fc5e06c2a4bf1b0e2437455c3d5acd67b571352a2ab656a104a8cbd11 -->
+<!-- phil-dev source-sha256=a2b61b877c88c6e944781d1f354b5a3b355fde25b52da0b3dc977a969e6b3395 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -20,7 +20,7 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `witnesses` | Vérifie que PHPStan signale encore chaque appel interdit dans son témoin. |
 | `generate` | Écrit sous `var/phil-dev/` les configurations générées de Deptrac, d'Infection, de Psalm, de Biome et de churn-php. |
 | `test [--suite=NAME] [--random[=SEED]] [--timezone=NAME]… [--timezones] [-- arguments]` | Exécute les tests avec ParaTest, ou PHPUnit quand ParaTest manque ou que l'ordre est aléatoire ; une fois par fuseau demandé. |
-| `staged <php-cs-fixer\|phpstan\|twig-cs-fixer> [--in-dir=DIR…]` | Exécute une porte rapide sur les fichiers indexés, pour le hook de pré-commit. |
+| `staged <php-cs-fixer\|phpstan\|twig-cs-fixer\|hygiene> [--in-dir=DIR…]` | Exécute une porte rapide sur les fichiers indexés, pour le hook de pré-commit ; `hygiene` refuse les marqueurs de conflit, les fichiers de secrets et les clés. |
 | `hooks [--check]` | Installe les hooks git de `captainhook.json` dans le dossier git que partagent les *worktrees*, ou vérifie que la copie de travail a les outils qu'ils appellent. |
 | `audit` | Compare les paquets installés aux avis de sécurité. |
 | `unused` | Trouve les paquets exigés que le code n'utilise jamais. |
@@ -36,7 +36,7 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `bench [--baseline\|--compare] [--threshold=PERCENT] [-- arguments]` | Exécute les bancs d'essai, conserve la référence, ou compare à celle-ci. |
 | `bench:worker [package] [--ext] [--build]` | Mesure une page servie par FrankenPHP en mode *worker*, ou sur l'image dotée d'extensions PHP. |
 | `split [packages…] [--push] [--branch=NAME] [--tag=TAG] [--security-files]` | Scinde les paquets finis vers leurs dépôts publics, avec leurs fichiers de sécurité ; `--security-files` ajoute plutôt aux membres le `SECURITY.md` et le badge qui manquent. |
-| `merge-lot <branch> [--main=NAME] [--lot=NAME]` | Fusionne la branche d'un lot dans main : verrou, rebase, portes, fusion, puis retrait de son *worktree* et de sa branche, avec arrêt au premier échec. |
+| `merge-lot <branch> [--main=NAME] [--lot=NAME] [--processes=N]` | Fusionne la branche d'un lot dans main : verrou, rebase, portes, fusion, puis retrait de son *worktree* et de sa branche, avec arrêt au premier échec. |
 | `lint-docs [packages…]` | Vérifie la prose de la documentation avec cspell, markdownlint et Vale. |
 | `lint-apps [packages…]` | Vérifie le conteneur, les expressions, les traductions et le YAML de chaque application de test fonctionnel. |
 | `doctrine:audit [packages…] [--generate-baseline]` | Exécute Doctrine Doctor dans chaque application de test fonctionnel des paquets qui emploient Doctrine, selon une base de référence par paquet. |
@@ -70,6 +70,11 @@ le détecteur de tests lents, et la `SymfonyExtension` de `symfony/phpunit-bridg
 `packages/tilttek-example`. `--bundle` écrit un bundle et ajoute `-bundle` au nom quand il manque ; un nom qui finit
 par `-bundle` est un bundle sans l'option. Seuls les éditeurs `phil` et `tilttek` sont acceptés : la formulation de
 chacun est dans les gabarits. Un dossier qui existe et n'est pas vide est refusé.
+
+`--dir` nomme le dossier, relatif à la racine. Il reste dans la racine, comme celui par défaut : un dossier donné en
+chemin absolu, un dossier avec un segment `..`, ou un dossier dont la partie existante sort de la racine par un lien
+symbolique est refusé avant toute écriture, avec le code de sortie 2. C'est la leçon de la traversée de chemin que
+Copier 9.15.2 a corrigée : un générateur n'écrit jamais hors de sa cible.
 
 | Option | Effet |
 |---|---|
@@ -283,6 +288,11 @@ fois par nuit.
 verbosité normale, `SHELL_VERBOSITY=0`. ParaTest, une application console de Symfony, lisait le `-1` qu'exporte
 `phil-dev -q` et sortait en code 2 sans un mot : `composer -q test` échouait sans rien à lire.
 
+`PHIL_DEV_TEST_PROCESSES=<n>` exécute ParaTest avec `--processes=<n>` au lieu d'un processus par cœur, pour laisser la
+machine à son utilisateur ; `merge-lot --processes` la fixe pour ses portes. Un `--processes` parmi les arguments après
+`--` l'emporte ; PHPUnit, en un seul processus, ignore la variable. Une valeur qui n'est pas un nombre entier à partir
+de 1 est refusée.
+
 `test`, `infection` et `services test|record` s'exécutent avec `TMPDIR` sous le `var/tmp/` de la racine, à moins
 qu'il pointe déjà dans la racine : les noyaux de test qui gardent leur cache sous le dossier temporaire du système en
 reçoivent un par copie de travail, et un clone et ses *worktrees* peuvent exécuter leurs tests en même temps.
@@ -307,6 +317,22 @@ l'analyse complète. PHPStan à qui on ne donne que des fichiers que sa configur
 paramètre de ressource ou de fermeture n'a pas de type natif ne relève rien hors de l'analyse complète. Une exception
 qui fixe elle-même `reportUnmatched` garde son réglage. L'analyse complète, `phil-dev phpstan`, signale toujours les
 exceptions qui ne relèvent rien : un paquet n'a besoin d'aucun `reportUnmatched => false` à lui pour le hook.
+
+`staged hygiene` refuse ce qui ne doit jamais être commité, dans chaque fichier indexé quel que soit son type ;
+`--in-dir` ne le restreint pas. Il lit les lignes que l'index ajoute, dans `git diff --cached --unified=0`, sans
+couleur, sans diff externe ni conversion de texte, si bien que ce qui a été commité avant n'est pas relu :
+
+| Refusé | Où |
+|---|---|
+| Un marqueur de conflit : `<<<<<<<` ou `>>>>>>>` en début de ligne, seul ou devant une espace. Le `=======` entre les deux est laissé tranquille, puisqu'un titre Markdown se souligne ainsi. | Partout. |
+| Un fichier de secrets d'après son nom : `.env.local`, `.env.<env>.local`, `.env.local.php`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa`, `id_dsa`, `id_ecdsa`, `id_ed25519`. | Hors de `tests/`. |
+| Un nouveau `.env`. Une application Symfony commite ses valeurs par défaut dans `.env`, si bien qu'un `.env` modifié est gardé ; ses secrets vont dans `.env.local`, que git ignore. | Hors de `tests/`. |
+| Une ligne avec une clé privée (`-----BEGIN … PRIVATE KEY-----`) ou un jeton d'un format publié : clés d'accès AWS, jetons GitHub et GitLab, jetons et webhooks Slack, clés Stripe de production, clés d'API Google, jetons npm, clés OpenAI et Anthropic. | Hors de `tests/`, où les fixtures gardent des clés faites pour les tests. |
+
+Chaque constat nomme le fichier, la ligne et la sorte de secret, jamais le secret lui-même, qui aboutirait dans les
+journaux du hook ; la commande échoue alors. Une clé qui a atteint un commit est à révoquer, pas seulement à retirer.
+Le côté CI est le workflow gitleaks du monodépôt : voir
+[Le travail dans un monodépôt](workflow.md#les-fichiers-de-sécurité-dun-monodépôt).
 
 ## hooks
 

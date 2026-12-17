@@ -21,6 +21,7 @@ final class CaptainHookConfigTest extends TestCase
         self::assertSame([
             'enabled' => true,
             'actions' => [
+                ['action' => 'php vendor/bin/phil-dev staged hygiene', 'conditions' => []],
                 ['action' => 'php vendor/bin/phil-dev staged php-cs-fixer', 'conditions' => $of('php')],
                 ['action' => 'php vendor/bin/phil-dev staged phpstan', 'conditions' => $of('php')],
                 ['action' => 'php vendor/bin/phil-dev staged twig-cs-fixer', 'conditions' => $of('twig')],
