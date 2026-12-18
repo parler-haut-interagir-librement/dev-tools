@@ -86,6 +86,30 @@ final class MergeLock
         }
     }
 
+    /**
+     * The lock as another process sees it: null when no merge holds it, else its holder, how many seconds it has not
+     * moved, and why another merge could take it over — null while its merge is alive and moving.
+     *
+     * @return array{holder: array{pid: int|null, started: string, lot: string, branch: string}, idle_seconds: int, stale: string|null}|null
+     */
+    public function inspect(int $now): ?array
+    {
+        clearstatcache(true, $this->path);
+        $moved = @filemtime($this->path);
+
+        if (false === $moved) {
+            return null;
+        }
+
+        $holder = $this->read();
+
+        return [
+            'holder' => $holder->toArray(),
+            'idle_seconds' => max(0, $now - $moved),
+            'stale' => $this->staleness($holder, $now),
+        ];
+    }
+
     public function isHeld(): bool
     {
         return $this->held;

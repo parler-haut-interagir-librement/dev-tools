@@ -16,6 +16,8 @@ use Phil\DevTools\Merge\MergeMessage;
 use Phil\DevTools\Merge\Worktrees;
 use Phil\DevTools\Process\Executables;
 use Phil\DevTools\Process\ProcessResult;
+use Phil\DevTools\Report\Report;
+use Phil\DevTools\Report\Severity;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -58,6 +60,10 @@ use Symfony\Component\Console\Output\OutputInterface;
     day leaves the machine to its user.
 
         phil-dev merge-lot b/r72-merge-lot
+
+    With --format=json, the step that stopped the merge is an error whose rule is merge-<step> (merge-gates), a lock
+    taken over a warning, and the summary gives the lot, the branch, the gates passed and failed with their duration,
+    the lock and the merge commit. The output of git, Composer and the gates goes to the error output.
     TXT)]
 final class MergeLotCommand extends WorkspaceCommand
 {
@@ -75,26 +81,33 @@ final class MergeLotCommand extends WorkspaceCommand
             ->addArgument('branch', InputArgument::REQUIRED, 'The branch of the lot, checked out in its worktree')
             ->addOption('main', null, InputOption::VALUE_REQUIRED, 'The branch it is merged into', 'main')
             ->addOption('lot', null, InputOption::VALUE_REQUIRED, 'The lot named in the merge commit; the branch without b/ by default')
-            ->addOption('processes', null, InputOption::VALUE_REQUIRED, 'The number of ParaTest processes of the tests of the gates; one per core by default');
+            ->addOption('processes', null, InputOption::VALUE_REQUIRED, 'The number of ParaTest processes of the tests of the gates; one per core by default')
+            ->addFormatOption();
     }
 
     #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $report = $this->report($input, $output);
+        $output = $report->text;
         $branch = $input->getArgument('branch');
         $main = $input->getOption('main');
         $lotOption = $input->getOption('lot');
         $lot = \is_string($lotOption) ? $lotOption : MergeMessage::lotOf(\is_string($branch) ? $branch : '');
+        $report->summarize('lot', $lot);
+        $report->summarize('branch', $branch);
+        $report->summarize('gates', []);
+        $report->summarize('merge_commit', null);
 
         if (!\is_string($branch) || !\is_string($main) || !$this->isBranchName($branch) || !$this->isBranchName($main) || 1 !== preg_match('/^[^\x00-\x1f\x7f]+$/', $lot)) {
-            return $this->fail($output, MergeFailure::Usage, 'The branch, the main branch and the lot must be plain names.');
+            return $this->fail($report, MergeFailure::Usage, 'The branch, the main branch and the lot must be plain names.');
         }
 
         $processesOption = $input->getOption('processes');
         $processes = null === $processesOption ? null : self::wholeNumber($processesOption);
 
         if (null !== $processesOption && (null === $processes || $processes < 1)) {
-            return $this->fail($output, MergeFailure::Usage, '--processes takes a whole number from 1.');
+            return $this->fail($report, MergeFailure::Usage, '--processes takes a whole number from 1.');
         }
 
         $gateEnvironment = null === $processes ? [] : [TestCommand::PROCESSES_VARIABLE => (string) $processes];
@@ -103,32 +116,43 @@ final class MergeLotCommand extends WorkspaceCommand
         $common = $this->git(['rev-parse', '--path-format=absolute', '--git-common-dir'], $this->root());
 
         if (!$top->successful() || !$common->successful()) {
-            return $this->fail($output, MergeFailure::Usage, \sprintf('%s is not in a git repository.', $this->root()));
+            return $this->fail($report, MergeFailure::Usage, \sprintf('%s is not in a git repository.', $this->root()));
         }
 
         $pid = (int) getmypid();
-        $lock = new MergeLock(trim($common->output).'/'.self::LOCK, $this->runner, Executables::fromEnvironment()->find('ps'));
+        $lockFile = trim($common->output).'/'.self::LOCK;
+        $lock = new MergeLock($lockFile, $this->runner, Executables::fromEnvironment()->find('ps'));
+        $holder = new LockHolder($pid, $lot, $branch, date(\DATE_ATOM));
 
         try {
-            $takeover = $lock->acquire(new LockHolder($pid, $lot, $branch, date(\DATE_ATOM)), time());
+            $takeover = $lock->acquire($holder, time());
         } catch (MergeLockHeld $mergeLockHeld) {
-            return $this->fail($output, MergeFailure::Locked, $mergeLockHeld->getMessage());
+            $report->summarize('lock', ['file' => $lockFile, 'holder' => is_file($lockFile) ? LockHolder::fromJson(Files::read($lockFile))->toArray() : null, 'taken_over' => null]);
+
+            return $this->fail($report, MergeFailure::Locked, $mergeLockHeld->getMessage());
         }
+
+        $report->summarize('lock', ['file' => $lockFile, 'holder' => $holder->toArray(), 'taken_over' => $takeover instanceof LockTakeover ? $takeover->previous->toArray() : null]);
 
         try {
             if ($takeover instanceof LockTakeover) {
                 $output->writeln($takeover->describe());
+                $report->add(Severity::Warning, 'lock-taken-over', $takeover->describe());
                 $output->writeln($takeover->previous->lot === $lot
                     ? 'Its merge is run again.'
                     : \sprintf('The merge of lot %s did not finish: run phil-dev merge-lot %s again after this one.', $takeover->previous->lot, $takeover->previous->branch));
             }
 
-            $failure = $this->merge($output, $lock, trim($top->output), $branch, $main, $lot, $takeover, $gateEnvironment);
+            $failure = $this->merge($report, $lock, trim($top->output), $branch, $main, $lot, $takeover, $gateEnvironment);
         } finally {
             $lock->release($pid);
         }
 
-        return $failure->value ?? self::SUCCESS;
+        if (!$failure instanceof MergeFailure) {
+            $report->summarize('merge_commit', $this->revision('HEAD', trim($top->output)));
+        }
+
+        return $report->close($failure->value ?? self::SUCCESS);
     }
 
     /**
@@ -136,21 +160,21 @@ final class MergeLotCommand extends WorkspaceCommand
      *
      * @param array<string, string> $gateEnvironment the variables the gates run with, besides TMPDIR
      */
-    private function merge(OutputInterface $output, MergeLock $lock, string $top, string $branch, string $main, string $lot, ?LockTakeover $takeover, array $gateEnvironment): ?MergeFailure
+    private function merge(Report $report, MergeLock $lock, string $top, string $branch, string $main, string $lot, ?LockTakeover $takeover, array $gateEnvironment): ?MergeFailure
     {
         $current = $this->git(['symbolic-ref', '--quiet', '--short', 'HEAD'], $top);
 
         if (trim($current->output) !== $main) {
-            return $this->stop($output, MergeFailure::Usage, \sprintf('%s is not on %s: merge-lot runs from the checkout of %s.', $top, $main, $main));
+            return $this->stop($report, MergeFailure::Usage, \sprintf('%s is not on %s: merge-lot runs from the checkout of %s.', $top, $main, $main));
         }
 
         $tip = $this->revision('refs/heads/'.$branch, $top);
 
         if (null === $tip) {
-            return $this->stop($output, MergeFailure::Usage, \sprintf('No branch %s.', $branch));
+            return $this->stop($report, MergeFailure::Usage, \sprintf('No branch %s.', $branch));
         }
 
-        $failure = $this->unfinishedMerge($output, $top, $tip, $lot, $takeover) ?? $this->clean($output, $top);
+        $failure = $this->unfinishedMerge($report, $top, $tip, $lot, $takeover) ?? $this->clean($report, $top);
 
         if ($failure instanceof MergeFailure) {
             return $failure;
@@ -159,14 +183,14 @@ final class MergeLotCommand extends WorkspaceCommand
         $worktree = Worktrees::parse($this->git(['worktree', 'list', '--porcelain', '-z'], $top)->output)[$branch] ?? null;
 
         if ($this->git(['merge-base', '--is-ancestor', $tip, 'HEAD'], $top)->successful()) {
-            return $this->alreadyMerged($output, $lock, $top, $branch, $main, $lot, $tip, $worktree);
+            return $this->alreadyMerged($report, $lock, $top, $branch, $main, $lot, $tip, $worktree);
         }
 
         if (null === $worktree || $worktree === $top) {
-            return $this->stop($output, MergeFailure::Usage, \sprintf('No worktree of its own has %s checked out.', $branch));
+            return $this->stop($report, MergeFailure::Usage, \sprintf('No worktree of its own has %s checked out.', $branch));
         }
 
-        $failure = $this->clean($output, $worktree) ?? $this->rebase($output, $lock, $worktree, $main) ?? $this->gates($output, $lock, $worktree, $gateEnvironment);
+        $failure = $this->clean($report, $worktree) ?? $this->rebase($report, $lock, $worktree, $main) ?? $this->gates($report, $lock, $worktree, $gateEnvironment);
 
         if ($failure instanceof MergeFailure) {
             return $failure;
@@ -176,26 +200,26 @@ final class MergeLotCommand extends WorkspaceCommand
         $before = (string) $this->revision('HEAD', $top);
         $tip = (string) $this->revision('refs/heads/'.$branch, $top);
         $subjects = explode("\n", $this->git(['log', '--reverse', '--format=%s', $before.'..'.$tip], $top)->output);
-        $output->writeln(\sprintf('Merging %s into %s.', $branch, $main));
+        $report->text->writeln(\sprintf('Merging %s into %s.', $branch, $main));
 
         if (!$this->runner->run(['git', 'merge', '--no-ff', '--no-edit', '-m', MergeMessage::build($lot, $subjects), $tip], $top)->successful()) {
             $this->runner->run(['git', 'merge', '--abort'], $top);
 
-            return $this->stop($output, MergeFailure::Merge, 'git merge failed; it was aborted.');
+            return $this->stop($report, MergeFailure::Merge, 'git merge failed; it was aborted.');
         }
 
         if (!$this->isMergeCommit($top, 'HEAD', $before, $tip, $lot)) {
-            return $this->stop($output, MergeFailure::Verify, \sprintf('HEAD of %s is not the merge commit of %s on %s.', $main, $tip, $before));
+            return $this->stop($report, MergeFailure::Verify, \sprintf('HEAD of %s is not the merge commit of %s on %s.', $main, $tip, $before));
         }
 
-        return $this->install($output, $lock, $top, $before, 'HEAD') ?? $this->cleanup($output, $lock, $top, $branch, $worktree);
+        return $this->install($report, $lock, $top, $before, 'HEAD') ?? $this->cleanup($report, $lock, $top, $branch, $worktree);
     }
 
     /**
      * A git merge left unfinished in the checkout of main: aborted when the merge of the same lot stopped and its lock
      * was taken over, else a failure.
      */
-    private function unfinishedMerge(OutputInterface $output, string $top, string $tip, string $lot, ?LockTakeover $takeover): ?MergeFailure
+    private function unfinishedMerge(Report $report, string $top, string $tip, string $lot, ?LockTakeover $takeover): ?MergeFailure
     {
         $merging = $this->revision('MERGE_HEAD', $top);
 
@@ -204,46 +228,46 @@ final class MergeLotCommand extends WorkspaceCommand
         }
 
         if (!$takeover instanceof LockTakeover || $takeover->previous->lot !== $lot || $merging !== $tip) {
-            return $this->stop($output, MergeFailure::Dirty, \sprintf('A git merge is in progress in %s.', $top));
+            return $this->stop($report, MergeFailure::Dirty, \sprintf('A git merge is in progress in %s.', $top));
         }
 
-        $output->writeln('Aborting the unfinished merge of the lot.');
+        $report->text->writeln('Aborting the unfinished merge of the lot.');
 
-        return $this->runner->run(['git', 'merge', '--abort'], $top)->successful() ? null : $this->stop($output, MergeFailure::Dirty, 'git merge --abort failed.');
+        return $this->runner->run(['git', 'merge', '--abort'], $top)->successful() ? null : $this->stop($report, MergeFailure::Dirty, 'git merge --abort failed.');
     }
 
-    private function clean(OutputInterface $output, string $directory): ?MergeFailure
+    private function clean(Report $report, string $directory): ?MergeFailure
     {
         $status = $this->git(['status', '--porcelain', '--untracked-files=no'], $directory);
 
         if (!$status->successful() || '' !== trim($status->output)) {
-            return $this->stop($output, MergeFailure::Dirty, \sprintf('Tracked files are modified in %s.', $directory));
+            return $this->stop($report, MergeFailure::Dirty, \sprintf('Tracked files are modified in %s.', $directory));
         }
 
         foreach (['rebase-merge', 'rebase-apply'] as $state) {
             $path = trim($this->git(['rev-parse', '--path-format=absolute', '--git-path', $state], $directory)->output);
 
             if ('' !== $path && is_dir($path)) {
-                return $this->stop($output, MergeFailure::Dirty, \sprintf('A rebase is in progress in %s.', $directory));
+                return $this->stop($report, MergeFailure::Dirty, \sprintf('A rebase is in progress in %s.', $directory));
             }
         }
 
         return null;
     }
 
-    private function rebase(OutputInterface $output, MergeLock $lock, string $worktree, string $main): ?MergeFailure
+    private function rebase(Report $report, MergeLock $lock, string $worktree, string $main): ?MergeFailure
     {
         $lock->touch();
         $before = (string) $this->revision('HEAD', $worktree);
-        $output->writeln(\sprintf('Rebasing onto %s in %s.', $main, $worktree));
+        $report->text->writeln(\sprintf('Rebasing onto %s in %s.', $main, $worktree));
 
         if (!$this->runner->run(['git', 'rebase', $main], $worktree)->successful()) {
             $this->runner->run(['git', 'rebase', '--abort'], $worktree);
 
-            return $this->stop($output, MergeFailure::Rebase, 'The rebase failed; it was aborted.');
+            return $this->stop($report, MergeFailure::Rebase, 'The rebase failed; it was aborted.');
         }
 
-        return $this->install($output, $lock, $worktree, $before, 'HEAD');
+        return $this->install($report, $lock, $worktree, $before, 'HEAD');
     }
 
     /**
@@ -251,12 +275,12 @@ final class MergeLotCommand extends WorkspaceCommand
      *
      * @param array<string, string> $environment
      */
-    private function gates(OutputInterface $output, MergeLock $lock, string $worktree, array $environment): ?MergeFailure
+    private function gates(Report $report, MergeLock $lock, string $worktree, array $environment): ?MergeFailure
     {
         $gates = $this->gatesOf($worktree);
 
         if ([] === $gates) {
-            return $this->stop($output, MergeFailure::Gates, \sprintf('The composer.json of %s has neither a gates script nor a phpstan script.', $worktree));
+            return $this->stop($report, MergeFailure::Gates, \sprintf('The composer.json of %s has neither a gates script nor a phpstan script.', $worktree));
         }
 
         $temporary = $worktree.'/var/tmp';
@@ -265,12 +289,18 @@ final class MergeLotCommand extends WorkspaceCommand
             mkdir($temporary, recursive: true);
         }
 
+        $passed = [];
+
         foreach ($gates as $gate) {
             $lock->touch();
-            $output->writeln(\sprintf('Gate %s.', $gate));
+            $report->text->writeln(\sprintf('Gate %s.', $gate));
+            $started = hrtime(true);
+            $successful = $this->runner->run([...$this->composer(), 'run-script', $gate], $worktree, ['TMPDIR' => $temporary, ...$environment])->successful();
+            $passed[] = ['gate' => $gate, 'passed' => $successful, 'duration_seconds' => round((hrtime(true) - $started) / 1e9, 3)];
+            $report->summarize('gates', $passed);
 
-            if (!$this->runner->run([...$this->composer(), 'run-script', $gate], $worktree, ['TMPDIR' => $temporary, ...$environment])->successful()) {
-                return $this->stop($output, MergeFailure::Gates, \sprintf('The gate %s failed.', $gate));
+            if (!$successful) {
+                return $this->stop($report, MergeFailure::Gates, \sprintf('The gate %s failed.', $gate));
             }
         }
 
@@ -304,24 +334,24 @@ final class MergeLotCommand extends WorkspaceCommand
     /**
      * Runs `composer install` in the directory when a lock file changed between the two revisions.
      */
-    private function install(OutputInterface $output, MergeLock $lock, string $directory, string $from, string $to): ?MergeFailure
+    private function install(Report $report, MergeLock $lock, string $directory, string $from, string $to): ?MergeFailure
     {
         if ($this->git(['diff', '--quiet', $from, $to, '--', ...self::LOCK_FILES], $directory)->successful()) {
             return null;
         }
 
         $lock->touch();
-        $output->writeln(\sprintf('composer.lock changed: composer install in %s.', $directory));
+        $report->text->writeln(\sprintf('composer.lock changed: composer install in %s.', $directory));
 
         return $this->runner->run([...$this->composer(), 'install', '--no-interaction', '--no-progress'], $directory)->successful()
             ? null
-            : $this->stop($output, MergeFailure::Composer, \sprintf('composer install failed in %s.', $directory));
+            : $this->stop($report, MergeFailure::Composer, \sprintf('composer install failed in %s.', $directory));
     }
 
     /**
      * A branch main already holds: its worktree and branch are removed when its merge commit is found.
      */
-    private function alreadyMerged(OutputInterface $output, MergeLock $lock, string $top, string $branch, string $main, string $lot, string $tip, ?string $worktree): ?MergeFailure
+    private function alreadyMerged(Report $report, MergeLock $lock, string $top, string $branch, string $main, string $lot, string $tip, ?string $worktree): ?MergeFailure
     {
         $log = $this->git(['log', '--merges', '--max-count=500', '--format=%H %P', 'HEAD'], $top)->output;
 
@@ -329,13 +359,13 @@ final class MergeLotCommand extends WorkspaceCommand
             $fields = explode(' ', trim($line));
 
             if (3 === \count($fields) && $fields[2] === $tip && $this->isMergeCommit($top, $fields[0], $fields[1], $tip, $lot)) {
-                $output->writeln(\sprintf('%s is already merged by %s.', $branch, substr($fields[0], 0, 12)));
+                $report->text->writeln(\sprintf('%s is already merged by %s.', $branch, substr($fields[0], 0, 12)));
 
-                return $this->install($output, $lock, $top, $fields[1], $fields[0]) ?? $this->cleanup($output, $lock, $top, $branch, $worktree === $top ? null : $worktree);
+                return $this->install($report, $lock, $top, $fields[1], $fields[0]) ?? $this->cleanup($report, $lock, $top, $branch, $worktree === $top ? null : $worktree);
             }
         }
 
-        return $this->stop($output, MergeFailure::Usage, \sprintf('%s has no commit that %s lacks, and no merge commit of lot %s.', $branch, $main, $lot));
+        return $this->stop($report, MergeFailure::Usage, \sprintf('%s has no commit that %s lacks, and no merge commit of lot %s.', $branch, $main, $lot));
     }
 
     private function isMergeCommit(string $top, string $commit, string $first, string $second, string $lot): bool
@@ -376,7 +406,7 @@ final class MergeLotCommand extends WorkspaceCommand
         }
     }
 
-    private function cleanup(OutputInterface $output, MergeLock $lock, string $top, string $branch, ?string $worktree): ?MergeFailure
+    private function cleanup(Report $report, MergeLock $lock, string $top, string $branch, ?string $worktree): ?MergeFailure
     {
         $lock->touch();
 
@@ -385,14 +415,14 @@ final class MergeLotCommand extends WorkspaceCommand
         }
 
         if (null !== $worktree && !$this->runner->run(['git', 'worktree', 'remove', $worktree], $top)->successful()) {
-            return $this->stop($output, MergeFailure::Cleanup, \sprintf('git worktree remove %s failed; the branch %s is kept.', $worktree, $branch));
+            return $this->stop($report, MergeFailure::Cleanup, \sprintf('git worktree remove %s failed; the branch %s is kept.', $worktree, $branch));
         }
 
         if (!$this->runner->run(['git', 'branch', '-d', $branch], $top)->successful()) {
-            return $this->stop($output, MergeFailure::Cleanup, \sprintf('git branch -d %s failed.', $branch));
+            return $this->stop($report, MergeFailure::Cleanup, \sprintf('git branch -d %s failed.', $branch));
         }
 
-        $output->writeln(\sprintf('Merged %s as %s; %sthe branch removed.', $branch, substr((string) $this->revision('HEAD', $top), 0, 12), null === $worktree ? '' : 'its worktree and '));
+        $report->text->writeln(\sprintf('Merged %s as %s; %sthe branch removed.', $branch, substr((string) $this->revision('HEAD', $top), 0, 12), null === $worktree ? '' : 'its worktree and '));
 
         return null;
     }
@@ -418,16 +448,17 @@ final class MergeLotCommand extends WorkspaceCommand
         return 1 === preg_match('#^[A-Za-z0-9_][A-Za-z0-9._/-]*$#', $name) && !str_contains($name, '..') && !str_ends_with($name, '/') && !str_ends_with($name, '.lock');
     }
 
-    private function stop(OutputInterface $output, MergeFailure $failure, string $message): MergeFailure
+    private function stop(Report $report, MergeFailure $failure, string $message): MergeFailure
     {
-        $output->writeln($message);
-        $output->writeln(\sprintf('Stopped: %s (exit code %d). Nothing was removed.', $failure->describe(), $failure->value));
+        $report->text->writeln($message);
+        $report->text->writeln(\sprintf('Stopped: %s (exit code %d). Nothing was removed.', $failure->describe(), $failure->value));
+        $report->add(Severity::Error, 'merge-'.strtolower($failure->name), $message.' Stopped: '.$failure->describe().'.');
 
         return $failure;
     }
 
-    private function fail(OutputInterface $output, MergeFailure $failure, string $message): int
+    private function fail(Report $report, MergeFailure $failure, string $message): int
     {
-        return $this->stop($output, $failure, $message)->value;
+        return $report->close($this->stop($report, $failure, $message)->value);
     }
 }

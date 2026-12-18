@@ -307,4 +307,56 @@ final class CheckTranslationsCommandTest extends CommandTestCase
             $this->put($dir.'/'.substr($file, 0, -3).'.fr.md', SourceStamp::apply($english, $english));
         }
     }
+
+    public function testTheFindingsAsJsonWithTheirSeverity(): void
+    {
+        $root = $this->monorepo(twins: false);
+        $this->translateTwins($root.'/packages/dice');
+        unlink($root.'/packages/dice/SECURITY.fr.md');
+        unlink($root.'/packages/dice/doc/fr/installation.md');
+        file_put_contents($root.'/packages/dice/doc/testing.md', "\nMore.\n", \FILE_APPEND);
+        $tester = $this->tester($root, 'check-translations');
+
+        self::assertSame(1, $tester->execute(['packages' => ['dice'], '--format' => 'json']));
+        $document = self::document($tester->getDisplay());
+        $findings = array_map(null, array_column($document['findings'], 'rule'), array_column($document['findings'], 'severity'), array_column($document['findings'], 'file'));
+        sort($findings);
+        self::assertSame([
+            ['translation-late', 'warning', 'doc/fr/testing.md'],
+            ['translation-missing', 'error', 'doc/installation.md'],
+            ['translation-twin-missing', 'warning', 'SECURITY.md'],
+        ], $findings);
+        self::assertSame('phil/dice', $document['findings'][0]['package']);
+        self::assertSame(['blocking' => 1, 'late' => 1, 'missing' => 1, 'advisory' => 0], $document['summary']['counts']);
+    }
+
+    public function testATwinMissingIsAnErrorWhenTwinsBlockAsJson(): void
+    {
+        $root = $this->monorepo(twins: false);
+        $this->translateTwins($root.'/packages/dice');
+        unlink($root.'/packages/dice/SECURITY.fr.md');
+        $tester = $this->tester($root, 'check-translations');
+
+        self::assertSame(1, $tester->execute(['packages' => ['dice'], '--require-twins' => true, '--format' => 'json']));
+        self::assertSame(['package' => 'phil/dice', 'file' => 'SECURITY.md', 'line' => null, 'rule' => 'translation-twin-missing', 'severity' => 'error', 'message' => 'no translation at SECURITY.fr.md'], self::document($tester->getDisplay())['findings'][0]);
+    }
+
+    public function testAnAdvisoryPackageGivesNoticesAsJson(): void
+    {
+        $root = $this->monorepo('advisory');
+        unlink($root.'/packages/dice/doc/fr/installation.md');
+        $tester = $this->tester($root, 'check-translations');
+
+        self::assertSame(0, $tester->execute(['--format' => 'json']));
+        $document = self::document($tester->getDisplay());
+        self::assertSame([['package' => 'phil/dice', 'file' => 'doc/installation.md', 'line' => null, 'rule' => 'translation-missing', 'severity' => 'notice', 'message' => 'no translation at doc/fr/installation.md']], $document['findings']);
+    }
+
+    public function testCleanTranslationsAsJson(): void
+    {
+        $tester = $this->tester($this->monorepo(), 'check-translations');
+
+        self::assertSame(0, $tester->execute(['--format' => 'json']));
+        self::assertSame([], self::document($tester->getDisplay())['findings']);
+    }
 }

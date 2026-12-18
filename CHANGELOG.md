@@ -13,6 +13,14 @@ The next version is 0.8.0-alpha.
 
 ### Added
 
+- A Symfony AI Mate extension, through `extra.ai-mate` of `composer.json`: the tools `phil-dev-check-packages` and
+  `phil-dev-check-docs` return the JSON report of their command, and `phil-dev-merge-lock` the state of the merge lock
+  (`MergeLock::inspect()`). `symfony/ai-mate` is suggested, 1.0 beta or later. See `doc/commands.md`.
+- `--format=json` on `check-packages`, `check-docs`, `check-config`, `check-catalogs`, `check-translations`,
+  `lint-docs`, `audit`, `bc` and `merge-lot`: one JSON document on the standard output, one object per finding (package,
+  file, line, rule, severity, message) and a summary, the exit code unchanged; the output of the commands they run goes
+  to the error output. The summary of `merge-lot` gives the gates passed and failed with their duration, the lock and
+  the merge commit. The text stays the default. See `doc/commands.md`.
 - `phil-dev doctrine:audit`, and the `doctrine:audit` script `init` writes, run `doctrine:doctor:analyze` of
   `ahmed-bhs/doctrine-doctor` in each functional test application of the packages that require `doctrine/orm` or
   `doctrine/doctrine-bundle`, with Doctrine Doctor added to the bundles the kernel registers. The first run of a package

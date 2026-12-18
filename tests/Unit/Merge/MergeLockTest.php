@@ -194,6 +194,34 @@ final class MergeLockTest extends TestCase
         new MergeLock($path, new RecordingRunner(), self::PS)->acquire($this->holder(7), self::NOW);
     }
 
+    public function testAFreeLockIsInspectedAsNull(): void
+    {
+        self::assertNull(new MergeLock($this->temporaryDirectory().'/fusion-lot.lock', new RecordingRunner(), self::PS)->inspect(self::NOW));
+    }
+
+    public function testAHeldLockIsInspectedWithoutBeingTaken(): void
+    {
+        $path = $this->temporaryDirectory().'/fusion-lot.lock';
+        file_put_contents($path, $this->holder(7)->toJson());
+        touch($path, self::NOW - 120);
+        $runner = new RecordingRunner([new ProcessResult(0, "7\n")]);
+        $lock = new MergeLock($path, $runner, self::PS);
+
+        self::assertSame(['holder' => $this->holder(7)->toArray(), 'idle_seconds' => 120, 'stale' => null], $lock->inspect(self::NOW));
+        self::assertSame(['holder' => $this->holder(7)->toArray(), 'idle_seconds' => 0, 'stale' => null], new MergeLock($path, new RecordingRunner([new ProcessResult(0, "7\n")]), self::PS)->inspect(self::NOW - 600));
+        self::assertFalse($lock->isHeld());
+        self::assertFileExists($path);
+    }
+
+    public function testAStoppedLockIsInspectedAsStale(): void
+    {
+        $path = $this->temporaryDirectory().'/fusion-lot.lock';
+        file_put_contents($path, $this->holder(7)->toJson());
+        touch($path, self::NOW - MergeLock::STALE_AFTER);
+
+        self::assertSame('it has not moved for 30 minutes', new MergeLock($path, new RecordingRunner([new ProcessResult(0, "7\n")]), self::PS)->inspect(self::NOW)['stale'] ?? null);
+    }
+
     private function holder(?int $pid, string $lot = 'r1-lot'): LockHolder
     {
         return new LockHolder($pid, $lot, 'b/'.$lot, '2026-11-25T10:00:00+00:00');

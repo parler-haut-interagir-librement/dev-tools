@@ -55,4 +55,33 @@ final class CheckConfigCommandTest extends CommandTestCase
         self::assertSame(0, $tester->execute([]));
         self::assertSame("== phil/b-stray-bundle\n   warning: option \"a\" is not named in doc/ nor in README.md: document it with its default.\n1 warnings on the configuration conventions.\n", $tester->getDisplay());
     }
+
+    public function testTheWarningsAsJson(): void
+    {
+        $tester = $this->tester($this->fixture('conventions/strays'), 'check-config');
+
+        self::assertSame(0, $tester->execute(['--format' => 'json']));
+        $document = self::document($tester->getDisplay());
+        self::assertCount(14, $document['findings']);
+        self::assertSame(['package' => 'phil/example-bundle', 'file' => null, 'line' => null, 'rule' => 'config-convention', 'severity' => 'warning', 'message' => "the configuration's root key is \"phil_sample\": name it \"phil_example\", after the package."], $document['findings'][0]);
+        self::assertSame(['findings' => 14, 'errors' => 0, 'warnings' => 14, 'notices' => 0], $document['summary']);
+    }
+
+    public function testStrictMakesTheWarningsErrorsAsJson(): void
+    {
+        $tester = $this->tester($this->fixture('conventions/strays'), 'check-config');
+
+        self::assertSame(1, $tester->execute(['--strict' => true, '--format' => 'json']));
+        $document = self::document($tester->getDisplay());
+        self::assertSame(1, $document['exit_code']);
+        self::assertSame(['findings' => 14, 'errors' => 14, 'warnings' => 0, 'notices' => 0], $document['summary']);
+    }
+
+    public function testNoWarningAsJson(): void
+    {
+        $tester = $this->tester($this->fixture('conventions/follows'), 'check-config');
+
+        self::assertSame(0, $tester->execute(['--format' => 'json']));
+        self::assertSame([], self::document($tester->getDisplay())['findings']);
+    }
 }

@@ -8,14 +8,17 @@ use Override;
 use Phil\DevTools\DevTools;
 use Phil\DevTools\Exception\DevToolsException;
 use Phil\DevTools\Exception\WorkspaceNotFound;
+use Phil\DevTools\Process\ErrorOutputRunner;
 use Phil\DevTools\Process\LocalProcessRunner;
 use Phil\DevTools\Process\ProcessRunner;
+use Phil\DevTools\Report\Report;
 use Phil\DevTools\Workspace\Package;
 use Phil\DevTools\Workspace\Workspace;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
+use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -36,7 +39,7 @@ abstract class WorkspaceCommand extends Command
 
     public function __construct(
         private readonly ?string $root = null,
-        protected readonly ProcessRunner $runner = new LocalProcessRunner(),
+        protected ProcessRunner $runner = new LocalProcessRunner(),
     ) {
         parent::__construct();
         $this->addOption('skip-planned', null, InputOption::VALUE_NONE, 'Leave out the planned packages, as PHIL_DEV_SKIP_PLANNED=1 does');
@@ -63,6 +66,29 @@ abstract class WorkspaceCommand extends Command
         $names = array_map(static fn (Package $package): string => $package->name, $skipped);
         $errors = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
         $errors->writeln(\sprintf('Skipped %d planned package%s%s.', \count($names), 1 === \count($names) ? '' : 's', [] === $names ? '' : ': '.implode(', ', $names)));
+    }
+
+    /**
+     * Adds `--format`, text by default, which `report()` reads.
+     */
+    protected function addFormatOption(): static
+    {
+        return $this->addOption(Report::OPTION, null, InputOption::VALUE_REQUIRED, 'text, or json: one object per finding and a summary, the exit code unchanged', 'text');
+    }
+
+    /**
+     * The report of the command, in the format of `--format`. In JSON, the commands it runs write their output to the
+     * error output, never into the document.
+     */
+    protected function report(InputInterface $input, OutputInterface $output): Report
+    {
+        $report = Report::open((string) $this->getName(), $input, $output);
+
+        if ($report->isJson()) {
+            $this->runner = new ErrorOutputRunner($this->runner, $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : new NullOutput());
+        }
+
+        return $report;
     }
 
     protected function root(): string

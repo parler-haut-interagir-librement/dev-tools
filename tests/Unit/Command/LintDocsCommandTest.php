@@ -30,6 +30,7 @@ final class LintDocsCommandTest extends CommandTestCase
             $path.'/vale --config='.$docs.'/vale.ini '.$files,
         ], $this->runner->commands());
         self::assertSame([$root, $root, $root], array_column($this->runner->runs, 'directory'));
+        self::assertSame([false, false, false], array_column($this->runner->runs, 'capture'));
         self::assertSame("== phil/example\n", $tester->getDisplay());
         self::assertFileExists($docs.'/vale.ini');
         self::assertStringContainsString('"language": "en,en-GB"', (string) file_get_contents($docs.'/cspell-phil-example.json'));
@@ -213,5 +214,50 @@ final class LintDocsCommandTest extends CommandTestCase
 
         self::assertCount(1, $this->runner->runs);
         self::assertStringEndsWith("is not installed: skipped.\n== phil/example\n", $tester->getDisplay());
+    }
+
+    public function testTheLinesOfEachLinterAsJson(): void
+    {
+        $root = $this->package();
+        $this->put($root.'/README.md', '# Example');
+        $path = $this->executables(['cspell', 'markdownlint-cli2', 'vale']);
+        $tester = $this->tester($root, 'lint-docs', [
+            new ProcessResult(1, "README.md:1:3 - Unknown word (Exampel)\nCSpell: Files checked: 1, Issues found: 1 in 1 file.\n"),
+            new ProcessResult(1, "Summary: 1 error(s)\n"),
+            new ProcessResult(0),
+        ]);
+
+        self::assertSame(1, $this->withEnvironment('PATH', $path, static fn (): int => $tester->execute(['--format' => 'json'])));
+        self::assertSame([true, true, true], array_column($this->runner->runs, 'withErrors'));
+        self::assertStringEndsWith('/vale --config='.$root.'/var/phil-dev/docs/vale.ini --output=line '.$root.'/README.md', $this->runner->commands()[2]);
+        self::assertSame([
+            ['package' => 'phil/example', 'file' => 'README.md', 'line' => 1, 'rule' => 'cspell', 'severity' => 'error', 'message' => 'Unknown word (Exampel)'],
+            ['package' => 'phil/example', 'file' => null, 'line' => null, 'rule' => 'markdownlint', 'severity' => 'error', 'message' => 'markdownlint failed with exit code 1.'],
+        ], self::document($tester->getDisplay())['findings']);
+    }
+
+    public function testATaggedFailureIsNotCountedTwiceAsJson(): void
+    {
+        $root = $this->package();
+        $this->put($root.'/README.md', '# Example');
+        $path = $this->executables(['vale']);
+        $tester = $this->tester($root, 'lint-docs', [new ProcessResult(0, "README.md:1:1:Vale.Spelling:Exampel\n")]);
+
+        self::assertSame(0, $this->withEnvironment('PATH', $path, static fn (): int => $tester->execute(['--format' => 'json'])));
+        $document = self::document($tester->getDisplay());
+        self::assertSame(['vale', 'tool-missing', 'tool-missing'], array_map(static fn (array $finding): mixed => $finding['rule'], [$document['findings'][2], $document['findings'][0], $document['findings'][1]]));
+        self::assertSame(0, $document['exit_code']);
+    }
+
+    public function testNothingInstalledAsJson(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/tilttek-dice/README.md', '# Dice');
+        $tester = $this->tester($root, 'lint-docs');
+
+        self::assertSame(0, $this->withEnvironment('PATH', '', static fn (): int => $tester->execute(['--format' => 'json'])));
+        $document = self::document($tester->getDisplay());
+        self::assertSame(['package' => null, 'file' => null, 'line' => null, 'rule' => 'tool-missing', 'severity' => 'notice', 'message' => 'cspell is not installed: skipped.'], $document['findings'][0]);
+        self::assertSame(['findings' => 3, 'errors' => 0, 'warnings' => 0, 'notices' => 3], $document['summary']);
     }
 }

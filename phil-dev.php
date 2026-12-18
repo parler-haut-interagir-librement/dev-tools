@@ -36,8 +36,9 @@ return [
         // The member autoloader adds its prefixes to Composer's ClassLoader, which every Composer project holds.
         // The PHPStan rules of this package run inside PHPStan, on the classes of its parser. The rule on logger calls
         // names the PSR-3 interface by its `::class`, a string that loads nothing. The route smoke test is a trait of the
-        // test cases of packages, which name its data provider with the attribute of PHPUnit.
-        'allow' => ['^Symfony\\\\Bridge\\\\PhpUnit\\\\.*', '^PHPUnit\\\\Framework\\\\Attributes\\\\.*', '^Composer\\\\Autoload\\\\ClassLoader$', '^PHPStan\\\\.*', '^PhpParser\\\\.*', '^Psr\\\\Log\\\\LoggerInterface$'],
+        // test cases of packages, which name its data provider with the attribute of PHPUnit. The Mate tools carry the
+        // attribute of Symfony AI Mate, which loads them in its own process.
+        'allow' => ['^Symfony\\\\AI\\\\Mate\\\\Attribute\\\\.*', '^Symfony\\\\Bridge\\\\PhpUnit\\\\.*', '^PHPUnit\\\\Framework\\\\Attributes\\\\.*', '^Composer\\\\Autoload\\\\ClassLoader$', '^PHPStan\\\\.*', '^PhpParser\\\\.*', '^Psr\\\\Log\\\\LoggerInterface$'],
     ],
     // The loader of YAML catalogs of symfony/translation parses them with symfony/yaml, which no class names here.
     'unused' => ['ignore' => ['symfony/yaml']],
@@ -65,8 +66,9 @@ return [
             // A timeout a nanosecond longer or shorter, reached at its instant or the one after, cannot be told apart.
             // The first port found free is the same whether one probe is asked for, none or two, and the two ports read are
             // the same whether a third is probed or not. The bounds of the seed a draw gives cannot be told apart by a test:
-            // the draw is random.
-            'IncrementInteger' => ['ignoreSourceCodeByRegex' => ['.*\$timeout \* 1_000_000_000;', '.*\(hrtime\(true\) - \$start\) / 1_000_000;', '.*FreePort::several\(2\);', '.*return self::several\(1, \$host\)\[0\];', '.*random_int\(1, self::MAX_SEED\).*']],
+            // the draw is random. A duration in JSON rounded to the millisecond or to a tenth of it reads the same to its
+            // reader, and no test sees a run take the same time twice.
+            'IncrementInteger' => ['ignoreSourceCodeByRegex' => ['.*round\(\(hrtime\(true\) - \$(this->)?started\) / 1e9, 3\).*', '.*\$timeout \* 1_000_000_000;', '.*\(hrtime\(true\) - \$start\) / 1_000_000;', '.*FreePort::several\(2\);', '.*return self::several\(1, \$host\)\[0\];', '.*random_int\(1, self::MAX_SEED\).*']],
             // A Unicode property is kept without `u` when its range ends in printable ASCII: each range of the table lies
             // wholly inside it or wholly beyond it, and none ends on the last printable character, so its start tells the
             // same as its end, and `<` the same as `<=`.
@@ -74,7 +76,7 @@ return [
             // numbers asked about, from 0 to 1000, give the same categories from -1 or up to 999. The quote that opens a
             // literal is followed by `{`, `}`, `|` or `#`, never by an apostrophe: reading on from the next character or
             // the one after it finds the same closing apostrophe.
-            'DecrementInteger' => ['ignoreSourceCodeByRegex' => ['.*\$timeout \* 1_000_000_000;', '.*\(hrtime\(true\) - \$start\) / 1_000_000;', '.*\$range\[1\] <= self::LAST\).*', '.*\$number = 0; \$number <= self::LAST;.*', '.*for \(\$this->offset \+= 2; .*', '.*return self::several\(1, \$host\)\[0\];', '.*random_int\(1, self::MAX_SEED\).*']],
+            'DecrementInteger' => ['ignoreSourceCodeByRegex' => ['.*round\(\(hrtime\(true\) - \$(this->)?started\) / 1e9, 3\).*', '.*\$timeout \* 1_000_000_000;', '.*\(hrtime\(true\) - \$start\) / 1_000_000;', '.*\$range\[1\] <= self::LAST\).*', '.*\$number = 0; \$number <= self::LAST;.*', '.*for \(\$this->offset \+= 2; .*', '.*return self::several\(1, \$host\)\[0\];', '.*random_int\(1, self::MAX_SEED\).*']],
             'LessThanOrEqualTo' => ['ignoreSourceCodeByRegex' => ['.*\$range\[1\] <= self::LAST\).*', '.*\$number = 0; \$number <= self::LAST;.*']],
             // A value kept as `false` is as set as `true` for isset(). The plural categories are kept by the instance for
             // speed alone: a test sees the same answer either way.

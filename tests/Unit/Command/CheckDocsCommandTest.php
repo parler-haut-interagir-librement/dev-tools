@@ -72,4 +72,29 @@ final class CheckDocsCommandTest extends CommandTestCase
 
         return $root;
     }
+
+    public function testTheFindingsAsJson(): void
+    {
+        $root = $this->monorepo();
+        unlink($root.'/packages/dice/SECURITY.md');
+        $tester = $this->tester($root, 'check-docs');
+
+        self::assertSame(1, $tester->execute(['packages' => ['dice'], '--format' => 'json']));
+        $document = self::document($tester->getDisplay());
+        self::assertSame('check-docs', $document['command']);
+        self::assertSame(1, $document['exit_code']);
+        self::assertSame(['package' => 'phil/dice', 'file' => 'SECURITY.md', 'line' => null, 'rule' => 'missing-file', 'severity' => 'error', 'message' => 'every package has it'], $document['findings'][0]);
+        self::assertSame(['package' => 'phil/dice', 'file' => 'README.md', 'line' => 37, 'rule' => 'broken-link', 'severity' => 'error', 'message' => 'SECURITY.md'], $document['findings'][1]);
+        self::assertSame(['findings' => 4, 'errors' => 4, 'warnings' => 0, 'notices' => 0], $document['summary']);
+    }
+
+    public function testNoFindingAsJson(): void
+    {
+        $tester = $this->tester($this->monorepo(), 'check-docs');
+
+        self::assertSame(0, $tester->execute(['--format' => 'json']));
+        $document = self::document($tester->getDisplay());
+        self::assertSame([], $document['findings']);
+        self::assertSame(0, $document['exit_code']);
+    }
 }

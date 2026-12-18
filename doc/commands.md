@@ -45,6 +45,65 @@
 | `php <version> [--build] [-- command]` | Runs a command on a PHP version of the matrix, in its Docker image. |
 | `matrix` | Lists the versions of PHP and Symfony the packages are tested on. |
 
+## The JSON report
+
+`check-packages`, `check-docs`, `check-config`, `check-catalogs`, `check-translations`, `lint-docs`, `audit`, `bc` and
+`merge-lot` take `--format=json`: the standard output then holds one JSON document, and the exit code is the one the
+text would have given. The text stays the default.
+
+```json
+{
+    "command": "check-docs",
+    "exit_code": 1,
+    "findings": [
+        {"package": "phil/dice", "file": "README.md", "line": 37, "rule": "broken-link", "severity": "error", "message": "SECURITY.md"}
+    ],
+    "summary": {"findings": 1, "errors": 1, "warnings": 0, "notices": 0, "duration_seconds": 0.412}
+}
+```
+
+Each finding names its package, its file and its line when it has them (`null` otherwise), its rule, its severity and
+its message. An `error` fails the command; a `warning` is reported without failing it, as a late translation or a
+convention `check-config` reports without `--strict`; a `notice` says what was skipped, as a tool not installed or a
+package without a tag. The rules are the codes the text prints (`broken-link`, `catalog-keys`, `translation-late`), and,
+where the text has none:
+
+| Command | Rules |
+|---|---|
+| `check-config` | `config-convention`, an error under `--strict` |
+| `check-packages` | `security-files`, `config-convention`, `doctrine-mapping-file`, `archive`, `root-constraint`, `test-database`, `step-failed` |
+| `lint-docs` | `cspell`, `markdownlint` and `vale`, one finding per line the tool reports (Vale with `--output=line`); `tool-missing` |
+| `audit` | the CVE of each advisory, else its identifier; `abandoned`; read from `composer audit --format=json` |
+| `bc` | `bc-removed`, `bc-changed`, `bc-added`… after the kind of each `[BC]` break; `bc-failed`, `bc-no-tag`, `bc-no-repository`, `bc-tags-unreadable`, `bc-scratch` |
+| `merge-lot` | `merge-<step>` for the step that stopped it (`merge-gates`, `merge-locked`), `lock-taken-over` |
+
+The summary adds what the command counts: `catalogs` for `check-catalogs`, `counts` for `check-translations`, `gate:
+off` for an audit turned off. That of `merge-lot` gives the `lot`, the `branch`, the `gates` run, each with whether it
+`passed` and its `duration_seconds`, the `lock` (its `file`, its `holder` and the holder it `taken_over`, if any) and
+the `merge_commit`.
+
+The commands these run — Composer, the tests, the linters, git — write their output to the error output in JSON, never
+into the document.
+
+## Symfony AI Mate
+
+`phil/dev-tools` is an extension of [Symfony AI Mate](https://symfony.com/doc/current/ai/components/mate.html), the
+command line that gives a coding agent the tools of a project: `extra.ai-mate` of its `composer.json` points Mate at
+`src/Mate/` and at `resources/mate/services.php`. A project that has installed Mate in development (`composer require
+--dev symfony/ai-mate`, 1.0 beta or later) enables it in `mate/extensions.php` or with `vendor/bin/mate discover`.
+
+| Tool | What it returns |
+|---|---|
+| `phil-dev-check-packages` | The JSON report of `phil-dev check-packages`, of the packages given or all of them. Slow: it installs each package. |
+| `phil-dev-check-docs` | The JSON report of `phil-dev check-docs`. |
+| `phil-dev-merge-lock` | Whether a `merge-lot` holds the merge lock: its lot, branch, process and start, the seconds it has not moved, and why another merge could take it over. |
+
+```shell
+vendor/bin/mate tools:call phil-dev-merge-lock
+```
+
+The reports name packages, files, lines and rules; they hold no content of a file, no secret and no personal data.
+
 ## init
 
 Writes, if missing: `phil-dev.php`, `.php-cs-fixer.dist.php`, `rector.php`, `arkitect.php`, `phpstan.neon`,

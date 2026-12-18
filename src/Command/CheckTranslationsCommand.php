@@ -7,6 +7,8 @@ namespace Phil\DevTools\Command;
 use Override;
 use Phil\DevTools\Docs\Finding;
 use Phil\DevTools\Docs\TranslationChecker;
+use Phil\DevTools\Report\Report;
+use Phil\DevTools\Report\Severity;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -42,12 +44,15 @@ final class CheckTranslationsCommand extends WorkspaceCommand
     {
         $this
             ->addArgument('packages', InputArgument::IS_ARRAY, 'The packages to check, by directory or Composer name; all by default')
-            ->addOption('require-twins', null, InputOption::VALUE_NONE, 'Fail on a document at the root without its French twin, whatever docs.twins says');
+            ->addOption('require-twins', null, InputOption::VALUE_NONE, 'Fail on a document at the root without its French twin, whatever docs.twins says')
+            ->addFormatOption();
     }
 
     #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $report = $this->report($input, $output);
+        $output = $report->text;
         $workspace = $this->workspace();
         $checker = new TranslationChecker();
         /** @var list<string> $names */
@@ -68,6 +73,7 @@ final class CheckTranslationsCommand extends WorkspaceCommand
         foreach ($checks as [$package, $label, $findings]) {
             if (!$checker->blocks($package, $workspace->root)) {
                 $counts['advisory'] += \count($findings);
+                $this->addAll($report, $package->name, $findings, null);
                 $this->summarize($output, $label, $findings);
 
                 continue;
@@ -75,6 +81,7 @@ final class CheckTranslationsCommand extends WorkspaceCommand
 
             $twinsBlock = $requireTwins || $checker->twinsBlock($package, $workspace->root);
             $missing = [];
+            $this->addAll($report, $package->name, $findings, $twinsBlock);
 
             foreach ($findings as $finding) {
                 if (TranslationChecker::TWIN_MISSING === $finding->code && !$twinsBlock && !$output->isVerbose()) {
@@ -100,12 +107,31 @@ final class CheckTranslationsCommand extends WorkspaceCommand
         if (0 === array_sum($counts)) {
             $output->writeln('The translations pass every check.');
 
-            return self::SUCCESS;
+            return $report->close(self::SUCCESS);
         }
 
         $output->writeln(\sprintf('%d blocking, %d late, %d missing, %d advisory.', $counts['blocking'], $counts['late'], $counts['missing'], $counts['advisory']));
 
-        return 0 === $counts['blocking'] ? self::SUCCESS : self::FAILURE;
+        $report->summarize('counts', $counts);
+
+        return $report->close(0 === $counts['blocking'] ? self::SUCCESS : self::FAILURE);
+    }
+
+    /**
+     * Every finding, summed-up ones included: a notice in an advisory package, whose twins block nothing (null), else an
+     * error unless it fails nothing.
+     *
+     * @param list<Finding> $findings
+     */
+    private function addAll(Report $report, string $package, array $findings, ?bool $twinsBlock): void
+    {
+        foreach ($findings as $finding) {
+            $report->addFinding($package, $finding, match (true) {
+                null === $twinsBlock => Severity::Notice,
+                TranslationChecker::LATE === $finding->code, TranslationChecker::TWIN_MISSING === $finding->code && !$twinsBlock => Severity::Warning,
+                default => Severity::Error,
+            });
+        }
     }
 
     /**
