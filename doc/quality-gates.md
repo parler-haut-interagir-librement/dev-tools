@@ -13,7 +13,7 @@ the slower checks are scripts of their own.
 | The translation catalogs of each package | `catalogs` | the gates: see [below](#the-translation-catalogs) |
 | PHPStan and its witnesses, Rector, Deptrac, Arkitect | `phpstan`, `rector`, `deptrac`, `arkitect` | the gates |
 | The container, the expressions, the translations and the YAML of each functional test application | `lint:apps` | the gates |
-| The diagnostics of Symfony Language Tools on each Symfony application | `lsp` | the gates |
+| The diagnostics of Symfony Language Tools on each Symfony application and each bundle's test kernel | `lsp` | the gates |
 | PHPUnit through ParaTest, Infection | `test`, `infection` | the gates |
 | TwigStan | `twigstan` | its own script, advisory: it reports and passes, `--strict` fails |
 | The taint analysis, fuzzing, the bill of materials | `taint`, `fuzz`, `sbom` | their own scripts: see [Security checks](security.md) |
@@ -425,10 +425,23 @@ Every code blocks. The command reads the codes `symfony lsp:check --list-codes` 
 the `github` format, which annotates the files. Arguments after `--` go to the tool; `--source-only` keeps it from
 booting the application, which it does otherwise to index what the application registers at runtime.
 
-A bundle or a library is no application: the tool reads only the files an application owns, and refuses the
-functional test application of a bundle. Such a package is skipped with a note, even when it has a `bin/console`, and a
-workspace without an application passes; `lint-apps` checks the test applications of the bundles. The Symfony CLI must
-be on the `PATH`; the root's `'gates' => ['lsp' => false]` turns the gate off.
+A bundle is checked through its functional test kernel, `tests/Functional/App/TestKernel.php`: the tool analyses only
+an application, so the command copies the bundle under the system's temporary directory, at its path relative to the
+root, with a `composer.json` that requires FrameworkBundle and a `vendor/` of links to the workspace's whose
+`autoload.php` loads the bundle's namespaces from the copy first. A `.symfony-lsp.json` generated next to the copy names
+the kernel, in the `test` environment, under the bundle's path; nothing is written in the repository, and the copy is
+removed once checked. The diagnostics name the files as the repository does. A kernel that does not boot — one whose
+constructor needs more than an environment and a debug flag, say — is checked again with `--source-only`, with a note.
+
+A package with a `bin/console` that is neither an application nor has a test kernel is skipped with a note, and a
+workspace with neither passes. `PHIL_DEV_PACKAGES` narrows the packages checked. The Symfony CLI must be on the `PATH`;
+the root's `'gates' => ['lsp' => false]` turns the gate off.
+
+What the tool does not see in a test kernel shows as missing: a template of the test application named relative to the
+kernel's project directory, when that directory is `tests/Functional/App` and not the bundle's root (the tool reads the
+paths of `debug:twig` relative to the project it analyses); a template of an integration the kernel does not register,
+such as `@WebProfiler` or `@EasyAdmin`; a route or a component the kernel does not load; a template of an `ArrayLoader`.
+Each is fixed in the kernel, or in the code that names it.
 
 ## The functional test applications
 

@@ -39,7 +39,7 @@
 | `lint-docs [packages…]` | Lints the prose of the documentation with cspell, markdownlint and Vale. |
 | `lint-apps [packages…]` | Lints the container, the expressions, the translations and the YAML of each functional test application. |
 | `doctrine:audit [packages…] [--generate-baseline]` | Runs Doctrine Doctor in each functional test application of the packages that use Doctrine, against a baseline per package. |
-| `lsp [-- arguments]` | Checks each Symfony application with the diagnostics of Symfony Language Tools, every code blocking. |
+| `lsp [-- arguments]` | Checks each Symfony application, and each bundle through its test kernel, with the diagnostics of Symfony Language Tools, every code blocking. |
 | `hotspots` | Lists the files that change most and are the most complex. |
 | `services up\|down\|env [--permanent]\|test\|record [-- arguments]` | Starts, stops and points the tests at MySQL, PostgreSQL and Gotenberg. |
 | `php <version> [--build] [-- command]` | Runs a command on a PHP version of the matrix, in its Docker image. |

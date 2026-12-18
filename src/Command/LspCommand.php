@@ -5,29 +5,46 @@ declare(strict_types=1);
 namespace Phil\DevTools\Command;
 
 use Override;
+use Phil\DevTools\Files;
 use Phil\DevTools\Process\Executables;
+use Phil\DevTools\Process\ProcessResult;
+use Phil\DevTools\Workspace\LspBundleCopy;
 use Phil\DevTools\Workspace\Package;
+use Phil\DevTools\Workspace\TestKernels;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'lsp', description: 'Checks each Symfony application with the diagnostics of Symfony Language Tools', help: <<<'TXT'
+#[AsCommand(name: 'lsp', description: 'Checks each Symfony application and each bundle with the diagnostics of Symfony Language Tools', help: <<<'TXT'
     Runs symfony lsp:check, the diagnostics of Symfony Language Tools through the Symfony CLI, on each Symfony
-    application of the workspace: the root and each member whose composer.json type is project and that has a
-    bin/console, which is how the tool finds an application. A bundle or a library is no application — the tool reads
-    only the files an application owns — and is skipped with a note, even with a bin/console. Every diagnostic code
-    blocks: the codes the tool lists are all given to --fail-on, and no baseline is
-    read. A workspace without an application passes. Under GitHub Actions the report uses the github format, which
-    annotates the files.
+    application of the workspace — the root and each member whose composer.json type is project and that has a
+    bin/console — and on each package with a functional test kernel, tests/Functional/App/TestKernel.php.
 
-    The tool boots the application to index what it registers at runtime: it runs the application's code. Arguments
-    after -- go to it, such as --source-only.
+    The tool analyses only an application. A bundle is checked from a copy outside the repository, under the system's
+    temporary directory: its composer.json requires FrameworkBundle, its vendor/ links to the workspace's, and a
+    generated .symfony-lsp.json names the test kernel, in the test environment, under the bundle's path. The copy is
+    removed once checked. A kernel that does not boot is checked again from the sources alone (--source-only), with a
+    note. A package with a bin/console that is neither an application nor has a test kernel is skipped with a note.
+
+    Every diagnostic code blocks: the codes the tool lists are all given to --fail-on, and no baseline is read. A
+    workspace without an application or a test kernel passes. Under GitHub Actions the report uses the github format,
+    which annotates the files.
+
+    The tool boots the applications and the test kernels to index what they register at runtime: it runs their code.
+    Arguments after -- go to it, such as --source-only.
 
     A gate, turned off by the root's gates.lsp: false. The Symfony CLI must be on the PATH.
     TXT)]
 final class LspCommand extends WorkspaceCommand
 {
+    /**
+     * The exit code of symfony lsp:check when the check is incomplete, such as when the kernel does not boot.
+     */
+    private const int INCOMPLETE = 12;
+
+    private const string SOURCE_ONLY = '--source-only';
+
     #[Override]
     protected function configure(): void
     {
@@ -43,23 +60,38 @@ final class LspCommand extends WorkspaceCommand
 
         $workspace = $this->workspace();
         $applications = [];
+        $bundles = [];
 
-        foreach ([$workspace->root, ...$workspace->members] as $package) {
-            if (!is_file($package->path('bin/console'))) {
+        foreach ($workspace->analysed() as $package) {
+            $console = is_file($package->path('bin/console'));
+
+            if ($console && 'project' === $package->type) {
+                $applications[] = $package;
+
                 continue;
             }
 
-            if ('project' !== $package->type) {
+            if (is_file($package->path(LspBundleCopy::KERNEL))) {
+                $kernel = TestKernels::declared(Files::read($package->path(LspBundleCopy::KERNEL)));
+
+                if (null !== $kernel) {
+                    $bundles[] = [$package, $kernel];
+
+                    continue;
+                }
+
+                $output->writeln(\sprintf('%s: %s declares no kernel: skipped.', $this->name($package), LspBundleCopy::KERNEL));
+
+                continue;
+            }
+
+            if ($console) {
                 $output->writeln(\sprintf('%s: a %s, not an application: skipped.', $this->name($package), $package->type));
-
-                continue;
             }
-
-            $applications[] = $package;
         }
 
-        if ([] === $applications) {
-            $output->writeln('No Symfony application (bin/console): nothing to check.');
+        if ([] === $applications && [] === $bundles) {
+            $output->writeln(\sprintf('No Symfony application (bin/console) nor test kernel (%s): nothing to check.', LspBundleCopy::KERNEL));
 
             return self::SUCCESS;
         }
@@ -84,19 +116,57 @@ final class LspCommand extends WorkspaceCommand
         /** @var list<string> $arguments */
         $arguments = $input->getArgument('arguments');
         $format = false !== getenv('GITHUB_ACTIONS') ? 'github' : 'human';
+        $check = [$symfony, 'lsp:check', '--format='.$format, '--fail-on='.implode(',', $list)];
         $status = self::SUCCESS;
 
         foreach ($applications as $application) {
             $output->writeln(\sprintf('== %s', $this->name($application)));
 
-            $run = $this->runner->run([$symfony, 'lsp:check', '--format='.$format, '--fail-on='.implode(',', $list), ...$arguments], $application->dir);
+            if (!$this->runner->run([...$check, ...$arguments], $application->dir)->successful()) {
+                $status = self::FAILURE;
+            }
+        }
 
-            if (!$run->successful()) {
+        // One copy at a time, at the same place: a run interrupted before its removal leaves nothing the next keeps.
+        $copies = sys_get_temp_dir().'/phil-dev-lsp-'.hash('xxh128', $workspace->root->dir);
+
+        foreach ($bundles as [$bundle, $kernel]) {
+            $output->writeln(\sprintf('== %s, booted by %s', $this->name($bundle), $kernel));
+
+            if (!$this->checkBundle($bundle, $kernel, $copies, [...$check, ...$arguments], $output)->successful()) {
                 $status = self::FAILURE;
             }
         }
 
         return $status;
+    }
+
+    /**
+     * @param non-empty-list<string> $check
+     */
+    private function checkBundle(Package $bundle, string $kernel, string $copies, array $check, OutputInterface $output): ProcessResult
+    {
+        if (is_dir($copies)) {
+            Files::removeDirectory($copies);
+        }
+
+        $copy = LspBundleCopy::create($bundle, $kernel, $copies, $this->workspace()->root->path('vendor'));
+        $command = [...$check, '--workspace='.$copy->workspace, '--config='.$copy->configuration];
+        $environment = $this->testEnvironment();
+
+        try {
+            $run = $this->runner->run($command, $copy->directory, $environment);
+
+            if (self::INCOMPLETE !== $run->exitCode || \in_array(self::SOURCE_ONLY, $check, true)) {
+                return $run;
+            }
+
+            $output->writeln(\sprintf('<comment>%s: the test kernel did not boot; checked again from the sources alone (%s).</comment>', $this->name($bundle), self::SOURCE_ONLY));
+
+            return $this->runner->run([...$command, self::SOURCE_ONLY], $copy->directory, $environment);
+        } finally {
+            $copy->remove();
+        }
     }
 
     private function name(Package $package): string
