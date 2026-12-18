@@ -8,9 +8,7 @@ Tous les changements notables de `phil/dev-tools` sont consignés dans ce fichie
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/), et les versions suivent le
 [versionnage sémantique](https://semver.org/).
 
-## Non publié
-
-La prochaine version est la 0.8.0-alpha.
+## 0.8.0-alpha - 2026-12-18
 
 ### Ajouté
 
