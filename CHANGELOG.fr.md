@@ -14,6 +14,12 @@ La prochaine version est la 0.8.0-alpha.
 
 ### Ajouté
 
+- `phil-dev lsp` vérifie aussi chaque paquet qui a un noyau de test fonctionnel, `tests/Functional/App/TestKernel.php`,
+  chaque code bloquant comme pour une application. Le bundle est copié hors du dépôt, sous le répertoire temporaire du
+  système, avec FrameworkBundle dans `require` et un `vendor/` dont l'autoloader charge le bundle depuis la copie, et un
+  `.symfony-lsp.json` généré nomme le noyau dans l'environnement `test` sous le chemin du bundle (`LspBundleCopy`). Un
+  noyau qui ne démarre pas est vérifié de nouveau avec `--source-only`, avec une note. `PHIL_DEV_PACKAGES` restreint les
+  paquets vérifiés. Voir `doc/fr/quality-gates.md`.
 - Une extension de Symfony AI Mate, par l'`extra.ai-mate` de `composer.json` : les outils `phil-dev-check-packages`
   et `phil-dev-check-docs` rendent le rapport JSON de leur commande, et `phil-dev-merge-lock` l'état du verrou de
   fusion (`MergeLock::inspect()`). `symfony/ai-mate` est suggéré, 1.0 bêta ou plus récente. Voir `doc/commands.md`.

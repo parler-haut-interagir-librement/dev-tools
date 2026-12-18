@@ -14,7 +14,7 @@ pour chaque lot ; les vérifications plus lentes sont des scripts à part.
 | Les catalogues de traduction de chaque paquet | `catalogs` | les portes : voir [plus bas](#les-catalogues-de-traduction) |
 | PHPStan et ses témoins, Rector, Deptrac, Arkitect | `phpstan`, `rector`, `deptrac`, `arkitect` | les portes |
 | Le conteneur, les expressions, les traductions et le YAML de chaque application de test fonctionnel | `lint:apps` | les portes |
-| Les diagnostics de Symfony Language Tools sur chaque application Symfony | `lsp` | les portes |
+| Les diagnostics de Symfony Language Tools sur chaque application Symfony et le noyau de test de chaque bundle | `lsp` | les portes |
 | PHPUnit par ParaTest, Infection | `test`, `infection` | les portes |
 | TwigStan | `twigstan` | son propre script, à titre indicatif : il signale et passe, `--strict` échoue |
 | L'analyse de propagation, le fuzzing, la nomenclature logicielle | `taint`, `fuzz`, `sbom` | leurs propres scripts : voir [Les vérifications de sécurité](security.md) |
@@ -444,10 +444,24 @@ Chaque code est bloquant. La commande lit les codes que liste `symfony lsp:check
 emploie le format `github`, qui annote les fichiers. Les arguments après `--` vont à l'outil ; `--source-only`
 l'empêche de démarrer l'application, ce qu'il fait sinon pour indexer ce que l'application enregistre à l'exécution.
 
-Un bundle ou une bibliothèque n'est pas une application : l'outil ne lit que les fichiers qu'une application possède,
-et refuse l'application de test fonctionnel d'un bundle. Un tel paquet est sauté avec une note, même quand il a un
-`bin/console`, et un espace de travail sans application passe ; `lint-apps` vérifie les applications de test des
-bundles. Le Symfony CLI doit être dans le `PATH` ; le `'gates' => ['lsp' => false]` de la racine désactive la porte.
+Un bundle est vérifié par son noyau de test fonctionnel, `tests/Functional/App/TestKernel.php` : l'outil n'analyse
+qu'une application, si bien que la commande copie le bundle sous le répertoire temporaire du système, à son chemin
+relatif à la racine, avec un `composer.json` qui exige FrameworkBundle et un `vendor/` de liens vers celui de l'espace
+de travail, dont l'`autoload.php` charge d'abord les espaces de noms du bundle depuis la copie. Un `.symfony-lsp.json`
+généré à côté de la copie nomme le noyau, dans l'environnement `test`, sous le chemin du bundle ; rien n'est écrit dans
+le dépôt, et la copie est retirée une fois vérifiée. Les diagnostics nomment les fichiers comme le dépôt. Un noyau qui
+ne démarre pas — dont le constructeur demande plus qu'un environnement et un drapeau de débogage, par exemple — est
+vérifié de nouveau avec `--source-only`, avec une note.
+
+Un paquet qui a un `bin/console` sans être une application ni avoir de noyau de test est sauté avec une note, et un
+espace de travail qui n'a ni l'un ni l'autre passe. `PHIL_DEV_PACKAGES` restreint les paquets vérifiés. Le Symfony CLI
+doit être dans le `PATH` ; le `'gates' => ['lsp' => false]` de la racine désactive la porte.
+
+Ce que l'outil ne voit pas dans un noyau de test apparaît comme manquant : un gabarit de l'application de test nommé
+relativement au répertoire de projet du noyau, quand ce répertoire est `tests/Functional/App` et non la racine du bundle
+(l'outil lit les chemins de `debug:twig` relativement au projet qu'il analyse) ; un gabarit d'une intégration que le
+noyau n'enregistre pas, comme `@WebProfiler` ou `@EasyAdmin` ; une route ou un composant que le noyau ne charge pas ; un
+gabarit d'un `ArrayLoader`. Chacun se corrige dans le noyau, ou dans le code qui le nomme.
 
 ## Les applications de test fonctionnel
 

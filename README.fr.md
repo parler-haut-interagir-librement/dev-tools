@@ -37,7 +37,7 @@ dans son *worktree*.
 | `merge-lot` : la fusion d'un lot dans main, son verrou, ses portes et son nettoyage, avec arrêt au premier échec ; `--processes` pour les tests de ses portes | Implémentée et testée |
 | Les fichiers de sécurité d'un dépôt scindé (Dependabot, OpenSSF Scorecard, zizmor), son badge, `split --security-files`, les fichiers Dependabot, zizmor et gitleaks d'un monodépôt, la politique Snyk d'un monodépôt public | Implémentés et testés |
 | `lint-apps` : `lint:container`, `lint:expressions`, `lint:translations` et `lint:yaml` sur chaque application de test fonctionnel | Implémenté et testé |
-| `lsp` : les diagnostics de Symfony Language Tools sur chaque application Symfony, chaque code bloquant | Implémenté et testé |
+| `lsp` : les diagnostics de Symfony Language Tools sur chaque application Symfony et le noyau de test de chaque bundle, chaque code bloquant | Implémenté et testé |
 | `doctrine:audit` : Doctrine Doctor dans chaque application de test fonctionnel des paquets qui emploient Doctrine, selon une base de référence par paquet | Implémenté et testé |
 | `check-translations`, `stamp-translations`, le miroir français de `new` | Implémentés et testés |
 | `check-catalogs` : les messages ICU, les catégories de pluriel, les pluriels à barres et les clés anglaises et françaises des catalogues de traduction | Implémenté et testé |

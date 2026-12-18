@@ -40,7 +40,7 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `lint-docs [packages…]` | Vérifie la prose de la documentation avec cspell, markdownlint et Vale. |
 | `lint-apps [packages…]` | Vérifie le conteneur, les expressions, les traductions et le YAML de chaque application de test fonctionnel. |
 | `doctrine:audit [packages…] [--generate-baseline]` | Exécute Doctrine Doctor dans chaque application de test fonctionnel des paquets qui emploient Doctrine, selon une base de référence par paquet. |
-| `lsp [-- arguments]` | Vérifie chaque application Symfony avec les diagnostics de Symfony Language Tools, chaque code bloquant. |
+| `lsp [-- arguments]` | Vérifie chaque application Symfony, et chaque bundle par son noyau de test, avec les diagnostics de Symfony Language Tools, chaque code bloquant. |
 | `hotspots` | Liste les fichiers qui changent le plus et qui sont les plus complexes. |
 | `services up\|down\|env [--permanent]\|test\|record [-- arguments]` | Démarre et arrête MySQL, PostgreSQL et Gotenberg, et y fait pointer les tests. |
 | `php <version> [--build] [-- command]` | Exécute une commande sur une version de PHP de la matrice, dans son image Docker. |
