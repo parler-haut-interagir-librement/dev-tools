@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=df967c7f159bd6a990539c1ba6e3b6a5350c28868ec1d40c0fb44522caf6be1d -->
+<!-- phil-dev source-sha256=db1d9a4ddf0ae8e766a20644b3ec9c6d292aa30b437e5ad4ae9fe56ab2afc323 -->
 # Référence
 
 | Type | Rôle |
@@ -51,6 +51,7 @@
 | `Services\TestServices` | Les vrais serveurs et leurs variables. |
 | `Testing\ServiceUrl`, `HttpRecording`, `FreePort` | Les assistants des tests d'intégration et des tests navigateur. |
 | `Testing\RouteSmokeTesting`, `SmokeRoutes` | Le test de fumée des routes d'un noyau de test, et les routes GET qu'il demande ; voir [Les tests](testing.md#le-test-de-fumée-des-routes). |
+| `Testing\QueryBudget`, `Testing\Query\QueryCountingMiddleware`, `QueryLog`, `QueryShape` | Le budget de requêtes d'une page de liste dans un noyau de test, et le middleware DBAL qui compte ses requêtes par forme ; voir [Les tests](testing.md#le-budget-de-requêtes). |
 | `Castor\Settings`, `Commands` | Ce que les tâches Castor communes lisent de `PHIL_CASTOR`, et les commandes et les résumés de couverture qu'elles construisent et lisent ; voir [Les tâches Castor](castor.md). |
 | `DevTools`, `Files` | Où se trouve ce paquet, la lecture de ses fichiers et le retrait des dossiers qu'il génère. |
 | `Exception\DevToolsException` | Implémentée par chaque exception du paquet. |

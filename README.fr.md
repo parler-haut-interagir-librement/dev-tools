@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=af4f428b2a6750b9fe1063658c624b9939eb0f8bfdb60ee23773512344b70a6c -->
+<!-- phil-dev source-sha256=fee5696e4d41e9bdd0981e76db604544b81f446e16997f50b106050095f983a7 -->
 # phil/dev-tools
 
 **Shared development tooling for PHIL and Tilttek packages: quality-tool configurations, Composer scripts,
@@ -42,6 +42,7 @@ dans son *worktree*.
 | `check-translations`, `stamp-translations`, le miroir français de `new` | Implémentés et testés |
 | `check-catalogs` : les messages ICU, les catégories de pluriel, les pluriels à barres et les clés anglaises et françaises des catalogues de traduction | Implémenté et testé |
 | `quiet` : les paquets verrouillés sans version depuis plus de 24 mois, chacun gardé avec sa raison | Implémenté et testé |
+| `QueryBudget` : les requêtes d'une page de liste comptées dans un noyau de test, par forme, contre un budget | Implémenté et testé |
 | `test --random`, la graine affichée pour rejouer ; `FreePort`, les ports libres d'une suite navigateur | Implémenté et testé |
 
 ## Documentation

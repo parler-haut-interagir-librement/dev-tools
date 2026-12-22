@@ -27,8 +27,8 @@ return [
         'excludePaths' => ['resources/doctrine/audit.php', 'resources/castor/tasks.php', 'resources/normalize/composer-json.php', 'config/arkitect.php', 'config/php-cs-fixer.php', 'config/rector.php', 'config/twig-loader.php', 'tests/Fuzz/*', 'resources/lint/app.php', 'resources/fuzz/php-fuzzer.php'],
     ],
     'rector' => [
-        // The rule on the queries of Doctrine and its test name Doctrine's classes by strings: this package does not
-        // require Doctrine, and the classes Rector finds under those names are the stand-ins of the test fixtures.
+        // The rule on the queries of Doctrine and its test name Doctrine's classes by strings: this package requires
+        // DBAL for its tests only and not the ORM, whose classes Rector finds in the stand-ins of the test fixtures.
         'skip' => [StringClassNameToClassConstantRector::class => ['src/PhpStan/Rules/SqlLiteralRule.php', 'tests/Unit/PhpStan/Rules/SqlLiteralRuleTest.php']],
     ],
     'deptrac' => [
@@ -37,8 +37,9 @@ return [
         // The PHPStan rules of this package run inside PHPStan, on the classes of its parser. The rule on logger calls
         // names the PSR-3 interface by its `::class`, a string that loads nothing. The route smoke test is a trait of the
         // test cases of packages, which name its data provider with the attribute of PHPUnit. The Mate tools carry the
-        // attribute of Symfony AI Mate, which loads them in its own process.
-        'allow' => ['^Symfony\\\\AI\\\\Mate\\\\Attribute\\\\.*', '^Symfony\\\\Bridge\\\\PhpUnit\\\\.*', '^PHPUnit\\\\Framework\\\\Attributes\\\\.*', '^Composer\\\\Autoload\\\\ClassLoader$', '^PHPStan\\\\.*', '^PhpParser\\\\.*', '^Psr\\\\Log\\\\LoggerInterface$'],
+        // attribute of Symfony AI Mate, which loads them in its own process. The query log of the budget tests is a DBAL
+        // middleware, which the test kernel of a package that has Doctrine loads.
+        'allow' => ['^Doctrine\\\\DBAL\\\\Driver.*', '^Symfony\\\\AI\\\\Mate\\\\Attribute\\\\.*', '^Symfony\\\\Bridge\\\\PhpUnit\\\\.*', '^PHPUnit\\\\Framework\\\\Attributes\\\\.*', '^Composer\\\\Autoload\\\\ClassLoader$', '^PHPStan\\\\.*', '^PhpParser\\\\.*', '^Psr\\\\Log\\\\LoggerInterface$'],
     ],
     // The loader of YAML catalogs of symfony/translation parses them with symfony/yaml, which no class names here.
     'unused' => ['ignore' => ['symfony/yaml']],

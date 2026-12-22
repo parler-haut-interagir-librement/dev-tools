@@ -82,7 +82,7 @@ final class RefusedReports
         $this->connection->executeQuery($this->builder->getSQL(...));
         $this->connection->executeQuery($impostor->getSQL());
         $this->connection->executeQuery($impostor->quoteIdentifier($this->table));
-        $this->connection->update('report', $platform->getAlterTableSQL(), ['id' => 1]);
+        $this->connection->update('report', array_flip($platform->getAlterTableSQL()), ['id' => 1]);
         $this->builder->select(...$platform->getAlterTableSQL());
     }
 

@@ -33,6 +33,10 @@ The next version is 0.9.0-alpha.
   MySQL, MariaDB, PostgreSQL or SQLite from `--url` or `DATABASE_URL`, nothing written without `--force`, one
   transaction per column, no primary key needed, repeated and skipped wall times counted. Requires `ext-pdo`. See
   `doc/commands.md`.
+- `QueryBudget`, a trait for a `KernelTestCase`: `assertQueryBudget()` fails when an action sends the database more
+  queries than its budget, and lists them by shape, the most repeated first. `QueryCountingMiddleware::register()` adds
+  the DBAL middleware that counts to a test kernel. `doc/testing.md` also gives the rules for reading a list with
+  Doctrine: one collection by join at most, none under `setMaxResults()`, and the read-only hint.
 
 ### Changed
 

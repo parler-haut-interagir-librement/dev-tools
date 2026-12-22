@@ -36,6 +36,7 @@
     "require-dev": {
         "bamarni/composer-bin-plugin": "^1.9",
         "brianium/paratest": "^7.27",
+        "doctrine/dbal": "^4.6",
         "ergebnis/phpunit-slow-test-detector": "^2.27",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "~13.4.0",
@@ -54,6 +55,7 @@
         "symfony/routing": "^8.2.2"
     },
     "suggest": {
+        "doctrine/dbal": "For QueryBudget, the query budget of a list page in a test kernel (4.6 or later)",
         "symfony/ai-mate": "For the Mate tools of phil-dev: check-packages, check-docs and the merge lock, to a coding agent (1.0 beta or later)",
         "symfony/browser-kit": "For RouteSmokeTesting, the route smoke test of a test kernel (8.2 or later)",
         "symfony/framework-bundle": "For RouteSmokeTesting, the route smoke test of a test kernel (8.2 or later)",

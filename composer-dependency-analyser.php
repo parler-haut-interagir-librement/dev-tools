@@ -21,7 +21,7 @@ return new Configuration()
 
     // The test helpers of `Testing` run inside a package's own tests, which require what they use: the recorder of
     // `symfony/http-client` and `symfony/phpunit-bridge` is suggested, and required here in development only, with the
-    // contracts the client brings.
+    // contracts the client brings, and so is `doctrine/dbal`, whose driver the query log wraps.
     ->ignoreErrorsOnPath(__DIR__.'/src/Testing', [ErrorType::DEV_DEPENDENCY_IN_PROD, ErrorType::SHADOW_DEPENDENCY])
 
     // The rules of `PhpStan` only ever run inside PHPStan, which each project installs in `vendor-bin/phpstan`, with the
@@ -34,4 +34,7 @@ return new Configuration()
 
     // The applications the script of doctrine:audit is tested on load from `vendor-bin/doctrine-doctor`, with Doctrine,
     // in the process the test starts: this package's autoloader never loads them.
-    ->ignoreUnknownClassesRegex('~^Phil\\\\DevTools\\\\Fixtures\\\\DoctrineAudit\\\\~');
+    ->ignoreUnknownClassesRegex('~^Phil\\\\DevTools\\\\Fixtures\\\\DoctrineAudit\\\\~')
+
+    // The functions of the container configurator live in the file of its class, which no autoloader maps.
+    ->ignoreUnknownFunctions(['Symfony\Component\DependencyInjection\Loader\Configurator\service', 'Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator']);

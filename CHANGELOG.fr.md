@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=d6707b401282af22e56a095364edf6b1395185dc6bedb0c5b33fdb6ebbf8163b -->
+<!-- phil-dev source-sha256=2dfe02c891ee1bf49e4a32946dfbe16435dfa4ccc5ccc19330fb7541e5defec3 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -35,6 +35,10 @@ La prochaine version est la 0.9.0-alpha.
   de MySQL, MariaDB, PostgreSQL ou SQLite par `--url` ou `DATABASE_URL`, rien d'écrit sans `--force`, une transaction
   par colonne, aucune clé primaire requise, heures murales répétées et sautées comptées. Exige `ext-pdo`. Voir
   `doc/fr/commands.md`.
+- `QueryBudget`, un trait pour un `KernelTestCase` : `assertQueryBudget()` échoue quand une action envoie à la base plus
+  de requêtes que son budget, et les donne par forme, la plus répétée d'abord. `QueryCountingMiddleware::register()`
+  ajoute à un noyau de test le middleware DBAL qui compte. `doc/fr/testing.md` donne aussi les règles pour lire une liste
+  avec Doctrine : une collection par jointure au plus, aucune sous `setMaxResults()`, et l'indication de lecture seule.
 
 ### Modifié
 
