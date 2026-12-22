@@ -9,6 +9,8 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ## Unreleased
 
+The next version is 0.9.0-alpha.
+
 ### Added
 
 - `UtcInstantRule` (`phil.utcInstant`): an instant goes to the database as `datetime_utc_immutable`. The rule reports

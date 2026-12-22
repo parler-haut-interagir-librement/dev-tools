@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=8a1a3a46f7e002c9a44377b1fa8d0c88d8e0eb746e6e6d1d23be5d94dabaf627 -->
+<!-- phil-dev source-sha256=af4f428b2a6750b9fe1063658c624b9939eb0f8bfdb60ee23773512344b70a6c -->
 # phil/dev-tools
 
 **Shared development tooling for PHIL and Tilttek packages: quality-tool configurations, Composer scripts,
