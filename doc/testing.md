@@ -29,7 +29,8 @@ and `Phil\DevTools\Testing\HttpRecording` records and replays the exchanges of a
 [Real servers](services.md) and [HTTP recordings](http-recordings.md). `RouteSmokeTesting` requests every GET route
 without a parameter of a test kernel: see [below](#route-smoke-test). A package that uses them requires
 `phil/dev-tools` in `require-dev`, with `symfony/http-client` and `symfony/phpunit-bridge` for the recordings.
-`FreePort` gives a browser suite the ports of its servers: see [below](#free-ports).
+`FreePort` gives a browser suite the ports of its servers: see [below](#free-ports). `QueryBudget` holds a list page to
+a number of queries: see [below](#query-budget).
 
 ## Free ports
 
@@ -90,3 +91,76 @@ kernel with nothing to request is an error rather than an empty pass.
 `Phil\DevTools\Testing\SmokeRoutes::from()` makes that list from a route collection and a URL generator, for a test
 that requests the routes another way. The trait needs `symfony/framework-bundle` and `symfony/browser-kit`, and
 `SmokeRoutes` needs `symfony/routing`, all three in the `require-dev` of the package that uses them.
+
+## Query budget
+
+`Phil\DevTools\Testing\QueryBudget` is a trait for a `KernelTestCase`: it counts the statements an action sends to the
+database, and fails the test when they go over a budget. A bundle that serves a list has one on its list page, so that a
+query per row — the N+1 — never comes back. The test kernel adds the DBAL middleware that counts, on every connection:
+
+```php
+use Phil\DevTools\Testing\Query\QueryCountingMiddleware;
+
+private function configureContainer(ContainerConfigurator $container): void
+{
+    // …
+    QueryCountingMiddleware::register($container);
+}
+```
+
+The test then stores more rows than the budget, and asks for the page:
+
+```php
+use Phil\DevTools\Testing\QueryBudget;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class ArticleListQueriesTest extends WebTestCase
+{
+    use QueryBudget;
+
+    public function testTheListReadsItsArticlesInTwoQueries(): void
+    {
+        $client = self::createClient();
+        $this->storeArticles(5);
+
+        $this->assertQueryBudget(2, static fn () => $client->request('GET', '/articles'));
+
+        self::assertSelectorCount(5, 'article');
+    }
+}
+```
+
+- With no more rows than the budget, one query per row stays under it, and the test proves nothing.
+- The failure lists the shape of each query with its count, the most repeated first. A shape is the SQL without its
+  values, its spacing and the length of its `IN` lists, so the query of an N+1 is the first line:
+
+  ```text
+  7 queries for a budget of 2:
+     5 × SELECT t0.id AS id_1, t0.name AS name_2 FROM author t0 WHERE t0.id = ?
+     1 × SELECT count(a0_.id) AS sclr_0 FROM article a0_
+     1 × SELECT a0_.id AS id_0, a0_.title AS title_1 FROM article a0_ LIMIT ?
+  ```
+
+- A prepared statement counts at each execution, and a write counts as a read does. The start and the end of a
+  transaction do not count.
+- An action that sends no query fails, rather than pass on a connection nobody counts.
+- `assertQueryBudget()` returns what the action returns. A client that restarts the kernel before its request is
+  counted too.
+- Entities the test wrote stay in the entity manager, which then reads an association without a query: clear it before
+  the action when the client keeps the same kernel.
+
+The trait needs `doctrine/dbal`, `symfony/framework-bundle` and `symfony/dependency-injection` in the `require-dev` of
+the package that uses it.
+
+### Reading a list with Doctrine
+
+- A query never loads two collections by join: the rows of one are multiplied by those of the other. Load the second
+  one in a query of its own, on the identifiers of the first.
+- `setMaxResults()` never goes on a query that loads a collection by join: the limit counts the joined rows, not the
+  entities, and cuts a collection short. Read the identifiers of the page first, then their collections with `IN`, or
+  use the `Paginator` of the ORM.
+- A page that only reads sets `Query::HINT_READ_ONLY` on its query: the entities it loads are left out of the changes a
+  `flush()` looks for. A change made to one of them is then never saved, so a repository method the write side also
+  calls does not set it.
+- `#[ORM\Entity(readOnly: true)]` goes on an entity written once and never changed: a reference table, a journal. It can
+  still be persisted and removed.

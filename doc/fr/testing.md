@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=5ad0ba88c89f2138da686cf9c6432a6dd1dec48d19f01630e3041167f600d75a -->
+<!-- phil-dev source-sha256=829bac407e9a4211b07e4a7b0d96e7396a9c2a3b8ae9fc5744538bc91caeaa7d -->
 # Les tests
 
 ## Les tests de ce paquet
@@ -31,6 +31,7 @@ php bin/phil-dev php next -- php bin/phil-dev infection
 route GET sans paramètre d'un noyau de test : voir [plus bas](#le-test-de-fumée-des-routes). Un paquet qui les
 utilise exige `phil/dev-tools` dans `require-dev`, avec `symfony/http-client` et `symfony/phpunit-bridge` pour les
 enregistrements. `FreePort` donne à une suite navigateur les ports de ses serveurs : voir [plus bas](#les-ports-libres).
+`QueryBudget` tient une page de liste à un nombre de requêtes : voir [plus bas](#le-budget-de-requêtes).
 
 ## Les ports libres
 
@@ -96,3 +97,76 @@ erreur plutôt qu'un succès vide.
 d'URL, pour un test qui demande les routes autrement. Le trait a besoin de `symfony/framework-bundle` et de
 `symfony/browser-kit`, et `SmokeRoutes` a besoin de `symfony/routing`, tous trois dans le `require-dev` du paquet qui
 les utilise.
+
+## Le budget de requêtes
+
+`Phil\DevTools\Testing\QueryBudget` est un trait pour un `KernelTestCase` : il compte les requêtes qu'une action envoie
+à la base de données, et fait échouer le test quand elles dépassent un budget. Un bundle qui sert une liste en a un sur
+sa page de liste, pour qu'une requête par rangée — le N+1 — ne revienne jamais. Le noyau de test ajoute le middleware
+DBAL qui compte, sur chaque connexion :
+
+```php
+use Phil\DevTools\Testing\Query\QueryCountingMiddleware;
+
+private function configureContainer(ContainerConfigurator $container): void
+{
+    // …
+    QueryCountingMiddleware::register($container);
+}
+```
+
+Le test enregistre ensuite plus de rangées que le budget, et demande la page :
+
+```php
+use Phil\DevTools\Testing\QueryBudget;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class ArticleListQueriesTest extends WebTestCase
+{
+    use QueryBudget;
+
+    public function testTheListReadsItsArticlesInTwoQueries(): void
+    {
+        $client = self::createClient();
+        $this->storeArticles(5);
+
+        $this->assertQueryBudget(2, static fn () => $client->request('GET', '/articles'));
+
+        self::assertSelectorCount(5, 'article');
+    }
+}
+```
+
+- Sans plus de rangées que le budget, une requête par rangée reste en dessous, et le test ne prouve rien.
+- L'échec donne la forme de chaque requête avec son nombre, la plus répétée d'abord. Une forme est le SQL sans ses
+  valeurs, ses espaces ni la longueur de ses listes `IN` : la requête d'un N+1 est donc la première ligne :
+
+  ```text
+  7 queries for a budget of 2:
+     5 × SELECT t0.id AS id_1, t0.name AS name_2 FROM author t0 WHERE t0.id = ?
+     1 × SELECT count(a0_.id) AS sclr_0 FROM article a0_
+     1 × SELECT a0_.id AS id_0, a0_.title AS title_1 FROM article a0_ LIMIT ?
+  ```
+
+- Une requête préparée compte à chaque exécution, et une écriture compte comme une lecture. Le début et la fin d'une
+  transaction ne comptent pas.
+- Une action qui n'envoie aucune requête échoue, plutôt que de passer sur une connexion que personne ne compte.
+- `assertQueryBudget()` rend ce que rend l'action. Un client qui redémarre le noyau avant sa requête est compté aussi.
+- Les entités que le test a écrites restent dans le gestionnaire d'entités, qui lit alors une association sans requête :
+  videz-le avant l'action quand le client garde le même noyau.
+
+Le trait a besoin de `doctrine/dbal`, de `symfony/framework-bundle` et de `symfony/dependency-injection` dans le
+`require-dev` du paquet qui l'utilise.
+
+### Lire une liste avec Doctrine
+
+- Une requête ne charge jamais deux collections par jointure : les rangées de l'une sont multipliées par celles de
+  l'autre. Chargez la seconde dans une requête à elle, sur les identifiants de la première.
+- `setMaxResults()` ne va jamais sur une requête qui charge une collection par jointure : la limite compte les rangées
+  jointes, pas les entités, et coupe une collection. Lisez d'abord les identifiants de la page, puis leurs collections
+  avec `IN`, ou utilisez le `Paginator` de l'ORM.
+- Une page qui ne fait que lire met `Query::HINT_READ_ONLY` sur sa requête : les entités qu'elle charge restent hors des
+  changements qu'un `flush()` cherche. Un changement fait à l'une d'elles n'est alors jamais enregistré ; une méthode de
+  dépôt que l'écriture appelle aussi ne le met donc pas.
+- `#[ORM\Entity(readOnly: true)]` va sur une entité écrite une fois et jamais changée : une table de référence, un
+  journal. Elle peut toujours être ajoutée et retirée.

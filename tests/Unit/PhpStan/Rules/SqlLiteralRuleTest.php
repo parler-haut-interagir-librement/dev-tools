@@ -54,8 +54,8 @@ final class SqlLiteralRuleTest extends RuleTestCase
             [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeQuery', 'string'), 75, self::TIP],
             [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeQuery', 'string'), 76, self::TIP],
             [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeQuery', 'string'), 77, self::TIP],
-            [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeQuery', 'string'), 78, self::TIP],
-            [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeQuery', 'string'), 79, self::TIP],
+            [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeQuery', 'mixed'), 78, self::TIP],
+            [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeQuery', 'mixed'), 79, self::TIP],
             [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeQuery', 'string'), 80, self::TIP],
             [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeQuery', 'mixed'), 81, self::TIP],
             [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeQuery', 'Closure'), 82, self::TIP],
@@ -73,8 +73,8 @@ final class SqlLiteralRuleTest extends RuleTestCase
             [$this->message('#1', 'Doctrine\DBAL\Connection', 'fetchOne', 'string'), 98, self::TIP],
             [$this->message('#1', 'Doctrine\DBAL\Connection', 'fetchOne', 'mixed'), 99, self::TIP],
             [$this->message('#1', 'Doctrine\DBAL\Query\QueryBuilder', 'select', 'string'), 100, self::TIP],
-            [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeStatement', 'string'), 101, self::TIP],
-            [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeStatement', 'string'), 102, self::TIP],
+            [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeStatement', 'mixed'), 101, self::TIP],
+            [$this->message('#1', 'Doctrine\DBAL\Connection', 'executeStatement', 'mixed'), 102, self::TIP],
         ]);
     }
 

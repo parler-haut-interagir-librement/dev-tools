@@ -6,6 +6,11 @@ includes:
 parameters:
     tmpDir: var/phpstan
 
+    # The stand-ins of Doctrine the taint analysis is tested on would hide the classes of DBAL this package requires.
+    excludePaths:
+        analyseAndScan:
+            - tests/Fixtures/taint-doctrine/vendor/*
+
     # This package keeps no SQL and no column: the rules on the queries and on the instants of Doctrine run on it all
     # the same.
     phil:
