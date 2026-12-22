@@ -482,6 +482,9 @@ The classes with `#[AsCommandHandler]` or `#[AsQueryHandler]`, the handlers of `
 `RemoveEmptyClassMethodRector` and `RemoveUnusedPublicMethodParameterRector`: the bus passes the message, whether the
 handler reads it or not. The report may name those files as skips the rules would not have needed.
 
+One rule is this package's own: `BenchAnnotationToAttributeRector` writes the annotations of PHPBench as attributes of
+phil/bench; see [Benchmarks](benchmarks.md#from-phpbench).
+
 ## Deptrac and Arkitect
 
 Deptrac checks where the dependencies point — see [Dependencies](dependencies.md). Arkitect checks what a class is: every

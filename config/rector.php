@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Phil\DevTools\Config\Tooling;
+use Phil\DevTools\Rector\BenchAnnotationToAttributeRector;
 use Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector;
 use Rector\Config\RectorConfig;
 use Rector\Configuration\RectorConfigBuilder;
@@ -59,6 +60,7 @@ return static function (string $root): RectorConfigBuilder {
             symfonyCodeQuality: true,
         )
         ->withAttributesSets(symfony: true)
+        ->withRules([BenchAnnotationToAttributeRector::class])
         ->withImportNames(importShortClasses: false)
         ->withCache($root.'/var/rector')
         ->withParallel()

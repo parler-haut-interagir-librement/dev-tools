@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=2181212affded381625b3ac8903dae59c7069732e4d9313d769598f657575b4f -->
+<!-- phil-dev source-sha256=f41d830434cf3ce8737518cc01c4359c233e58dc514212a8ae4ffd5cf05afcfa -->
 # Configuration
 
 ## L'empilement
@@ -23,7 +23,6 @@ propres *worktrees* sans conflit.
 | Deptrac | aucun | `phil-dev deptrac` génère la configuration ; la racine peut ajouter ses propres fichiers. |
 | Infection | aucun | `phil-dev infection` génère la configuration : Infection n'a pas d'inclusions. |
 | PHPUnit | `phpunit.dist.xml` | Écrit en entier par `init`, avec des motifs pour les paquets d'un monodépôt. |
-| PHPBench | `phpbench.json` | Inclut `config/phpbench.json`. |
 | Psalm | aucun | `phil-dev taint` génère la configuration de l'analyse de propagation. |
 | TwigStan | aucun | `phil-dev twigstan` génère sa configuration et sa configuration PHPStan. |
 | Twig-CS-Fixer | aucun | Le standard de l'outil, sur les dossiers de gabarits. |
@@ -69,7 +68,7 @@ return [
     'phpunit' => ['parallel' => true],
     'psalm' => ['excludes' => ['src/Generated'], 'suppress' => ['TaintedHtml' => ['src/RawRenderer.php']]],
     'fuzz' => ['targets' => ['markup' => 'tests/Fuzz/markup.php'], 'budget' => 60],
-    'bench' => ['threshold' => 10, 'worker' => ['script' => 'tests/Bench/worker.php']],
+    'bench' => ['threshold' => 5, 'worker' => ['script' => 'tests/Bench/worker.php']],
     'bc' => ['tags' => 'v*', 'repository' => 'https://github.com/parler-haut-interagir-librement/{package}.git'],
     'split' => ['repository' => 'git@github.com:parler-haut-interagir-librement/example.git'],
     'twig' => ['paths' => ['templates'], 'loader' => 'tests/twig-loader.php'],
@@ -120,7 +119,7 @@ return [
 | | `suppress` | Un type de problème, comme `TaintedHtml`, avec les chemins où il est une exception revue. |
 | `fuzz` | `targets` | Un nom et le fichier PHP de chaque cible de fuzzing. |
 | | `budget`, `corpus` | Les secondes de fuzzing de chaque cible, 60 par défaut ; le dossier du corpus, `tests/Fuzz/corpus` par défaut. |
-| `bench` | `threshold` | Racine seulement : le ralentissement que permet `bench:compare`, en pourcentage du mode ; 10 par défaut. |
+| `bench` | `threshold` | Racine seulement : le ralentissement que permet `bench:compare`, en pourcentage du mode ; 5 par défaut. |
 | | `worker` | Le `script`, les `requests` et le `warmup` du banc d'essai en mode *worker*. |
 | `bc` | `tags` | Racine seulement : le motif des étiquettes auxquelles `bc` compare ; chaque étiquette par défaut. |
 | | `repository` | Racine d'un monodépôt seulement : l'URL des dépôts scindés, `{package}` tenant lieu du dossier d'un membre, pour les membres sans `split.repository`. |

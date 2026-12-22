@@ -36,6 +36,7 @@
 | `PhpStan\Rules\SqlLiteralRule` | The PHPStan rule on the SQL and DQL given to Doctrine, behind the `phil.sqlLiteral` switch; see [below](#phpstan-rules). |
 | `PhpStan\Rules\UtcInstantRule` | The PHPStan rule that stores each instant as `datetime_utc_immutable`, behind the `phil.utcInstants` switch; see [below](#phpstan-rules). |
 | `PhpStan\SprintfLiteralStringExtension` | The type of `sprintf()` of literal arguments: a `literal-string`. |
+| `Rector\BenchAnnotationToAttributeRector`, `BenchAnnotations` | The Rector rule that writes the annotations of PHPBench as attributes of phil/bench; see [Benchmarks](benchmarks.md#from-phpbench). |
 | `PhpStan\DbalStubFiles` | The `literal-string` stub of DBAL, behind the `phil.sqlLiteral` switch. |
 | `Doctrine\UtcConversion`, `UtcConversionReport` | The rows of a column moved from the wall time of a timezone to UTC, for `utc:convert`. |
 | `Conventions\ConfigurationConventions`, `ConfigurationTreeReader`, `RecipeReader`, `ConfigurationOption`, `TreeFrame`, `TreeFrameKind` | The conventions of a bundle configuration that `check-config` reports. |
@@ -64,7 +65,6 @@
 | `config/phpstan.neon`, `phpstan-disallowed.neon` and `.php`, `phpstan-symplify.php`, `phpstan-symfony-ux.php`, `phpstan-workspace.php` | The shared PHPStan configuration. |
 | `config/twig-loader.php` | The Twig environment TwigStan compiles with, when no package names its own. |
 | `config/phpstan-witnesses.neon` and `.php` | The analysis of the witnesses. |
-| `config/phpbench.json` | The shared PHPBench configuration. |
 | `config/matrix.json` | The version matrix. |
 | `resources/init/`, `resources/skeleton/` | The templates of `init` and `new`, the French mirror of the documentation included. |
 | `doc/fr-glossary.md` | The words and the tone of the French documentation. |

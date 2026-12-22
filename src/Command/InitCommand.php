@@ -16,7 +16,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand(name: 'init', description: 'Writes the thin configuration files and the Composer scripts of a package or a monorepo root', help: <<<'TXT'
     Writes, at the root, the thin files that call the shared configurations of phil/dev-tools —
     phil-dev.php, .php-cs-fixer.dist.php, rector.php, arkitect.php, phpstan.neon, phpunit.dist.xml,
-    phpbench.json, composer-dependency-analyser.php and vendor-bin/*/composer.json — and adds the Composer
+    composer-dependency-analyser.php and vendor-bin/*/composer.json — and adds the Composer
     scripts, the bin plugin and the development dependencies to composer.json.
 
     A directory with a packages/ directory is a monorepo root, unless --package says otherwise.

@@ -23,7 +23,7 @@ final readonly class Initializer
     /** @var list<string> */
     public const array TOOLS = [
         'arkitect', 'bc', 'biome', 'captainhook', 'churn', 'composer-normalize', 'composer-unused', 'deptrac', 'fuzzer',
-        'infection', 'php-cs-fixer', 'phpbench', 'phpstan', 'psalm', 'rector', 'sbom', 'twig',
+        'infection', 'php-cs-fixer', 'phpstan', 'psalm', 'rector', 'sbom', 'twig',
     ];
 
     /**
@@ -85,7 +85,6 @@ final readonly class Initializer
             'rector.php' => $this->template('rector.php.tpl', ['config' => $config]),
             'arkitect.php' => $this->template('arkitect.php.tpl', ['config' => $config]),
             'phpstan.neon' => $this->template('phpstan.neon.tpl', ['config' => $config]),
-            'phpbench.json' => $this->template('phpbench.json.tpl', ['config' => $config, 'bench' => $monorepo ? 'packages' : 'tests']),
             'phpunit.dist.xml' => $this->phpunit($monorepo),
             'captainhook.json' => new CaptainHookConfig(DevTools::binary($this->root))->json(),
         ];

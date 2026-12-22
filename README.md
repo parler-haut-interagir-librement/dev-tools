@@ -4,7 +4,7 @@
 documentation checks and the package skeleton.**
 
 phil/dev-tools holds, once, what every PHIL and Tilttek package checks itself with: the configurations of
-PHP-CS-Fixer, PHPStan and its extensions, Rector, Deptrac, Arkitect, Infection, PHPUnit with ParaTest and PHPBench, the
+PHP-CS-Fixer, PHPStan and its extensions, Rector, Deptrac, Arkitect, Infection, PHPUnit with ParaTest, the
 gates of the dependencies, of the Twig templates and of the scripts, the security checks — the taint analysis, fuzzing,
 the advisories and the bill of materials —, the backward-compatibility check, the Composer scripts that run them, the
 documentation checks, the standalone check of each package, the real servers of the integration tests, the HTTP
@@ -51,7 +51,7 @@ several batches can work at once in their own worktrees.
 | [Configuration](doc/configuration.md) | How the configurations are layered, and every section of `phil-dev.php`. |
 | [Quality gates](doc/quality-gates.md) | What each gate checks, which checks are scripts of their own, the PHPStan witnesses, the Infection modes, the French mirror. |
 | [Security checks](doc/security.md) | The advisories, the taint analysis of Psalm, fuzzing, the bill of materials. |
-| [Benchmarks](doc/benchmarks.md) | phil/bench, or PHPBench until it is there, the regressions against a baseline, the worker mode of FrankenPHP. |
+| [Benchmarks](doc/benchmarks.md) | The benchmarks of phil/bench, the regressions against a baseline, the worker mode of FrankenPHP. |
 | [The monorepo workflow](doc/workflow.md) | The hooks, the merge of a lot, the split of the finished packages and their security files, those of a monorepo, the prose of the documentation, the hotspots. |
 | [Dependencies](doc/dependencies.md) | The default every library may use, and what each package is allowed. |
 | [Real servers](doc/services.md) | MySQL, PostgreSQL and Gotenberg in Docker, and their variables. |

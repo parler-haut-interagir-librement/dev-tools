@@ -11,6 +11,10 @@ parameters:
         analyseAndScan:
             - tests/Fixtures/taint-doctrine/vendor/*
 
+    # The classes the Rector rule and its test extend, which only the vendor-bin of Rector has.
+    bootstrapFiles:
+        - vendor-bin/rector/vendor/autoload.php
+
     # This package keeps no SQL and no column: the rules on the queries and on the instants of Doctrine run on it all
     # the same.
     phil:

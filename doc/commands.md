@@ -108,8 +108,8 @@ The reports name packages, files, lines and rules; they hold no content of a fil
 ## init
 
 Writes, if missing: `phil-dev.php`, `.php-cs-fixer.dist.php`, `rector.php`, `arkitect.php`, `phpstan.neon`,
-`phpunit.dist.xml`, `phpbench.json`, `captainhook.json`, `composer-dependency-analyser.php` (for a package) and
-`vendor-bin/<tool>/composer.json` for each tool: PHP-CS-Fixer, PHPStan, Rector, Deptrac, Arkitect, Infection, PHPBench,
+`phpunit.dist.xml`, `captainhook.json`, `composer-dependency-analyser.php` (for a package) and
+`vendor-bin/<tool>/composer.json` for each tool: PHP-CS-Fixer, PHPStan, Rector, Deptrac, Arkitect, Infection,
 Psalm, php-fuzzer, the CycloneDX plugin, the backward-compatibility checker, TwigStan and Twig-CS-Fixer, Biome,
 composer-unused, composer-normalize, CaptainHook and churn-php. Each thin file calls the shared one of this package
 with its own directory; see [Configuration](configuration.md).

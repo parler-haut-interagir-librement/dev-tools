@@ -16,29 +16,15 @@ use PHPUnit\Framework\Attributes\TestWith;
 #[CoversClass(WorkspaceCommand::class)]
 final class BenchCommandTest extends CommandTestCase
 {
-    public function testARun(): void
+    public function testWithoutPhilBenchItSaysWhatToInstall(): void
     {
         $root = $this->package();
-        $tester = $this->tester($root, 'bench', [new ProcessResult(2)]);
+        $this->put($root.'/tests/Benchmark/ExampleBench.php', '<?php');
+        $tester = $this->tester($root, 'bench');
 
-        self::assertSame(2, $tester->execute(['arguments' => ['--filter=Parse']]));
-        self::assertSame([$root.'/vendor-bin/phpbench/vendor/bin/phpbench run --report=phil --filter=Parse'], $this->runner->commands());
-        self::assertSame($root, $this->runner->runs[0]['directory']);
-    }
-
-    public function testThePackagesTheVariableNamesNarrowTheRun(): void
-    {
-        $root = $this->package(['packages' => ['packages/*']], ['name' => 'phil/root']);
-        $this->put($root.'/packages/a/composer.json', '{"name": "phil/a"}');
-        $this->put($root.'/packages/a/tests/Benchmark/ABench.php', '<?php');
-        $this->put($root.'/packages/b/composer.json', '{"name": "phil/b"}');
-        $this->put($root.'/packages/b/tests/Benchmark/BBench.php', '<?php');
-        $this->put($root.'/packages/c/composer.json', '{"name": "phil/c"}');
-        $this->put($root.'/packages/c/src/C.php', '<?php');
-
-        $this->withEnvironment(Workspace::PACKAGES_VARIABLE, 'phil-a,c', fn (): int => $this->tester($root, 'bench')->execute(['--baseline' => true, 'arguments' => ['--filter=Parse']]));
-
-        self::assertSame([$root.'/vendor-bin/phpbench/vendor/bin/phpbench run --report=phil --tag=phil_baseline --store --filter=Parse '.$root.'/packages/a/tests'], $this->runner->commands());
+        self::assertSame(1, $tester->execute([]));
+        self::assertSame([], $this->runner->runs);
+        self::assertSame("phil/bench is not installed: composer require --dev phil/bench.\n", $tester->getDisplay());
     }
 
     public function testTheVariableNamesNoPackageWithBenchmarks(): void
@@ -50,46 +36,6 @@ final class BenchCommandTest extends CommandTestCase
         self::assertSame(0, $this->withEnvironment(Workspace::PACKAGES_VARIABLE, 'c', static fn (): int => $tester->execute([])));
         self::assertSame([], $this->runner->runs);
         self::assertSame("No benchmark in the packages PHIL_DEV_PACKAGES names: nothing to run.\n", $tester->getDisplay());
-    }
-
-    public function testWithoutTheVariableTheMonorepoRunsWhole(): void
-    {
-        $root = $this->package(['packages' => ['packages/*']], ['name' => 'phil/root']);
-        $this->put($root.'/packages/a/composer.json', '{"name": "phil/a"}');
-        $this->put($root.'/packages/a/tests/Benchmark/ABench.php', '<?php');
-
-        $this->withEnvironment(Workspace::PACKAGES_VARIABLE, null, fn (): int => $this->tester($root, 'bench')->execute([]));
-
-        self::assertSame([$root.'/vendor-bin/phpbench/vendor/bin/phpbench run --report=phil'], $this->runner->commands());
-    }
-
-    public function testTheBaseline(): void
-    {
-        $root = $this->package();
-
-        $this->tester($root, 'bench')->execute(['--baseline' => true]);
-
-        self::assertSame([$root.'/vendor-bin/phpbench/vendor/bin/phpbench run --report=phil --tag=phil_baseline --store'], $this->runner->commands());
-    }
-
-    public function testTheComparisonAtTheDefaultThreshold(): void
-    {
-        $root = $this->package();
-
-        $this->tester($root, 'bench')->execute(['--compare' => true]);
-
-        self::assertSame([$root.'/vendor-bin/phpbench/vendor/bin/phpbench run --report=phil --ref=phil_baseline --assert=mode(variant.time.avg) <= mode(baseline.time.avg) +/- 10%'], $this->runner->commands());
-    }
-
-    public function testTheThresholdOfTheManifestAndOfTheOption(): void
-    {
-        $root = $this->package(['bench' => ['threshold' => 25]]);
-
-        $this->tester($root, 'bench')->execute(['--compare' => true]);
-        self::assertStringEndsWith('+/- 25%', $this->runner->commands()[0]);
-
-        $this->tester($root, 'bench')->execute(['--compare' => true, '--threshold' => '0']);
-        self::assertStringEndsWith('+/- 0%', $this->runner->commands()[0]);
     }
 
     public function testANegativeThresholdInTheManifest(): void
@@ -111,7 +57,7 @@ final class BenchCommandTest extends CommandTestCase
         $this->tester($this->package(), 'bench')->execute(['--compare' => true, '--threshold' => $threshold]);
     }
 
-    public function testPhilBenchReplacesPhpBenchWhereItIsInstalled(): void
+    public function testTheRootComesBeforeTheToolKeptApart(): void
     {
         $root = $this->withBenchmarks('vendor/bin/phil-bench');
         $this->put($root.'/vendor-bin/bench/vendor/bin/phil-bench', '');
@@ -126,7 +72,7 @@ final class BenchCommandTest extends CommandTestCase
         self::assertSame([$apart.'/vendor-bin/bench/vendor/bin/phil-bench run '.$apart.'/tests'], $this->runner->commands());
     }
 
-    public function testTheOptionsKeepTheirMeaningWithPhilBench(): void
+    public function testTheOptions(): void
     {
         $root = $this->withBenchmarks('vendor/bin/phil-bench', ['bench' => ['threshold' => 25]]);
 
@@ -139,6 +85,15 @@ final class BenchCommandTest extends CommandTestCase
             $this->tester($root, 'bench')->execute($input);
             self::assertSame([$root.'/vendor/bin/phil-bench run '.$expected.$root.'/tests'], $this->runner->commands());
         }
+    }
+
+    public function testTheComparisonAtTheDefaultThreshold(): void
+    {
+        $root = $this->withBenchmarks('vendor/bin/phil-bench');
+
+        $this->tester($root, 'bench')->execute(['--compare' => true]);
+
+        self::assertSame([$root.'/vendor/bin/phil-bench run --compare --tolerance=5 '.$root.'/tests'], $this->runner->commands());
     }
 
     public function testAPathAmongTheArgumentsReplacesTheTests(): void

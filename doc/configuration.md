@@ -21,7 +21,6 @@ touches no file of the root: several batches can work at once in their own workt
 | Deptrac | none | `phil-dev deptrac` generates the configuration; the root may add its own files. |
 | Infection | none | `phil-dev infection` generates the configuration: Infection has no includes. |
 | PHPUnit | `phpunit.dist.xml` | Written whole by `init`, with globs for the packages of a monorepo. |
-| PHPBench | `phpbench.json` | Includes `config/phpbench.json`. |
 | Psalm | none | `phil-dev taint` generates the configuration of the taint analysis. |
 | TwigStan | none | `phil-dev twigstan` generates its configuration and its PHPStan configuration. |
 | Twig-CS-Fixer | none | The tool's standard, on the template directories. |
@@ -67,7 +66,7 @@ return [
     'phpunit' => ['parallel' => true],
     'psalm' => ['excludes' => ['src/Generated'], 'suppress' => ['TaintedHtml' => ['src/RawRenderer.php']]],
     'fuzz' => ['targets' => ['markup' => 'tests/Fuzz/markup.php'], 'budget' => 60],
-    'bench' => ['threshold' => 10, 'worker' => ['script' => 'tests/Bench/worker.php']],
+    'bench' => ['threshold' => 5, 'worker' => ['script' => 'tests/Bench/worker.php']],
     'bc' => ['tags' => 'v*', 'repository' => 'https://github.com/parler-haut-interagir-librement/{package}.git'],
     'split' => ['repository' => 'git@github.com:parler-haut-interagir-librement/example.git'],
     'twig' => ['paths' => ['templates'], 'loader' => 'tests/twig-loader.php'],
@@ -118,7 +117,7 @@ return [
 | | `suppress` | An issue type, such as `TaintedHtml`, with the paths where it is a reviewed exception. |
 | `fuzz` | `targets` | A name and the PHP file of each fuzz target. |
 | | `budget`, `corpus` | The seconds each target is fuzzed for, 60 by default; the corpus directory, `tests/Fuzz/corpus` by default. |
-| `bench` | `threshold` | Root only: the slowdown `bench:compare` allows, in percent of the mode; 10 by default. |
+| `bench` | `threshold` | Root only: the slowdown `bench:compare` allows, in percent of the mode; 5 by default. |
 | | `worker` | The `script`, `requests` and `warmup` of the worker-mode benchmark. |
 | `bc` | `tags` | Root only: the glob of the tags `bc` compares with; every tag by default. |
 | | `repository` | Root of a monorepo only: the URL of the split repositories, `{package}` standing for a member's directory, for the members without a `split.repository`. |

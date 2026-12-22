@@ -28,6 +28,11 @@ return new Configuration()
     // parser it ships; it is required here in development only, for the tests of those rules.
     ->ignoreErrorsOnPath(__DIR__.'/src/PhpStan', [ErrorType::DEV_DEPENDENCY_IN_PROD, ErrorType::SHADOW_DEPENDENCY])
 
+    // The rule of `Rector` only ever runs inside Rector, in `vendor-bin/rector`, on the parser it ships. Rector is not
+    // required here, even in development: its own run loads this package's autoloader, and would mix the two versions.
+    ->ignoreErrorsOnPath(__DIR__.'/src/Rector', [ErrorType::SHADOW_DEPENDENCY])
+    ->ignoreUnknownClassesRegex('~^Rector\\\\~')
+
     // The tools of `Mate` run inside Symfony AI Mate, which the project installs in development and which brings the
     // attribute and the container of `resources/mate/services.php`; it is required here in development only.
     ->ignoreErrorsOnPath(__DIR__.'/src/Mate', [ErrorType::DEV_DEPENDENCY_IN_PROD])

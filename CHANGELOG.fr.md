@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=6aff82b2876a161993dc716ec2dc4346018d4110fad1b3b2e6e42d2428a79de1 -->
+<!-- phil-dev source-sha256=8230f46311b702799cc40706860d90ea221027e86159da2d8b31a6c6187fdc16 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -46,13 +46,16 @@ La prochaine version est la 0.9.0-alpha.
 - `RegexEndAnchorRule` (`phil.regexEndAnchor`) : un motif ancré de `^` à `$` sans le modificateur `D` accepte un saut de
   ligne final. Derrière l'interrupteur `phil.regexEndAnchors`, éteint dans `config/phpstan.neon`, allumé dans ce
   paquet ; témoin `RegexEndAnchor.php`. Voir `doc/fr/quality-gates.md`.
+- `BenchAnnotationToAttributeRector`, dans la configuration commune de Rector : les annotations de PHPBench des classes
+  nommées `*Bench` deviennent des attributs de phil/bench, qui les refuse. Voir `doc/fr/benchmarks.md`.
 
 ### Modifié
 
-- `phil-dev bench` exécute phil/bench là où il est installé, dans `vendor/` ou dans `vendor-bin/bench`, et garde ses
+- `phil-dev bench` exécute phil/bench, dans `vendor/` ou dans `vendor-bin/bench`, à la place de PHPBench, et garde ses
   options : la référence va dans `var/bench`, et `--compare` échoue sur plus de requêtes SQL, ou sur un ralentissement
-  au-delà du seuil que le test de Mann-Whitney distingue du bruit. Un chemin après `--` remplace les répertoires
-  `tests/`. Sans phil/bench, PHPBench s'exécute comme avant. Voir `doc/fr/benchmarks.md`.
+  au-delà du seuil que le test de Mann-Whitney distingue du bruit. Le seuil est de 5 % par défaut, au lieu de 10. Un
+  chemin après `--` remplace les répertoires `tests/`. Sans phil/bench, la commande échoue et dit quoi installer. Voir
+  `doc/fr/benchmarks.md`.
 - `phil-dev test` lance ParaTest, ou PHPUnit sans lui, avec un `memory_limit` de 3 Go ; les processus de travail de
   ParaTest gardent celui de `php.ini`. La suite d'un monodépôt de 80 000 tests manquait de mémoire à 1 Go après son
   dernier test.
@@ -60,6 +63,11 @@ La prochaine version est la 0.9.0-alpha.
   rien vérifier, et échoue quand un dossier de témoins ne contient aucun fichier PHP.
 - `phil.doctrineMutableDate` signale aussi `datetime_utc` (`Types::DATETIME_UTC_MUTABLE`), le type UTC mutable, et
   propose `Types::DATETIME_UTC_IMMUTABLE`.
+
+### Retiré
+
+- `config/phpbench.json`, ainsi que le `phpbench.json` et le `vendor-bin/phpbench` qu'écrivait `phil-dev init` : PHPBench
+  exige `doctrine/annotations`, qui est abandonné.
 
 ### Corrigé
 

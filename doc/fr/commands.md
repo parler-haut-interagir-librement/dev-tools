@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=9f604e5fdddc8d7ebd8ae08b800bafc648e624884465eb98919aecffb6ecc88a -->
+<!-- phil-dev source-sha256=7c165d0d226ae678bfd6e4fcd1ba2ba33ee68b281ccb3a07bb23774559740e67 -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -111,9 +111,9 @@ fichier, ni secret, ni donnée personnelle.
 ## init
 
 Écrit, s'ils manquent : `phil-dev.php`, `.php-cs-fixer.dist.php`, `rector.php`, `arkitect.php`, `phpstan.neon`,
-`phpunit.dist.xml`, `phpbench.json`, `captainhook.json`, `composer-dependency-analyser.php` (pour un paquet) et
+`phpunit.dist.xml`, `captainhook.json`, `composer-dependency-analyser.php` (pour un paquet) et
 `vendor-bin/<tool>/composer.json` pour chaque outil : PHP-CS-Fixer, PHPStan, Rector, Deptrac, Arkitect, Infection,
-PHPBench, Psalm, php-fuzzer, le module d'extension CycloneDX, le vérificateur de compatibilité ascendante, TwigStan et
+Psalm, php-fuzzer, le module d'extension CycloneDX, le vérificateur de compatibilité ascendante, TwigStan et
 Twig-CS-Fixer, Biome, composer-unused, composer-normalize, CaptainHook et churn-php. Chaque mince fichier appelle celui
 de ce paquet avec son propre dossier ; voir [Configuration](configuration.md).
 
