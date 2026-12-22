@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=cffc49c247ac26847605d47773fc0cff9f11df65e8a04462fd5b91d87e1cc050 -->
+<!-- phil-dev source-sha256=71880affb54b0869b69dcb8026a73999f30cfedfa0201159e42c96496efdea5b -->
 # Référence
 
 | Type | Rôle |
@@ -34,6 +34,8 @@
 | `PhpStan\Rules\PsrLogContextRule` | La règle PHPStan sur le message et le contexte des appels à un journaliseur PSR-3 ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\DoctrineMappingTypeRule`, `HmacSecretKeyRule`, `ChainedAssignmentRule`, `InheritedPropertyRedeclarationRule`, `ArrayMergeInLoopRule`, `LoopAssignmentFinder` | Les règles PHPStan sur les mappings Doctrine, les clés HMAC, les affectations en chaîne, les propriétés déclarées de nouveau et les fusions dans les boucles ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\SqlLiteralRule` | La règle PHPStan sur le SQL et le DQL donnés à Doctrine, derrière l'interrupteur `phil.sqlLiteral` ; voir [plus bas](#les-règles-phpstan). |
+| `PhpStan\Rules\UtcInstantRule` | La règle PHPStan qui stocke chaque instant en `datetime_utc_immutable`, derrière l'interrupteur `phil.utcInstants` ; voir [plus bas](#les-règles-phpstan). |
+| `Doctrine\UtcConversion`, `UtcConversionReport` | Les rangées d'une colonne passées de l'heure murale d'un fuseau à UTC, pour `utc:convert`. |
 | `Conventions\ConfigurationConventions`, `ConfigurationTreeReader`, `RecipeReader`, `ConfigurationOption`, `TreeFrame`, `TreeFrameKind` | Les conventions de la configuration d'un bundle que signale `check-config`. |
 | `Fuzz\RegexGenerator`, `Fuzz\Regex\*` | Les chaînes qu'une expression régulière accepte, tirées avec un germe fixe, pour les cibles de fuzzing et les tests ; voir [Les vérifications de sécurité](security.md#des-chaînes-tirées-dune-expression-régulière). |
 | `Process\ProcessRunner`, `LocalProcessRunner`, `ProcessResult` | Les processus qu'exécutent les commandes, sans shell, avec un délai quand on en donne un, leur sortie d'erreur capturée avec la sortie standard sur demande. |
@@ -90,12 +92,13 @@ leurs classes.
 | `ClassNameMustEndWithComponentRule` | `phil.componentClassName` | Une classe qui porte `#[AsTwigComponent]` ou `#[AsLiveComponent]` a un nom qui finit par `Component`, avec exactement cette casse. |
 | `PsrLogContextRule` | `phil.psrLogMessage` | Le message d'un appel à un journaliseur PSR-3 n'est pas construit par interpolation, par concaténation, par `sprintf()` ou par `vsprintf()`, à moins que sa valeur soit un littéral. |
 | `PsrLogContextRule` | `phil.psrLogContext` | Le contexte d'un appel à un journaliseur PSR-3 ne contient aucun objet autre qu'un `Throwable`, jusqu'à quatre niveaux de tableaux imbriqués. |
-| `DoctrineMappingTypeRule` | `phil.doctrineMutableDate` | Un mapping Doctrine n'a aucun type de date mutable (`Types::DATE_MUTABLE`, `DATETIME_MUTABLE`, `DATETIMETZ_MUTABLE`, `TIME_MUTABLE` ou leurs noms) ni aucune propriété `\DateTime` mappée. |
+| `DoctrineMappingTypeRule` | `phil.doctrineMutableDate` | Un mapping Doctrine n'a aucun type de date mutable (`Types::DATE_MUTABLE`, `DATETIME_MUTABLE`, `DATETIMETZ_MUTABLE`, `DATETIME_UTC_MUTABLE`, `TIME_MUTABLE` ou leurs noms) ni aucune propriété `\DateTime` mappée. |
 | `DoctrineMappingTypeRule` | `phil.doctrineDecimal` | Un mapping Doctrine n'a aucune colonne `decimal`. |
 | `HmacSecretKeyRule` | `phil.hmacSecretKey` | Le secret de l'application n'est pas tel quel la clé d'un HMAC : `hash_hkdf()` en dérive une par usage. |
 | `ChainedAssignmentRule` | `phil.chainedAssignment` | Une affectation en chaîne ne donne pas un même nouvel objet à plusieurs cibles et ne transmet pas la valeur écrite dans une propriété dotée d'un hook `set`. |
 | `InheritedPropertyRedeclarationRule` | `phil.propertyRedeclaration` | Une classe ne déclare pas de nouveau une propriété qu'un parent déclare `private` ou `static`. |
 | `ArrayMergeInLoopRule` | `phil.arrayMergeInLoop` | Une boucle ne fusionne pas un tableau dans lui-même avec `array_merge()` ou `array_merge_recursive()`. |
+| `UtcInstantRule` | `phil.utcInstant` | On ne donne jamais à Doctrine `datetime_immutable` ni `datetimetz_immutable`, par constante, par nom ou par une `#[Column]` sans type sur un `\DateTimeImmutable` : un instant est `datetime_utc_immutable` ; éteinte tant qu'un projet ne règle pas `phil.utcInstants`. |
 | `SqlLiteralRule` | `phil.sqlLiteral` | Le SQL ou le DQL donné à une connexion, un gestionnaire d'entités ou un constructeur de requêtes de Doctrine est une chaîne littérale, un entier, une *class-string*, null, un objet d'expression ou un cas de `SortDirection`, ou une chaîne assemblée de ceux-là et du SQL qu'écrit Doctrine (`getSQL()`, un identifiant entre guillemets, un nom de la correspondance, le SQL d'une plateforme), par concaténation, `sprintf()` ou `implode()` ; éteinte tant qu'un projet ne règle pas `phil.sqlLiteral`. |
 
 Un suffixe dit d'un coup d'œil le rôle d'une classe, comme le font `Interface`, `Trait` et `Abstract…`, et garde un nom

@@ -79,6 +79,8 @@ final class DoctrineMappingTypeRuleTest extends RuleTestCase
             [$this->property('RefusedMappedProperty', 'seen'), 54, self::DATE_TIP],
             [$this->property('RefusedIntersections', 'both'), 60, self::DATE_TIP],
             [$this->property('RefusedIntersections', 'dnf'), 62, self::DATE_TIP],
+            [$this->column('at', 'datetime_utc', 'Types::DATETIME_UTC_IMMUTABLE', 'RefusedUtcMutable'), 68, self::DATE_TIP],
+            [$this->column('seenAt', 'datetime_utc', 'Types::DATETIME_UTC_IMMUTABLE', 'RefusedUtcMutable'), 71, self::DATE_TIP],
         ]);
     }
 
@@ -94,9 +96,9 @@ final class DoctrineMappingTypeRuleTest extends RuleTestCase
         self::assertSame('phil.doctrineDecimal', DoctrineMappingTypeRule::DECIMAL_IDENTIFIER);
     }
 
-    private function column(string $property, string $type, string $instead): string
+    private function column(string $property, string $type, string $instead, string $class = 'RefusedEvent'): string
     {
-        return \sprintf('Property %sRefusedEvent::$%s is mapped as the mutable type "%s": use %s and a \\DateTimeImmutable.', self::FIXTURES, $property, $type, $instead);
+        return \sprintf('Property %s%s::$%s is mapped as the mutable type "%s": use %s and a \\DateTimeImmutable.', self::FIXTURES, $class, $property, $type, $instead);
     }
 
     private function decimal(string $property): string

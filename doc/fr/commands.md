@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=9d2eba60da7f1b7dd4ef6f43c76be3b3c5c122ef98e875adb19dd52ca5ac3437 -->
+<!-- phil-dev source-sha256=989608c4413af3b1f97078461a0c3ae49b2368a778db2ebe7810093fb604fddd -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -42,6 +42,7 @@ commande prend `--skip-planned`, qui laisse de côté les paquets prévus, comme
 | `doctrine:audit [packages…] [--generate-baseline]` | Exécute Doctrine Doctor dans chaque application de test fonctionnel des paquets qui emploient Doctrine, selon une base de référence par paquet. |
 | `lsp [-- arguments]` | Vérifie chaque application Symfony, et chaque bundle par son noyau de test, avec les diagnostics de Symfony Language Tools, chaque code bloquant. |
 | `hotspots` | Liste les fichiers qui changent le plus et qui sont les plus complexes. |
+| `utc:convert <table.colonne…> --from=FUSEAU [--url=URL] [--force]` | Passe à UTC les instants qu'une colonne a écrits comme l'heure murale d'un fuseau. |
 | `services up\|down\|env [--permanent]\|test\|record [-- arguments]` | Démarre et arrête MySQL, PostgreSQL et Gotenberg, et y fait pointer les tests. |
 | `php <version> [--build] [-- command]` | Exécute une commande sur une version de PHP de la matrice, dans son image Docker. |
 | `matrix` | Liste les versions de PHP et de Symfony sur lesquelles les paquets sont testés. |
@@ -463,6 +464,35 @@ Voir [Le travail dans un monodépôt](workflow.md).
 Voir [Les portes de qualité](quality-gates.md#les-applications-de-test-fonctionnel),
 [Les portes de qualité](quality-gates.md#les-diagnostics-de-symfony-language-tools) et
 [Les portes de qualité](quality-gates.md#doctrine-doctor).
+
+## utc:convert
+
+Un paquet qui passe ses instants de `datetime_immutable` à `datetime_utc_immutable` (voir
+[Les portes de qualité](quality-gates.md#un-instant-est-stocké-en-utc)) laisse derrière lui les rangées qu'il a écrites
+comme l'heure murale du fuseau dans lequel PHP tournait. `utc:convert` les réécrit comme les mêmes instants en UTC ; son
+CHANGELOG nomme la commande et les colonnes :
+
+```shell
+vendor/bin/phil-dev utc:convert phil_feature_flags_state.updated_at --from=America/Toronto --url="$DATABASE_URL"
+vendor/bin/phil-dev utc:convert phil_feature_flags_state.updated_at --from=America/Toronto --url="$DATABASE_URL" --force
+```
+
+Chaque argument nomme une colonne sous la forme `<table>.<colonne>`, des identifiants simples seulement. La base vient
+de `--url`, sinon de `DATABASE_URL` : une URL Doctrine de MySQL, MariaDB, PostgreSQL ou SQLite. `--from` est le fuseau
+dans lequel les rangées ont été écrites, le `date.timezone` des serveurs qui les ont écrites.
+
+Sans `--force`, rien n'est écrit : la commande compte, pour chaque colonne, les valeurs distinctes et les rangées qui
+changeraient. Avec `--force`, chaque colonne change en une seule transaction. Chaque valeur distincte est lue comme une
+heure murale du fuseau et écrite comme le même instant en UTC, par un `UPDATE … WHERE colonne = ancienne` par valeur,
+sans besoin d'une clé primaire. Les valeurs bougent dans le sens de leur décalage, la plus tardive d'abord quand elles
+vont plus tard, si bien qu'aucune valeur n'est convertie deux fois ; une colonne dont les valeurs bougeraient
+dans les deux sens, d'un fuseau qui a déjà été de chaque côté d'UTC, est refusée avant toute écriture. Une heure murale
+que le fuseau répète quand l'horloge recule est lue comme sa première occurrence, et une heure qu'il saute est avancée de
+l'écart ; le rapport compte les deux. Les fractions de seconde sont gardées.
+
+Lancez-la une seule fois, pendant que rien n'écrit dans les colonnes, avant que la nouvelle version serve : une valeur
+déjà en UTC bougerait encore. Une erreur de la base, un nom qui n'est pas un identifiant ou une valeur qui n'est pas une
+heure murale arrête la commande avec le code 1, et la colonne en cours de conversion reste telle quelle.
 
 ## services, php, matrix
 

@@ -33,6 +33,8 @@
 | `PhpStan\Rules\PsrLogContextRule` | The PHPStan rule on the message and context of PSR-3 logger calls; see [below](#phpstan-rules). |
 | `PhpStan\Rules\DoctrineMappingTypeRule`, `HmacSecretKeyRule`, `ChainedAssignmentRule`, `InheritedPropertyRedeclarationRule`, `ArrayMergeInLoopRule`, `LoopAssignmentFinder` | The PHPStan rules on Doctrine mappings, HMAC keys, chained assignments, properties declared again and merges in loops; see [below](#phpstan-rules). |
 | `PhpStan\Rules\SqlLiteralRule` | The PHPStan rule on the SQL and DQL given to Doctrine, behind the `phil.sqlLiteral` switch; see [below](#phpstan-rules). |
+| `PhpStan\Rules\UtcInstantRule` | The PHPStan rule that stores each instant as `datetime_utc_immutable`, behind the `phil.utcInstants` switch; see [below](#phpstan-rules). |
+| `Doctrine\UtcConversion`, `UtcConversionReport` | The rows of a column moved from the wall time of a timezone to UTC, for `utc:convert`. |
 | `Conventions\ConfigurationConventions`, `ConfigurationTreeReader`, `RecipeReader`, `ConfigurationOption`, `TreeFrame`, `TreeFrameKind` | The conventions of a bundle configuration that `check-config` reports. |
 | `Fuzz\RegexGenerator`, `Fuzz\Regex\*` | The strings a regular expression accepts, drawn with a fixed seed, for the fuzz targets and the tests; see [Security checks](security.md#strings-drawn-from-a-regular-expression). |
 | `Process\ProcessRunner`, `LocalProcessRunner`, `ProcessResult` | The processes the commands run, without a shell, with a timeout when one is given, their error output captured with the standard one on request. |
@@ -88,12 +90,13 @@ else at run time, and read attributes and names as written, without loading thei
 | `ClassNameMustEndWithComponentRule` | `phil.componentClassName` | A class carrying `#[AsTwigComponent]` or `#[AsLiveComponent]` has a name ending with `Component`, with that exact case. |
 | `PsrLogContextRule` | `phil.psrLogMessage` | The message of a PSR-3 logger call is not built by interpolation, concatenation, `sprintf()` or `vsprintf()`, unless its value is a literal. |
 | `PsrLogContextRule` | `phil.psrLogContext` | The context of a PSR-3 logger call holds no object other than a `Throwable`, down to four levels of nested arrays. |
-| `DoctrineMappingTypeRule` | `phil.doctrineMutableDate` | A Doctrine mapping has no mutable date type (`Types::DATE_MUTABLE`, `DATETIME_MUTABLE`, `DATETIMETZ_MUTABLE`, `TIME_MUTABLE` or their names) and no mapped `\DateTime` property. |
+| `DoctrineMappingTypeRule` | `phil.doctrineMutableDate` | A Doctrine mapping has no mutable date type (`Types::DATE_MUTABLE`, `DATETIME_MUTABLE`, `DATETIMETZ_MUTABLE`, `DATETIME_UTC_MUTABLE`, `TIME_MUTABLE` or their names) and no mapped `\DateTime` property. |
 | `DoctrineMappingTypeRule` | `phil.doctrineDecimal` | A Doctrine mapping has no `decimal` column. |
 | `HmacSecretKeyRule` | `phil.hmacSecretKey` | The application secret is not the key of an HMAC as it is: `hash_hkdf()` derives one per use. |
 | `ChainedAssignmentRule` | `phil.chainedAssignment` | A chained assignment neither gives one new object to several targets nor passes on the value written to a property with a `set` hook. |
 | `InheritedPropertyRedeclarationRule` | `phil.propertyRedeclaration` | A class does not declare again a property a parent declares `private` or `static`. |
 | `ArrayMergeInLoopRule` | `phil.arrayMergeInLoop` | A loop does not merge an array into itself with `array_merge()` or `array_merge_recursive()`. |
+| `UtcInstantRule` | `phil.utcInstant` | Doctrine is never told `datetime_immutable` or `datetimetz_immutable`, by constant, by name or by a `#[Column]` without a type on a `\DateTimeImmutable`: an instant is `datetime_utc_immutable`; off until a project sets `phil.utcInstants`. |
 | `SqlLiteralRule` | `phil.sqlLiteral` | The SQL or DQL given to a connection, an entity manager or a query builder of Doctrine is a literal string, an integer, a class string, null, an expression object or a case of `SortDirection`, or a string put together from those and from the SQL Doctrine writes (`getSQL()`, a quoted identifier, a name of the mapping, the SQL of a platform), by concatenation, `sprintf()` or `implode()`; off until a project sets `phil.sqlLiteral`. |
 
 A suffix tells the role of a class at a glance, as `Interface`, `Trait` and `Abstract…` do, and keeps a name clear of

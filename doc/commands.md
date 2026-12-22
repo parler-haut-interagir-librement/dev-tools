@@ -41,6 +41,7 @@
 | `doctrine:audit [packages…] [--generate-baseline]` | Runs Doctrine Doctor in each functional test application of the packages that use Doctrine, against a baseline per package. |
 | `lsp [-- arguments]` | Checks each Symfony application, and each bundle through its test kernel, with the diagnostics of Symfony Language Tools, every code blocking. |
 | `hotspots` | Lists the files that change most and are the most complex. |
+| `utc:convert <table.column…> --from=ZONE [--url=URL] [--force]` | Moves the instants a column wrote as the wall time of a timezone to UTC. |
 | `services up\|down\|env [--permanent]\|test\|record [-- arguments]` | Starts, stops and points the tests at MySQL, PostgreSQL and Gotenberg. |
 | `php <version> [--build] [-- command]` | Runs a command on a PHP version of the matrix, in its Docker image. |
 | `matrix` | Lists the versions of PHP and Symfony the packages are tested on. |
@@ -444,6 +445,34 @@ See [The monorepo workflow](workflow.md).
 See [Quality gates](quality-gates.md#the-functional-test-applications),
 [Quality gates](quality-gates.md#the-diagnostics-of-symfony-language-tools) and
 [Quality gates](quality-gates.md#doctrine-doctor).
+
+## utc:convert
+
+A package that moves its instants from `datetime_immutable` to `datetime_utc_immutable` (see
+[Quality gates](quality-gates.md#an-instant-is-stored-in-utc)) leaves behind the rows it wrote as the wall time of the
+timezone PHP ran in. `utc:convert` rewrites them as the same instants in UTC; its CHANGELOG names the command and the
+columns:
+
+```shell
+vendor/bin/phil-dev utc:convert phil_feature_flags_state.updated_at --from=America/Toronto --url="$DATABASE_URL"
+vendor/bin/phil-dev utc:convert phil_feature_flags_state.updated_at --from=America/Toronto --url="$DATABASE_URL" --force
+```
+
+Each argument names a column as `<table>.<column>`, plain identifiers only. The database comes from `--url`, else from
+`DATABASE_URL`: a Doctrine URL of MySQL, MariaDB, PostgreSQL or SQLite. `--from` is the timezone the rows were written in,
+the `date.timezone` of the servers that wrote them.
+
+Without `--force` nothing is written: the command counts, for each column, the distinct values and the rows that would
+change. With `--force` each column changes in one transaction. Every distinct value is read as a wall time of the
+timezone and written as the same instant in UTC, by one `UPDATE … WHERE column = old` per value, with no need of a primary
+key. The values move in the direction of their shift, the latest first when they move later, so no value is converted
+twice; a column whose values would move both ways, from a timezone that was once on each side of UTC, is refused before
+anything is written. A wall time the timezone repeats when the clock goes back is read as its first occurrence, and one
+it skips is moved forward by the gap; the report counts both. Fractions of a second are kept.
+
+Run it once, while nothing writes to the columns, before the new version serves: a value already in UTC would move
+again. A database error, a name that is no identifier or a value that is no wall time stops the command with code 1,
+and the column it was converting stays as it was.
 
 ## services, php, matrix
 

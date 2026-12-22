@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=37905031bff7a14622eed33b734813288335282ba1057011af7277e2f5116ad0 -->
+<!-- phil-dev source-sha256=0dff3f8685fb7ab3524843c8ac3bbb106440226e818eb9a1fa58a99ea68dcc65 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -243,7 +243,7 @@ encore la règle.
 
 | Identifiant | Signalé |
 |---|---|
-| `phil.doctrineMutableDate` | Une `#[Column]` de type `date`, `datetime`, `datetimetz` ou `time`, par son nom ou par `Types::DATE_MUTABLE`, `DATETIME_MUTABLE`, `DATETIMETZ_MUTABLE` ou `TIME_MUTABLE` ; une propriété de type `\DateTime`, déclarée ou promue, d'une entité, d'une classe intégrable ou d'une superclasse mappée, ou qui porte un attribut de mapping. |
+| `phil.doctrineMutableDate` | Une `#[Column]` de type `date`, `datetime`, `datetimetz`, `datetime_utc` ou `time`, par son nom ou par `Types::DATE_MUTABLE`, `DATETIME_MUTABLE`, `DATETIMETZ_MUTABLE`, `DATETIME_UTC_MUTABLE` ou `TIME_MUTABLE` ; une propriété de type `\DateTime`, déclarée ou promue, d'une entité, d'une classe intégrable ou d'une superclasse mappée, ou qui porte un attribut de mapping. |
 | `phil.doctrineDecimal` | Une `#[Column]` de type `decimal`, par son nom ou par `Types::DECIMAL`. |
 
 Doctrine reconnaît un changement en comparant la valeur qu'il a chargée à la valeur qu'il trouve : un `\DateTime`
@@ -252,6 +252,37 @@ une autre à son insu. Une colonne `decimal` revient comme une chaîne, que la p
 flottant, avec son arrondi. Les formes qui tiennent sont les types de date immuables avec `\DateTimeImmutable`, et un
 entier d'unités mineures ou une colonne de chaîne que le domaine analyse. Les témoins sont `DoctrineMutableDate.php` et
 `DoctrineDecimal.php`.
+
+### Un instant est stocké en UTC
+
+`datetime_immutable` écrit l'heure murale du fuseau de l'objet et laisse tomber le fuseau : le même instant écrit depuis
+deux serveurs, ou avant et après un changement de `date.timezone`, se relit comme deux moments.
+`datetime_utc_immutable` écrit et lit chaque valeur en UTC. `UtcInstantRule` signale `phil.utcInstant` partout où l'on
+donne à Doctrine `datetime_immutable` ou `datetimetz_immutable` :
+
+- les constantes `Types::DATETIME_IMMUTABLE` et `Types::DATETIMETZ_IMMUTABLE`, dans un mapping, un schéma ou les types
+  des paramètres d'une requête ;
+- le nom, en minuscules comme Doctrine l'enregistre, passé à `setParameter()`, `createNamedParameter()`,
+  `createPositionalParameter()`, `bindValue()`, `setTypeName()`, `addColumn()` ou `getType()`, ou rangé dans un
+  tableau, sauf sous la clé `input` d'un formulaire Symfony, qui nomme une classe PHP ;
+- une `#[Column]` qui le nomme ;
+- une `#[Column]` sans type sur une propriété de type `\DateTimeImmutable` ou `\DateTimeInterface`, nullable ou non,
+  que Doctrine mappe en `datetime_immutable`.
+
+Une heure murale gardée à côté de son fuseau, comme le début d'un évènement dans le fuseau de son lieu, n'est pas un
+instant : sa ligne porte `@phpstan-ignore phil.utcInstant` avec la raison. La règle attend derrière l'interrupteur
+`phil.utcInstants`, éteint dans `config/phpstan.neon` ; un projet l'allume une fois ses colonnes converties, sans base
+de référence :
+
+```neon
+parameters:
+    phil:
+        utcInstants: true
+```
+
+Les rangées qu'un paquet a écrites avant que ses colonnes passent à `datetime_utc_immutable` gardent l'heure murale du
+fuseau dans lequel PHP tournait. `phil-dev utc:convert` les réécrit comme les mêmes instants en UTC (voir
+[Les commandes](commands.md#utcconvert)). Ce paquet garde la règle allumée pour lui-même. Le témoin est `UtcInstant.php`.
 
 ### Le secret de l'application n'est jamais tel quel une clé HMAC
 

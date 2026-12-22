@@ -61,3 +61,13 @@ final class RefusedIntersections
 
     private (DateTime&\Countable)|null $dnf = null;
 }
+
+#[ORM\Entity]
+final class RefusedUtcMutable
+{
+    #[ORM\Column(type: Types::DATETIME_UTC_MUTABLE)]
+    private DateTimeImmutable $at;
+
+    #[ORM\Column(type: 'datetime_utc')]
+    private DateTimeImmutable $seenAt;
+}
