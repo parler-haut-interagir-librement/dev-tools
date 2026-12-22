@@ -47,6 +47,7 @@ final class FrenchDictionaryTest extends TestCase
         yield 'a range' => ['{"devDependencies": {"@cspell/dict-fr-fr": "^2.3.2"}}'];
         yield 'a version with a suffix' => ['{"devDependencies": {"@cspell/dict-fr-fr": "2.3.2-beta"}}'];
         yield 'a version with a prefix' => ['{"devDependencies": {"@cspell/dict-fr-fr": "v2.3.2"}}'];
+        yield 'a version with a line feed' => ['{"devDependencies": {"@cspell/dict-fr-fr": "2.3.2\n"}}'];
         yield 'a number' => ['{"devDependencies": {"@cspell/dict-fr-fr": 2}}'];
     }
 

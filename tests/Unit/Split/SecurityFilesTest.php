@@ -125,6 +125,7 @@ final class SecurityFilesTest extends TestCase
         yield 'another host' => ['git@gitlab.com:owner/name.git', null];
         yield 'a path' => ['/tmp/remote', null];
         yield 'more after the name' => ['https://github.com/owner/name/tree/main', null];
+        yield 'a final line feed' => ["https://github.com/owner/name\n", null];
         yield 'a prefix' => ['xgit@github.com:owner/name.git', null];
         yield 'no name' => ['https://github.com/owner/', null];
     }

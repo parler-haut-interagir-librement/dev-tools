@@ -177,7 +177,7 @@ final class BcCommand extends WorkspaceCommand
         $broken = false;
 
         foreach (explode("\n", $result->output) as $line) {
-            if (1 === preg_match('{^\[BC\] ([A-Z]+): (.+)$}', trim($line), $match)) {
+            if (1 === preg_match('{^\[BC\] ([A-Z]+): (.+)$}D', trim($line), $match)) {
                 $report->add(Severity::Error, 'bc-'.strtolower($match[1]), $match[2], $package);
                 $broken = true;
             }
@@ -262,7 +262,7 @@ final class BcCommand extends WorkspaceCommand
         $highest = null;
 
         foreach (explode("\n", $listing) as $line) {
-            if (1 !== preg_match('{^[0-9a-f]+\trefs/tags/(.+)$}', $line, $match) || !fnmatch($pattern, $match[1])) {
+            if (1 !== preg_match('{^[0-9a-f]+\trefs/tags/(.+)$}D', $line, $match) || !fnmatch($pattern, $match[1])) {
                 continue;
             }
 

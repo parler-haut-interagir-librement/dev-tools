@@ -25,7 +25,7 @@ final class CatalogReader
 
     public const string UNREADABLE = 'catalog-unreadable';
 
-    private const string NAME = '/^(?<domain>[^.+]+)(?<icu>\+intl-icu)?\.(?<locale>[a-z]{2,3}(?:[_-][A-Za-z0-9]{2,8})*)\.(?<format>php|ya?ml|json)$/';
+    private const string NAME = '/^(?<domain>[^.+]+)(?<icu>\+intl-icu)?\.(?<locale>[a-z]{2,3}(?:[_-][A-Za-z0-9]{2,8})*)\.(?<format>php|ya?ml|json)$/D';
 
     /**
      * @return array{list<Catalog>, list<Finding>}

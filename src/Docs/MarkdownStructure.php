@@ -45,7 +45,7 @@ final readonly class MarkdownStructure
                 continue;
             }
 
-            if (1 === preg_match('/^([ \t]*)(`{3,}(?=[^`]*$)|~{3,})(.*)$/', $line, $match)) {
+            if (1 === preg_match('/^([ \t]*)(`{3,}(?=[^`]*$)|~{3,})(.*)\z/', $line, $match)) {
                 $fence = ['marker' => $match[2], 'indent' => \strlen($match[1])];
                 $body = [trim($match[3])];
                 $blockLines[] = $index + 1;

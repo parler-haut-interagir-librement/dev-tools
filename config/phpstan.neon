@@ -20,7 +20,8 @@ includes:
 # The rules of this package: the calls to a PSR-3 logger (a constant message with placeholders, a context without an
 # object other than a Throwable), the phantom types of a Doctrine mapping (mutable dates, decimal), the application
 # secret as an HMAC key, the chained assignments that share an object or skip a set hook, the private or static
-# properties declared again, and an array merged into itself in a loop. See doc/quality-gates.md.
+# properties declared again, an array merged into itself in a loop, and the hours, minutes or seconds given to
+# `modify()`. See doc/quality-gates.md.
 rules:
     - Phil\DevTools\PhpStan\Rules\PsrLogContextRule
     - Phil\DevTools\PhpStan\Rules\DoctrineMappingTypeRule
@@ -28,6 +29,7 @@ rules:
     - Phil\DevTools\PhpStan\Rules\ChainedAssignmentRule
     - Phil\DevTools\PhpStan\Rules\InheritedPropertyRedeclarationRule
     - Phil\DevTools\PhpStan\Rules\ArrayMergeInLoopRule
+    - Phil\DevTools\PhpStan\Rules\ElapsedTimeRule
 
 # The rule on the SQL and DQL of Doctrine, and the literal-string stubs of phpstan-doctrine it completes, behind one
 # switch: `phil.sqlLiteral`, off here. A project turns it on in its own phpstan.neon once each validator of names it
@@ -35,10 +37,14 @@ rules:
 #
 # The rule that stores each instant as `datetime_utc_immutable`, behind `phil.utcInstants`, off here: a project turns it
 # on once its columns are converted (`phil-dev utc:convert` moves the rows written in another timezone).
+#
+# The rule on the patterns anchored by `$` without the modifier `D`, behind `phil.regexEndAnchors`, off here: a project
+# turns it on once its patterns refuse a final line feed.
 parametersSchema:
     phil: structure([
         sqlLiteral: bool()
         utcInstants: bool()
+        regexEndAnchors: bool()
     ])
 
 conditionalTags:
@@ -46,12 +52,16 @@ conditionalTags:
         phpstan.rules.rule: %phil.sqlLiteral%
     Phil\DevTools\PhpStan\Rules\UtcInstantRule:
         phpstan.rules.rule: %phil.utcInstants%
+    Phil\DevTools\PhpStan\Rules\RegexEndAnchorRule:
+        phpstan.rules.rule: %phil.regexEndAnchors%
 
 services:
     -
         class: Phil\DevTools\PhpStan\Rules\SqlLiteralRule
     -
         class: Phil\DevTools\PhpStan\Rules\UtcInstantRule
+    -
+        class: Phil\DevTools\PhpStan\Rules\RegexEndAnchorRule
     -
         class: Phil\DevTools\PhpStan\SprintfLiteralStringExtension
         tags: [phpstan.broker.expressionTypeResolverExtension]
@@ -66,6 +76,7 @@ parameters:
     phil:
         sqlLiteral: false
         utcInstants: false
+        regexEndAnchors: false
 
     doctrine:
         literalString: %phil.sqlLiteral%
@@ -112,6 +123,11 @@ parameters:
             - '*/tests/Witnesses/*'
 
     ignoreErrors:
+        # A test moves a clock it set itself, in UTC.
+        -
+            identifier: phil.elapsedTime
+            path: '*/tests/*'
+            reportUnmatched: false
         # A readonly component that only holds its injected services receives no prop, and Rector's readonly class rule
         # asks for that keyword: the check that a readonly class cannot be mounted would contradict it. Readonly
         # properties stay forbidden.

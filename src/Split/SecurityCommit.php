@@ -19,7 +19,7 @@ use Phil\DevTools\Process\ProcessRunner;
  */
 final readonly class SecurityCommit
 {
-    private const string OBJECT_PATTERN = '/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/';
+    private const string OBJECT_PATTERN = '/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/D';
 
     public function __construct(private ProcessRunner $runner, private string $root)
     {

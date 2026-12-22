@@ -104,6 +104,7 @@ final class MatrixTest extends TestCase
         yield 'no floor' => [['php' => [['version' => '8.6', 'status' => 'next', 'image' => 'x']], 'symfony' => $symfony], 'must list one floor php version, and at most one next.'];
         yield 'two floors' => [['php' => [...$php, ...$php], 'symfony' => $symfony], 'must list one floor php version'];
         yield 'two next' => [['php' => [...$php, ['version' => '8.6', 'status' => 'next', 'image' => 'x'], ['version' => '8.7', 'status' => 'next', 'image' => 'y']], 'symfony' => $symfony], 'and at most one next.'];
+        yield 'a version with a line feed' => [['php' => $php, 'symfony' => [['version' => "8.2\n", 'status' => 'floor']]], 'each symfony version has a "ve'];
         yield 'a PHP without image' => [['php' => [['version' => '8.5', 'status' => 'floor']], 'symfony' => $symfony], 'and an "image"'];
         yield 'a Symfony with an image' => [['php' => $php, 'symfony' => [['version' => '8.2', 'status' => 'floor', 'image' => 'x']]], 'each symfony version has a "version" such as 8.5 and a "status", floor or next.'];
         yield 'a version of three numbers' => [['php' => [['version' => '8.5.1', 'status' => 'floor', 'image' => 'x']], 'symfony' => $symfony], 'each php version'];

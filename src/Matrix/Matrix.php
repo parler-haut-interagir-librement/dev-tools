@@ -146,7 +146,7 @@ final readonly class Matrix
         $status = \is_array($entry) && \is_string($entry['status'] ?? null) ? VersionStatus::tryFrom($entry['status']) : null;
         $image = \is_array($entry) && \is_string($entry['image'] ?? null) ? $entry['image'] : null;
 
-        if (!\is_string($version) || 1 !== preg_match('/^\d+\.\d+$/', $version) || null === $status || ('php' === $product) !== (null !== $image)) {
+        if (!\is_string($version) || 1 !== preg_match('/^\d+\.\d+$/D', $version) || null === $status || ('php' === $product) !== (null !== $image)) {
             throw new InvalidManifest(\sprintf('%s: each %s version has a "version" such as 8.5 and a "status", floor or next%s.', $file, $product, 'php' === $product ? ', and an "image"' : ''));
         }
 

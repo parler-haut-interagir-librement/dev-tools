@@ -64,6 +64,7 @@ final class BiomeConfigTest extends TestCase
     #[TestWith(["'v2.6.6'"])]
     #[TestWith(['2'])]
     #[TestWith(["'2.6.6-beta'"])]
+    #[TestWith(['"2.6.6\\n"'])]
     public function testAnInvalidVersion(string $version): void
     {
         $config = new BiomeConfig(Workspace::load($this->root("<?php return ['js' => ['biome' => ".$version.']];')));

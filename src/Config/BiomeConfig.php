@@ -32,7 +32,7 @@ final readonly class BiomeConfig
             return self::VERSION;
         }
 
-        if (!\is_string($version) || 1 !== preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+        if (!\is_string($version) || 1 !== preg_match('/^\d+\.\d+\.\d+$/D', $version)) {
             throw new InvalidManifest('js.biome must be a Biome version, such as 2.6.6.');
         }
 

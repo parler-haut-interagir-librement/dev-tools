@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=52c16fbf609bfd86f7276448dca251c16585e6b20a086888c0bbf42811941cd7 -->
+<!-- phil-dev source-sha256=b7e35bc0bdc7c191d44debbd2c49aa597779af99120e9fa3d63fcb16b407ef64 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -326,6 +326,40 @@ dans le parent et `static::` dans l'enfant lisent séparément. Le témoin est `
 parties coûtent n² copies. Les parties sont recueillies et fusionnées une seule fois après la boucle,
 `array_merge(...$parts)`, ou ajoutées avec `[]=`. Une fermeture ou une fonction dans la boucle n'est pas regardée,
 puisque la boucle ne l'exécute pas. Le témoin est `ArrayMergeInLoop.php`.
+
+### Une durée s'ajoute avec un intervalle
+
+Dans un fuseau qui change d'heure, `modify()` déplace les aiguilles et relit le fuseau. `+30 minutes` à partir de
+1 h 30 la nuit où l'on recule l'heure dure une heure et demie, `-1 second` à partir du second 1 h recule d'une heure et
+une seconde, et `+2 hours` à cheval sur le changement du printemps n'en dure qu'une : une échéance, un bail ou la durée
+de vie d'un jeton est faux d'une heure. Une horloge en UTC le cache, et une application règle `date.timezone`.
+
+`ElapsedTimeRule` signale `phil.elapsedTime` sur des heures, des minutes ou des secondes passées au `modify()` d'une
+date, ou à `DateInterval::createFromDateString()`, dont les intervalles se comportent de même. Elle lit une constante,
+une concaténation, une chaîne interpolée, le format d'un `sprintf()` et les deux côtés d'un ternaire. Un intervalle du
+constructeur dure ce qu'il dit :
+
+```php
+$expiresAt = $now->add(new DateInterval(\sprintf('PT%dS', $seconds)));
+$since = $now->sub(new DateInterval('PT24H'));
+```
+
+`PT-5S` est refusé : un nombre de secondes qui peut être négatif passe par `setTimestamp()`, qui laisse tomber la
+fraction de seconde, ou choisit `add()` ou `sub()` selon son signe. Les jours, les semaines et les mois avancent sur le
+calendrier et restent à `modify()` ; une heure du jour se pose avec `setTime()`. La configuration partagée laisse les
+tests de côté : ils avancent une horloge qu'ils ont réglée eux-mêmes. Le témoin est `ElapsedTime.php`.
+
+### Un motif ancré à la fin refuse un saut de ligne final
+
+Sans le modificateur `D`, `$` correspond aussi juste avant un saut de ligne final : `/^[a-z]+$/` accepte `"abc\n"`, qui
+passe ensuite dans un identifiant, un en-tête ou un nom de fichier. `RegexEndAnchorRule` signale `phil.regexEndAnchor`
+sur un motif qui commence par `^` et finit par `$` sans `D` : passé à une fonction `preg_*()` ou à la contrainte `Regex`
+de Symfony, seul ou dans un tableau, ou rangé dans une constante de classe. Un motif assemblé par concaténation est lu
+par ses deux bouts. `\z` est accepté, et le modificateur `m` aussi, avec lequel `$` est la fin d'une ligne.
+
+La règle attend derrière l'interrupteur `phil.regexEndAnchors`, éteint dans `config/phpstan.neon` ; un projet l'allume
+une fois que ses motifs portent `D`, sans baseline. Ce paquet la garde allumée pour lui-même. Le témoin est
+`RegexEndAnchor.php`.
 
 ### Une requête est faite de chaînes littérales
 

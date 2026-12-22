@@ -27,7 +27,7 @@ final readonly class PackageName
      */
     public static function parse(string $package, bool $bundle = false): self
     {
-        if (1 !== preg_match('#^([a-z0-9]+)/([a-z0-9]+(?:-[a-z0-9]+)*)$#', $package, $parts)) {
+        if (1 !== preg_match('#^([a-z0-9]+)/([a-z0-9]+(?:-[a-z0-9]+)*)$#D', $package, $parts)) {
             throw new InvalidPackageName(\sprintf('"%s" is not a package name such as phil/example or tilttek/example-bundle.', $package));
         }
 

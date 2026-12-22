@@ -224,7 +224,7 @@ abstract class WorkspaceCommand extends Command
             return $value;
         }
 
-        return \is_string($value) && 1 === preg_match('/^\d+$/', $value) ? (int) $value : null;
+        return \is_string($value) && 1 === preg_match('/^\d+$/D', $value) ? (int) $value : null;
     }
 
     /**

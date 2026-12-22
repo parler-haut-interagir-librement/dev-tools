@@ -73,7 +73,7 @@ final readonly class PsalmConfig
             }
 
             foreach ($package->manifest->map('psalm', 'suppress') as $issue => $paths) {
-                if (!\is_string($issue) || 1 !== preg_match('/^[A-Z][A-Za-z]+$/', $issue) || !\is_array($paths)) {
+                if (!\is_string($issue) || 1 !== preg_match('/^[A-Z][A-Za-z]+$/D', $issue) || !\is_array($paths)) {
                     throw new InvalidManifest(\sprintf('psalm.suppress of %s maps an issue type, such as TaintedHtml, to a list of paths.', $package->name));
                 }
 

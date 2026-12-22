@@ -22,7 +22,7 @@ final readonly class BranchAlias
 
     public static function parse(string $alias): ?self
     {
-        if (1 !== preg_match('/^(\d+)\.(\d+)\.x-dev$/', $alias, $match)) {
+        if (1 !== preg_match('/^(\d+)\.(\d+)\.x-dev$/D', $alias, $match)) {
             return null;
         }
 
@@ -80,15 +80,15 @@ final readonly class BranchAlias
         }
 
         // `0.9.*` is `~0.9.0`, and `1.*` is `~1.0`.
-        $term = preg_replace('/^(\d+(?:\.\d+)?)\.\*$/', '~${1}.0', $term) ?? $term;
+        $term = preg_replace('/^(\d+(?:\.\d+)?)\.\*$/D', '~${1}.0', $term) ?? $term;
 
-        if (1 === preg_match('/^([\^~])(\d+(?:\.\d+){0,2})(?:-[\w.]+)?$/', $term, $match)) {
+        if (1 === preg_match('/^([\^~])(\d+(?:\.\d+){0,2})(?:-[\w.]+)?\z/', $term, $match)) {
             $parts = array_map(intval(...), explode('.', $match[2]));
 
             return $this->within($parts, '^' === $match[1] ? $this->caretBump($parts) : $this->tildeBump($parts));
         }
 
-        if (1 === preg_match('/^(>=|<=|>|<|!=|==|=)?v?(\d+(?:\.\d+){0,3}(?:-[\w.]+)?)$/', $term, $match)) {
+        if (1 === preg_match('/^(>=|<=|>|<|!=|==|=)?v?(\d+(?:\.\d+){0,3}(?:-[\w.]+)?)\z/', $term, $match)) {
             return version_compare($this->version, $match[2], '' === $match[1] ? '==' : $match[1]);
         }
 

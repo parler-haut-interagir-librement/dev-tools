@@ -37,6 +37,13 @@ The next version is 0.9.0-alpha.
   queries than its budget, and lists them by shape, the most repeated first. `QueryCountingMiddleware::register()` adds
   the DBAL middleware that counts to a test kernel. `doc/testing.md` also gives the rules for reading a list with
   Doctrine: one collection by join at most, none under `setMaxResults()`, and the read-only hint.
+- `ElapsedTimeRule` (`phil.elapsedTime`): hours, minutes or seconds given to `modify()` or to
+  `DateInterval::createFromDateString()` are an hour off around a change of time; `add()` and `sub()` with an interval
+  of the constructor are not. On for every project, tests excepted; witness `ElapsedTime.php`. See
+  `doc/quality-gates.md`.
+- `RegexEndAnchorRule` (`phil.regexEndAnchor`): a pattern anchored from `^` to `$` without the modifier `D` accepts a
+  final line feed. Behind the switch `phil.regexEndAnchors`, off in `config/phpstan.neon`, on in this package; witness
+  `RegexEndAnchor.php`. See `doc/quality-gates.md`.
 
 ### Changed
 
@@ -53,6 +60,8 @@ The next version is 0.9.0-alpha.
   the classes with `#[AsCommandHandler]` or `#[AsQueryHandler]`, whose message the bus passes whether they read it or not.
 - `phil-dev merge-lot` removes the caches of the test kernels of the worktree after a rebase that moved the branch: a
   container compiled before it named templates and classes the new `main` had removed, and the tests failed.
+- The names, versions, URLs and options this package reads refuse a final line feed, and a YAML key that ends with one is
+  quoted.
 
 ## 0.8.0-alpha - 2026-12-18
 

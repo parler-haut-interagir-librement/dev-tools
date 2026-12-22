@@ -197,6 +197,7 @@ final class MergeLotCommandTest extends TestCase
         yield 'zero' => ['0'];
         yield 'a word' => ['two'];
         yield 'negative' => ['-1'];
+        yield 'a final line feed' => ["2\n"];
     }
 
     #[DataProvider('badProcesses')]
@@ -550,6 +551,8 @@ final class MergeLotCommandTest extends TestCase
         yield 'a space' => [['branch' => 'b/a b']];
         yield 'a main option' => [['branch' => 'b/r1-lot', '--main' => '-x']];
         yield 'a lot on two lines' => [['branch' => 'b/r1-lot', '--lot' => "a\nb"]];
+        yield 'a branch with a final line feed' => [['branch' => "b/r1-lot\n"]];
+        yield 'a lot with a final line feed' => [['branch' => 'b/r1-lot', '--lot' => "a\n"]];
         yield 'an empty lot' => [['branch' => 'b/r1-lot', '--lot' => '']];
     }
 
