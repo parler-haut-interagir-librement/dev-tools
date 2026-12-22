@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace Phil\DevTools\Config;
 
+use FilesystemIterator;
 use Phil\DevTools\DevTools;
 use Phil\DevTools\Exception\InvalidManifest;
+use Phil\DevTools\Files;
 use Phil\DevTools\Matrix\Matrix;
 use Phil\DevTools\Workspace\Package;
 use Phil\DevTools\Workspace\Workspace;
+use RecursiveCallbackFilterIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
 /**
  * What the shared configurations of PHP-CS-Fixer, Rector, PHPStan and Arkitect read from a workspace: the paths of the
@@ -257,9 +263,10 @@ final readonly class Tooling
     }
 
     /**
-     * The witnesses of the PHPStan rules: the `tests/Witnesses/PhpStan` directory of each package analysed.
+     * The witnesses of the PHPStan rules: the `tests/Witnesses/PhpStan` directory of each package analysed, else
+     * those of this package, which prove the shared rules in the workspace's own installation of PHPStan.
      *
-     * @return list<string>
+     * @return non-empty-list<string>
      */
     public function witnessDirectories(): array
     {
@@ -273,7 +280,39 @@ final readonly class Tooling
             }
         }
 
-        return $directories;
+        return [] === $directories ? [DevTools::directory().'/tests/Witnesses/PhpStan'] : $directories;
+    }
+
+    /**
+     * The files of the packages analysed that carry one of the attributes, absolute and sorted: for a Rector rule that
+     * reads an attribute as nothing and that only paths can keep away from a class.
+     *
+     * @param non-empty-list<string> $attributes their short names
+     *
+     * @return list<string>
+     */
+    public function filesWithAttribute(array $attributes): array
+    {
+        $pattern = '/#\[[^\]]*\b(?:'.implode('|', $attributes).')\b/';
+        $found = [];
+
+        foreach ($this->directories() as $directory) {
+            $files = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
+                new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+                static fn (SplFileInfo $file): bool => !$file->isLink() && !\in_array($file->getFilename(), ['vendor', 'var', 'node_modules'], true),
+            ));
+
+            /** @var SplFileInfo $file */
+            foreach ($files as $file) {
+                if ('php' === $file->getExtension() && 1 === preg_match($pattern, Files::read($file->getPathname()))) {
+                    $found[] = $file->getPathname();
+                }
+            }
+        }
+
+        sort($found);
+
+        return $found;
     }
 
     /**

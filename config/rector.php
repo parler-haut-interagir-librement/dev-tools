@@ -6,6 +6,8 @@ use Phil\DevTools\Config\Tooling;
 use Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector;
 use Rector\Config\RectorConfig;
 use Rector\Configuration\RectorConfigBuilder;
+use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPublicMethodParameterRector;
 use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\FlipAssertRector;
@@ -33,6 +35,14 @@ return static function (string $root): RectorConfigBuilder {
         // Doctrine follows it in place.
         ReadOnlyClassRector::class => $models,
     ], static fn (array $paths, string $rule): bool => [] !== $paths && class_exists($rule), \ARRAY_FILTER_USE_BOTH);
+
+    // The bus calls a handler of phil/ddd-bundle by its attribute, which these two rules do not know: they would take an
+    // empty handler, or a message it does not read, for dead code.
+    $handlers = $tooling->filesWithAttribute(['AsCommandHandler', 'AsQueryHandler']);
+    $handled = [] === $handlers ? [] : [
+        RemoveEmptyClassMethodRector::class => $handlers,
+        RemoveUnusedPublicMethodParameterRector::class => $handlers,
+    ];
 
     return RectorConfig::configure()
         ->withPaths([...$tooling->directories(), ...$tooling->files(), ...$tooling->configurationFiles()])
@@ -75,6 +85,6 @@ return static function (string $root): RectorConfigBuilder {
             '*/vendor-bin/*',
             '*/tests/Fixtures/*',
             '*/tests/Witnesses/*',
-            ...$tooling->rectorSkips(),
+            ...array_merge_recursive($handled, $tooling->rectorSkips()),
         ]);
 };

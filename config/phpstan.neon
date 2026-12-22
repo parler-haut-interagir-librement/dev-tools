@@ -52,6 +52,15 @@ services:
         class: Phil\DevTools\PhpStan\Rules\SqlLiteralRule
     -
         class: Phil\DevTools\PhpStan\Rules\UtcInstantRule
+    -
+        class: Phil\DevTools\PhpStan\SprintfLiteralStringExtension
+        tags: [phpstan.broker.expressionTypeResolverExtension]
+    -
+        class: Phil\DevTools\PhpStan\DbalStubFiles
+        arguments:
+            sqlLiteral: %phil.sqlLiteral%
+            dbal: %currentWorkingDirectory%/vendor/doctrine/dbal
+        tags: [phpstan.stubFilesExtension]
 
 parameters:
     phil:

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=b24223b9c19074b36222912adc422abf3573cd23ade94de5bfc4dbea4ad100c2 -->
+<!-- phil-dev source-sha256=6b552edffbf7dd85e40a06e3501b9ad6d768c6dc2df176e543155618fa4c3a5b -->
 # Configuration
 
 ## L'empilement
@@ -97,6 +97,7 @@ return [
 | | `memoryLimit` | La limite de mémoire d'Infection et de son exécution initiale des tests, lue à la racine seulement : une limite de `php.ini` comme `4G`, `512M` ou `-1` ; `4G` par défaut. |
 | | `timeout` | Les secondes que peuvent prendre les tests d'un mutant, un entier positif ; les 10 d'Infection par défaut. Le plus long des paquets analysés l'emporte ; voir [Les portes de qualité](quality-gates.md#infection). |
 | | `testFrameworkOptions` | Racine seulement : les options de PHPUnit ; `--testsuite=Unit` par défaut. |
+| `hygiene` | `maxFileSize` | Racine seulement : la taille au-delà de laquelle `staged hygiene` refuse un fichier, comme `500K` ou `2M` ; aucune par défaut. |
 | `deptrac` | `allow` | Les dépendances permises au paquet en plus de la valeur par défaut ; voir [Les dépendances](dependencies.md). |
 | | `layers`, `ruleset` | Des couches propres au paquet, et des règles qui remplacent celles d'une couche par défaut. |
 | | `integrations` | Si un bundle a sa couche `Integration`, ou la liste des dossiers que regroupe cette couche (`['Infrastructure/Doctrine']`), relatifs à son espace de noms ; par défaut, s'il a un dossier `Integration`. Voir [Les dépendances](dependencies.md#les-intégrations-facultatives). |

@@ -13,6 +13,15 @@ The next version is 0.9.0-alpha.
 
 ### Added
 
+- `SprintfLiteralStringExtension`: PHPStan keeps `literal-string` through `sprintf()` of a literal format and of literal
+  strings or integers. See `doc/quality-gates.md`.
+- `resources/phpstan/dbal.stub`, loaded with `phil.sqlLiteral`: the placeholders of the DBAL query builder, a quoted
+  identifier and the SQL of a platform are `literal-string`. A project that kept its own `phpstan-dbal.stub` removes it.
+- `phil-dev infection --changed` takes files and directories of source code after `--`, and keeps only the changed files
+  they hold; the initial test run loads Xdebug when PHP loads no coverage driver and Xdebug is installed. See
+  `doc/commands.md`.
+- `hygiene.maxFileSize` in the root's `phil-dev.php`: `staged hygiene` refuses a staged file over that size; no limit by
+  default. See `doc/commands.md`.
 - `UtcInstantRule` (`phil.utcInstant`): an instant goes to the database as `datetime_utc_immutable`. The rule reports
   `Types::DATETIME_IMMUTABLE` and `Types::DATETIMETZ_IMMUTABLE`, the names `datetime_immutable` and
   `datetimetz_immutable` given to the methods of DBAL that take a type or held in an array (the `input` option of a
@@ -27,8 +36,19 @@ The next version is 0.9.0-alpha.
 
 ### Changed
 
+- `phil-dev test` starts ParaTest, or PHPUnit without it, with a `memory_limit` of 3 GB; the workers of ParaTest keep the
+  one of `php.ini`. The suite of a monorepo of 80,000 tests ran out of 1 GB after its last test.
+- `phil-dev witnesses` checks the witnesses of this package in a workspace that has none, instead of passing without
+  checking anything, and fails when a witness directory holds no PHP file.
 - `phil.doctrineMutableDate` also reports `datetime_utc` (`Types::DATETIME_UTC_MUTABLE`), the mutable UTC type, and
   proposes `Types::DATETIME_UTC_IMMUTABLE`.
+
+### Fixed
+
+- The shared Rector configuration skips `RemoveEmptyClassMethodRector` and `RemoveUnusedPublicMethodParameterRector` on
+  the classes with `#[AsCommandHandler]` or `#[AsQueryHandler]`, whose message the bus passes whether they read it or not.
+- `phil-dev merge-lot` removes the caches of the test kernels of the worktree after a rebase that moved the branch: a
+  container compiled before it named templates and classes the new `main` had removed, and the tests failed.
 
 ## 0.8.0-alpha - 2026-12-18
 

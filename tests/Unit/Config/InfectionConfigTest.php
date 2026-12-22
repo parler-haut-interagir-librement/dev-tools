@@ -256,4 +256,22 @@ final class InfectionConfigTest extends TestCase
         yield 'a prefix' => [' 4G'];
         yield 'an option smuggled in' => ['4G -d auto_prepend_file=x'];
     }
+
+    public function testTheInitialRunLoadsXdebugWhenAsked(): void
+    {
+        $config = new InfectionConfig(Workspace::load($this->fixture('monorepo')), loadXdebug: true);
+
+        self::assertSame('-d memory_limit=4G -d zend_extension=xdebug.so', $config->build()['initialTestsPhpOptions']);
+    }
+
+    public function testXdebugIsNeededWhenInstalledAndNoDriverIsLoaded(): void
+    {
+        $extensions = $this->temporaryDirectory();
+        self::assertFalse(InfectionConfig::needsXdebug(['core'], $extensions));
+
+        $this->put($extensions.'/xdebug.so', '');
+        self::assertTrue(InfectionConfig::needsXdebug(['core'], $extensions));
+        self::assertFalse(InfectionConfig::needsXdebug(['core', 'pcov'], $extensions));
+        self::assertFalse(InfectionConfig::needsXdebug(['core', 'xdebug'], $extensions));
+    }
 }

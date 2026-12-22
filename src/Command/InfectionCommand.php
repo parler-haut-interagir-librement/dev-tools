@@ -42,6 +42,10 @@ use Symfony\Component\Console\Output\OutputInterface;
     Run from the directory of a member of a monorepo that has no Infection of its own under vendor-bin/, it
     runs from the monorepo's root on that member alone, as PHIL_DEV_PACKAGES would narrow it.
 
+    With --changed, a file or a directory of source code after -- keeps only the changed files it holds:
+    phil-dev infection --changed -- packages/a/src. When PHP loads neither PCOV nor Xdebug but Xdebug is installed,
+    the initial test run loads it.
+
     While the planned packages are skipped (--skip-planned, PHIL_DEV_SKIP_PLANNED=1), their code is not mutated
     and their tests do not run: Infection reads var/phil-dev/phpunit/phpunit.xml, the root's configuration
     without them.
@@ -75,6 +79,8 @@ final class InfectionCommand extends WorkspaceCommand
         $changedOnly = [];
         $paths = [];
         $changed = $input->getOption('changed');
+        /** @var list<string> $arguments */
+        $arguments = $input->getArgument('arguments');
 
         if (false !== $changed) {
             if (\is_string($changed) && '' !== $changed) {
@@ -91,6 +97,10 @@ final class InfectionCommand extends WorkspaceCommand
 
                 return self::FAILURE;
             }
+
+            [$within, $arguments] = $this->sourcePaths($arguments, $workspace);
+
+            $files = $this->within($files, $within, $workspace);
 
             if ([] === $files) {
                 $output->writeln(\sprintf('No source file changed since %s: nothing to mutate.', $base));
@@ -125,7 +135,7 @@ final class InfectionCommand extends WorkspaceCommand
 
         $phpUnit = new PhpUnitConfig($workspace, narrowed: true)->generated();
         $phpUnitDirectory = null === $phpUnit ? null : \dirname($this->generate('phpunit/phpunit.xml', $phpUnit));
-        $infection = new InfectionConfig($workspace, $phpUnitDirectory);
+        $infection = new InfectionConfig($workspace, $phpUnitDirectory, InfectionConfig::needsXdebug(get_loaded_extensions(), (string) \ini_get('extension_dir')));
         $config = $this->generate('infection.json', $infection->json());
         $log = $infection->textLog();
 
@@ -133,9 +143,6 @@ final class InfectionCommand extends WorkspaceCommand
         if (is_file($log)) {
             unlink($log);
         }
-
-        /** @var list<string> $arguments */
-        $arguments = $input->getArgument('arguments');
 
         $exitCode = $this->runner->run([
             \PHP_BINARY,
@@ -162,6 +169,68 @@ final class InfectionCommand extends WorkspaceCommand
         }
 
         return $exitCode;
+    }
+
+    /**
+     * The files that are one of the paths or lie under it; all of them without a path.
+     *
+     * @param list<string> $files relative to the root
+     * @param list<string> $paths absolute
+     *
+     * @return list<string>
+     */
+    private function within(array $files, array $paths, Workspace $workspace): array
+    {
+        if ([] === $paths) {
+            return $files;
+        }
+
+        $kept = [];
+
+        foreach ($files as $file) {
+            if (array_any($paths, static fn (string $path): bool => str_starts_with($workspace->root->path($file).'/', $path.'/'))) {
+                $kept[] = $file;
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * The paths among the arguments that hold source code or lie in it, absolute, then the other arguments: with
+     * `--changed`, such a path narrows the changed files. Handed to Infection beside them, it would widen the run back
+     * to all it holds. A path of tests stays an argument of Infection.
+     *
+     * @param list<string> $arguments
+     *
+     * @return array{list<string>, list<string>}
+     */
+    private function sourcePaths(array $arguments, Workspace $workspace): array
+    {
+        $directories = [];
+
+        foreach ($workspace->analysed() as $package) {
+            array_push($directories, ...$package->sourceDirectories());
+        }
+
+        $paths = [];
+        $others = [];
+
+        foreach ($arguments as $argument) {
+            $path = realpath(str_starts_with($argument, '/') ? $argument : $workspace->root->path($argument));
+
+            if (!str_starts_with($argument, '-') && false !== $path && array_any($directories, static function (string $directory) use ($path): bool {
+                $source = realpath($directory).'/';
+
+                return str_starts_with($path, $source) || str_starts_with($source, $path.'/');
+            })) {
+                $paths[] = $path;
+            } else {
+                $others[] = $argument;
+            }
+        }
+
+        return [$paths, $others];
     }
 
     /**

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=989608c4413af3b1f97078461a0c3ae49b2368a778db2ebe7810093fb604fddd -->
+<!-- phil-dev source-sha256=9f604e5fdddc8d7ebd8ae08b800bafc648e624884465eb98919aecffb6ecc88a -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -293,6 +293,11 @@ la valeur est facultative, comme `--ignore-msi-with-no-mutations`, prendrait sin
 argument qui n'est pas un chemin lisible, comme `Differ::diff`, est un sélecteur de symbole source d'Infection : il
 restreint les mutants à cette classe ou à cette méthode.
 
+Avec `--changed`, un fichier ou un dossier de code source parmi les arguments ne garde que les fichiers changés qu'il
+contient : `phil-dev infection --changed -- packages/slug`. Un chemin de tests reste un argument d'Infection. Quand PHP
+ne charge ni PCOV ni Xdebug mais que Xdebug est installé, l'exécution initiale des tests le charge,
+`-d zend_extension=xdebug.so` ; les mutants s'exécutent sans lui.
+
 Infection n'affiche lui-même aucun mutant, `--show-mutations=0` : sa coloration d'un diff plaçait ses balises en octets
 là où il comptait des caractères, et une ligne avec un caractère de plus d'un octet et une balise comme `<error>`
 arrêtait l'exécution sur `Incorrectly nested style tag found`. Quand l'exécution échoue, `phil-dev` affiche plutôt le
@@ -352,6 +357,10 @@ fois par nuit.
 verbosité normale, `SHELL_VERBOSITY=0`. ParaTest, une application console de Symfony, lisait le `-1` qu'exporte
 `phil-dev -q` et sortait en code 2 sans un mot : `composer -q test` échouait sans rien à lire.
 
+Le processus de ParaTest, ou de PHPUnit sans lui, s'exécute avec un `memory_limit` de 3 Go, quoi que dise `php.ini` : il
+garde les résultats de tous les tests, plus de 1 Go dans un monodépôt de 80 000 tests. Les processus de travail de
+ParaTest gardent la limite de `php.ini`.
+
 `PHIL_DEV_TEST_PROCESSES=<n>` exécute ParaTest avec `--processes=<n>` au lieu d'un processus par cœur, pour laisser la
 machine à son utilisateur ; `merge-lot --processes` la fixe pour ses portes. Un `--processes` parmi les arguments après
 `--` l'emporte ; PHPUnit, en un seul processus, ignore la variable. Une valeur qui n'est pas un nombre entier à partir
@@ -392,6 +401,7 @@ couleur, sans diff externe ni conversion de texte, si bien que ce qui a été co
 | Un fichier de secrets d'après son nom : `.env.local`, `.env.<env>.local`, `.env.local.php`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa`, `id_dsa`, `id_ecdsa`, `id_ed25519`. | Hors de `tests/`. |
 | Un nouveau `.env`. Une application Symfony commite ses valeurs par défaut dans `.env`, si bien qu'un `.env` modifié est gardé ; ses secrets vont dans `.env.local`, que git ignore. | Hors de `tests/`. |
 | Une ligne avec une clé privée (`-----BEGIN … PRIVATE KEY-----`) ou un jeton d'un format publié : clés d'accès AWS, jetons GitHub et GitLab, jetons et webhooks Slack, clés Stripe de production, clés d'API Google, jetons npm, clés OpenAI et Anthropic. | Hors de `tests/`, où les fixtures gardent des clés faites pour les tests. |
+| Un fichier dont la taille dans l'index dépasse le `'hygiene' => ['maxFileSize' => '2M']` de la racine ; sans ce réglage, aucune taille n'est refusée. Exige git 2.38 ou plus récent. | Partout. |
 
 Chaque constat nomme le fichier, la ligne et la sorte de secret, jamais le secret lui-même, qui aboutirait dans les
 journaux du hook ; la commande échoue alors. Une clé qui a atteint un commit est à révoquer, pas seulement à retirer.

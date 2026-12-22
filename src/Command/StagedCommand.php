@@ -6,6 +6,7 @@ namespace Phil\DevTools\Command;
 
 use Override;
 use Phil\DevTools\Config\Tooling;
+use Phil\DevTools\Exception\InvalidManifest;
 use Phil\DevTools\Hygiene\StagedHygiene;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -210,6 +211,8 @@ final class StagedCommand extends WorkspaceCommand
         $patch = $this->runner->capture(['git', 'diff', '--cached', '--no-color', '--no-ext-diff', '--no-textconv', '--unified=0', '--diff-filter=ACMR'], $this->workspace()->root->dir);
         $findings = StagedHygiene::findings($files, $this->staged('A'), $patch->output);
 
+        $findings = [...$findings, ...$this->oversized($files)];
+
         if ([] === $findings) {
             $output->writeln(\sprintf('%d staged files: no conflict marker, file of secrets or key.', \count($files)));
 
@@ -223,6 +226,49 @@ final class StagedCommand extends WorkspaceCommand
         $output->writeln('<error>Take these out of the commit: a key that reached a commit is to be revoked, not only removed.</error>');
 
         return self::FAILURE;
+    }
+
+    /**
+     * The staged files heavier in the index than the root's `hygiene.maxFileSize`; none without it.
+     *
+     * @param non-empty-list<string> $files
+     *
+     * @return list<string>
+     */
+    private function oversized(array $files): array
+    {
+        $root = $this->workspace()->root;
+        $limit = $root->manifest->get('hygiene', 'maxFileSize');
+
+        if (null === $limit) {
+            return [];
+        }
+
+        if (!\is_string($limit) || 1 !== preg_match('/^[1-9]\d{0,8}[KMG]?$/D', $limit)) {
+            throw new InvalidManifest('hygiene.maxFileSize is a size such as 500K, 2M or 1G.');
+        }
+
+        $bytes = ini_parse_quantity($limit);
+        $findings = [];
+
+        // In batches: the names of a large commit would outgrow the command line.
+        foreach (array_chunk($files, 500) as $batch) {
+            $listed = $this->runner->capture(['git', '--literal-pathspecs', 'ls-files', '-z', '--format=%(objectsize) %(path)', '--', ...$batch], $root->dir);
+
+            if (!$listed->successful()) {
+                throw new InvalidManifest('hygiene.maxFileSize needs git 2.38 or later, which lists the size of the staged files.');
+            }
+
+            foreach (explode("\0", $listed->output, -1) as $line) {
+                [$size, $file] = explode(' ', $line, 2);
+
+                if ($size > $bytes) {
+                    $findings[] = \sprintf('%s: %s bytes, over the %s of hygiene.maxFileSize.', $file, $size, $limit);
+                }
+            }
+        }
+
+        return $findings;
     }
 
     /**

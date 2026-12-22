@@ -34,6 +34,8 @@
 | `PhpStan\Rules\DoctrineMappingTypeRule`, `HmacSecretKeyRule`, `ChainedAssignmentRule`, `InheritedPropertyRedeclarationRule`, `ArrayMergeInLoopRule`, `LoopAssignmentFinder` | The PHPStan rules on Doctrine mappings, HMAC keys, chained assignments, properties declared again and merges in loops; see [below](#phpstan-rules). |
 | `PhpStan\Rules\SqlLiteralRule` | The PHPStan rule on the SQL and DQL given to Doctrine, behind the `phil.sqlLiteral` switch; see [below](#phpstan-rules). |
 | `PhpStan\Rules\UtcInstantRule` | The PHPStan rule that stores each instant as `datetime_utc_immutable`, behind the `phil.utcInstants` switch; see [below](#phpstan-rules). |
+| `PhpStan\SprintfLiteralStringExtension` | The type of `sprintf()` of literal arguments: a `literal-string`. |
+| `PhpStan\DbalStubFiles` | The `literal-string` stub of DBAL, behind the `phil.sqlLiteral` switch. |
 | `Doctrine\UtcConversion`, `UtcConversionReport` | The rows of a column moved from the wall time of a timezone to UTC, for `utc:convert`. |
 | `Conventions\ConfigurationConventions`, `ConfigurationTreeReader`, `RecipeReader`, `ConfigurationOption`, `TreeFrame`, `TreeFrameKind` | The conventions of a bundle configuration that `check-config` reports. |
 | `Fuzz\RegexGenerator`, `Fuzz\Regex\*` | The strings a regular expression accepts, drawn with a fixed seed, for the fuzz targets and the tests; see [Security checks](security.md#strings-drawn-from-a-regular-expression). |

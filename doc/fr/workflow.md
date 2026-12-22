@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=a8fa7921c95ee92f41af9c544491cfb83dbfa9005625e613d09f768507d16db6 -->
+<!-- phil-dev source-sha256=65b7dfb11f41bb7119c3636227d553facda00b4230ecf3a53bcf671d2eabf74c -->
 # Le travail dans un monodépôt
 
 Cinq outils servent le travail autour du code : les hooks avant chaque commit, la fusion d'un lot dans main, la
@@ -97,7 +97,7 @@ première étape qui échoue :
 |---|---|---|
 | Verrou | Crée `.git/fusion-lot.lock` dans le dossier git commun, avec le PID, l'heure de début, le lot et la branche. | 3 |
 | Propreté | Vérifie qu'aucun fichier suivi n'est modifié et qu'aucun rebase n'est en cours, dans la copie de travail de main et dans le *worktree*, et qu'aucune fusion n'est en cours dans main. | 4 |
-| Rebase | `git rebase <main>` dans le *worktree*, puis `composer install` à cet endroit quand un `composer.lock` a changé. | 5, 6 |
+| Rebase | `git rebase <main>` dans le *worktree* ; quand il a déplacé la branche, les caches que les noyaux de test ont compilés avant lui sont effacés, `var/tmp/` du *worktree* et `/tmp/<worktree>-<crc32b de son chemin>` avec son `-<numéro>` par processus ; puis `composer install` à cet endroit quand un `composer.lock` a changé. | 5, 6 |
 | Portes | Chaque script du script `gates` du *worktree*, dans l'ordre, Infection laissé de côté ; le PHPStan complet en fait partie, ou s'exécute en dernier quand les portes ne le nomment pas. | 7 |
 | Fusion | `git merge --no-ff` de la pointe passée par le rebase, avec le message ci-dessous. | 8 |
 | Vérification | Le commit de fusion : ses parents sont main avant la fusion et la pointe de la branche, son sujet est « Fusion du lot `<lot>` ». | 9 |

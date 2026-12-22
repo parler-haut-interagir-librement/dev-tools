@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=8c690bc707ce00d68df0e864fd1acd54d796bd78c304c17d47ce67862b008937 -->
+<!-- phil-dev source-sha256=d6707b401282af22e56a095364edf6b1395185dc6bedb0c5b33fdb6ebbf8163b -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -14,6 +14,16 @@ La prochaine version est la 0.9.0-alpha.
 
 ### Ajouté
 
+- `SprintfLiteralStringExtension` : PHPStan garde `literal-string` à travers `sprintf()` d'un format littéral et de
+  chaînes littérales ou d'entiers. Voir `doc/fr/quality-gates.md`.
+- `resources/phpstan/dbal.stub`, chargé avec `phil.sqlLiteral` : les paramètres substituables du constructeur de requêtes
+  de DBAL, un identifiant entre guillemets et le SQL d'une plateforme sont des `literal-string`. Un projet qui gardait son
+  propre `phpstan-dbal.stub` le retire.
+- `phil-dev infection --changed` prend des fichiers et des dossiers de code source après `--`, et ne garde que les
+  fichiers changés qu'ils contiennent ; l'exécution initiale des tests charge Xdebug quand PHP ne charge aucun pilote de
+  couverture et que Xdebug est installé. Voir `doc/fr/commands.md`.
+- `hygiene.maxFileSize` dans le `phil-dev.php` de la racine : `staged hygiene` refuse un fichier indexé qui dépasse cette
+  taille ; aucune limite par défaut. Voir `doc/fr/commands.md`.
 - `UtcInstantRule` (`phil.utcInstant`) : un instant va en base en `datetime_utc_immutable`. La règle signale
   `Types::DATETIME_IMMUTABLE` et `Types::DATETIMETZ_IMMUTABLE`, les noms `datetime_immutable` et `datetimetz_immutable`
   passés aux méthodes de DBAL qui prennent un type ou rangés dans un tableau (sauf l'option `input` d'un formulaire
@@ -28,8 +38,22 @@ La prochaine version est la 0.9.0-alpha.
 
 ### Modifié
 
+- `phil-dev test` lance ParaTest, ou PHPUnit sans lui, avec un `memory_limit` de 3 Go ; les processus de travail de
+  ParaTest gardent celui de `php.ini`. La suite d'un monodépôt de 80 000 tests manquait de mémoire à 1 Go après son
+  dernier test.
+- `phil-dev witnesses` vérifie les témoins de ce paquet dans un espace de travail qui n'en a pas, au lieu de passer sans
+  rien vérifier, et échoue quand un dossier de témoins ne contient aucun fichier PHP.
 - `phil.doctrineMutableDate` signale aussi `datetime_utc` (`Types::DATETIME_UTC_MUTABLE`), le type UTC mutable, et
   propose `Types::DATETIME_UTC_IMMUTABLE`.
+
+### Corrigé
+
+- La configuration Rector partagée saute `RemoveEmptyClassMethodRector` et `RemoveUnusedPublicMethodParameterRector` sur
+  les classes qui portent `#[AsCommandHandler]` ou `#[AsQueryHandler]`, dont le bus passe le message, qu'elles le lisent
+  ou non.
+- `phil-dev merge-lot` efface les caches des noyaux de test du *worktree* après un rebasage qui a déplacé la branche : un
+  conteneur compilé avant lui nommait des gabarits et des classes que le nouveau `main` avait retirés, et les tests
+  échouaient.
 
 ## 0.8.0-alpha - 2026-12-18
 
