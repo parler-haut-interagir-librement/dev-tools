@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=8f6fd8d2b20c2763ea1c1f20da0e63a319ca6f8934305999241e132a6da0b937 -->
+<!-- phil-dev source-sha256=6aff82b2876a161993dc716ec2dc4346018d4110fad1b3b2e6e42d2428a79de1 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -49,6 +49,10 @@ La prochaine version est la 0.9.0-alpha.
 
 ### Modifié
 
+- `phil-dev bench` exécute phil/bench là où il est installé, dans `vendor/` ou dans `vendor-bin/bench`, et garde ses
+  options : la référence va dans `var/bench`, et `--compare` échoue sur plus de requêtes SQL, ou sur un ralentissement
+  au-delà du seuil que le test de Mann-Whitney distingue du bruit. Un chemin après `--` remplace les répertoires
+  `tests/`. Sans phil/bench, PHPBench s'exécute comme avant. Voir `doc/fr/benchmarks.md`.
 - `phil-dev test` lance ParaTest, ou PHPUnit sans lui, avec un `memory_limit` de 3 Go ; les processus de travail de
   ParaTest gardent celui de `php.ini`. La suite d'un monodépôt de 80 000 tests manquait de mémoire à 1 Go après son
   dernier test.

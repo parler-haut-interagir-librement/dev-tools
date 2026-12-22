@@ -47,6 +47,10 @@ The next version is 0.9.0-alpha.
 
 ### Changed
 
+- `phil-dev bench` runs phil/bench where it is installed, in `vendor/` or in `vendor-bin/bench`, and keeps its options:
+  the baseline goes to `var/bench`, and `--compare` fails on more SQL queries, or on a slowdown above the threshold that
+  the Mann-Whitney test tells from the noise. A path after `--` replaces the `tests/` directories. Without phil/bench,
+  PHPBench runs as before. See `doc/benchmarks.md`.
 - `phil-dev test` starts ParaTest, or PHPUnit without it, with a `memory_limit` of 3 GB; the workers of ParaTest keep the
   one of `php.ini`. The suite of a monorepo of 80,000 tests ran out of 1 GB after its last test.
 - `phil-dev witnesses` checks the witnesses of this package in a workspace that has none, instead of passing without

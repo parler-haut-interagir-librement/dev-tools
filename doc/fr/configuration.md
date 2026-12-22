@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=6b552edffbf7dd85e40a06e3501b9ad6d768c6dc2df176e543155618fa4c3a5b -->
+<!-- phil-dev source-sha256=2181212affded381625b3ac8903dae59c7069732e4d9313d769598f657575b4f -->
 # Configuration
 
 ## L'empilement
@@ -120,7 +120,7 @@ return [
 | | `suppress` | Un type de problème, comme `TaintedHtml`, avec les chemins où il est une exception revue. |
 | `fuzz` | `targets` | Un nom et le fichier PHP de chaque cible de fuzzing. |
 | | `budget`, `corpus` | Les secondes de fuzzing de chaque cible, 60 par défaut ; le dossier du corpus, `tests/Fuzz/corpus` par défaut. |
-| `bench` | `threshold` | Racine seulement : le ralentissement que permet `bench:compare`, en pourcentage ; 10 par défaut. |
+| `bench` | `threshold` | Racine seulement : le ralentissement que permet `bench:compare`, en pourcentage du mode ; 10 par défaut. |
 | | `worker` | Le `script`, les `requests` et le `warmup` du banc d'essai en mode *worker*. |
 | `bc` | `tags` | Racine seulement : le motif des étiquettes auxquelles `bc` compare ; chaque étiquette par défaut. |
 | | `repository` | Racine d'un monodépôt seulement : l'URL des dépôts scindés, `{package}` tenant lieu du dossier d'un membre, pour les membres sans `split.repository`. |

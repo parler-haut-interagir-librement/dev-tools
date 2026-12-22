@@ -110,4 +110,88 @@ final class BenchCommandTest extends CommandTestCase
 
         $this->tester($this->package(), 'bench')->execute(['--compare' => true, '--threshold' => $threshold]);
     }
+
+    public function testPhilBenchReplacesPhpBenchWhereItIsInstalled(): void
+    {
+        $root = $this->withBenchmarks('vendor/bin/phil-bench');
+        $this->put($root.'/vendor-bin/bench/vendor/bin/phil-bench', '');
+
+        self::assertSame(3, $this->tester($root, 'bench', [new ProcessResult(3)])->execute(['arguments' => ['--filter=Parse']]));
+        self::assertSame([$root.'/vendor/bin/phil-bench run --filter=Parse '.$root.'/tests'], $this->runner->commands());
+        self::assertSame($root, $this->runner->runs[0]['directory']);
+
+        $apart = $this->withBenchmarks('vendor-bin/bench/vendor/bin/phil-bench');
+
+        $this->tester($apart, 'bench')->execute([]);
+        self::assertSame([$apart.'/vendor-bin/bench/vendor/bin/phil-bench run '.$apart.'/tests'], $this->runner->commands());
+    }
+
+    public function testTheOptionsKeepTheirMeaningWithPhilBench(): void
+    {
+        $root = $this->withBenchmarks('vendor/bin/phil-bench', ['bench' => ['threshold' => 25]]);
+
+        foreach ([
+            '--baseline ' => ['--baseline' => true],
+            '--compare --tolerance=25 ' => ['--compare' => true],
+            '--compare --tolerance=0 ' => ['--compare' => true, '--threshold' => '0'],
+            '' => ['--threshold' => '7'],
+        ] as $expected => $input) {
+            $this->tester($root, 'bench')->execute($input);
+            self::assertSame([$root.'/vendor/bin/phil-bench run '.$expected.$root.'/tests'], $this->runner->commands());
+        }
+    }
+
+    public function testAPathAmongTheArgumentsReplacesTheTests(): void
+    {
+        $root = $this->withBenchmarks('vendor/bin/phil-bench');
+
+        foreach (['tests/Benchmark', $root.'/tests/Benchmark'] as $path) {
+            $this->tester($root, 'bench')->execute(['arguments' => ['--group', 'fast', $path]]);
+            self::assertSame([$root.'/vendor/bin/phil-bench run --group fast '.$path], $this->runner->commands());
+        }
+
+        $this->tester($root, 'bench')->execute(['arguments' => ['--group', 'fast']]);
+        self::assertSame([$root.'/vendor/bin/phil-bench run --group fast '.$root.'/tests'], $this->runner->commands());
+    }
+
+    public function testPhilBenchReadsEveryMemberThatHasTests(): void
+    {
+        $root = $this->withBenchmarks('vendor/bin/phil-bench', ['packages' => ['packages/*']]);
+
+        foreach (['a', 'b'] as $member) {
+            $this->put($root.'/packages/'.$member.'/composer.json', '{"name": "phil/'.$member.'"}');
+            $this->put($root.'/packages/'.$member.'/tests/Benchmark/MemberBench.php', '<?php');
+        }
+
+        $this->put($root.'/packages/c/composer.json', '{"name": "phil/c"}');
+
+        $this->withEnvironment(Workspace::PACKAGES_VARIABLE, null, fn (): int => $this->tester($root, 'bench')->execute([]));
+        self::assertSame([$root.'/vendor/bin/phil-bench run '.$root.'/packages/a/tests '.$root.'/packages/b/tests'], $this->runner->commands());
+
+        $this->withEnvironment(Workspace::PACKAGES_VARIABLE, 'b', fn (): int => $this->tester($root, 'bench')->execute([]));
+        self::assertSame([$root.'/vendor/bin/phil-bench run '.$root.'/packages/b/tests'], $this->runner->commands());
+    }
+
+    public function testAPackageWithoutTestsHasNothingToRun(): void
+    {
+        $root = $this->package();
+        $this->put($root.'/vendor/bin/phil-bench', '');
+        $tester = $this->tester($root, 'bench');
+
+        self::assertSame(0, $tester->execute([]));
+        self::assertSame([], $this->runner->runs);
+        self::assertSame("No tests directory: nothing to run.\n", $tester->getDisplay());
+    }
+
+    /**
+     * @param array<string, mixed> $manifest
+     */
+    private function withBenchmarks(string $binary, array $manifest = []): string
+    {
+        $root = $this->package($manifest);
+        $this->put($root.'/'.$binary, '');
+        $this->put($root.'/tests/Benchmark/ExampleBench.php', '<?php');
+
+        return $root;
+    }
 }

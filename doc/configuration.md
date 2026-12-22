@@ -118,7 +118,7 @@ return [
 | | `suppress` | An issue type, such as `TaintedHtml`, with the paths where it is a reviewed exception. |
 | `fuzz` | `targets` | A name and the PHP file of each fuzz target. |
 | | `budget`, `corpus` | The seconds each target is fuzzed for, 60 by default; the corpus directory, `tests/Fuzz/corpus` by default. |
-| `bench` | `threshold` | Root only: the slowdown `bench:compare` allows, in percent; 10 by default. |
+| `bench` | `threshold` | Root only: the slowdown `bench:compare` allows, in percent of the mode; 10 by default. |
 | | `worker` | The `script`, `requests` and `warmup` of the worker-mode benchmark. |
 | `bc` | `tags` | Root only: the glob of the tags `bc` compares with; every tag by default. |
 | | `repository` | Root of a monorepo only: the URL of the split repositories, `{package}` standing for a member's directory, for the members without a `split.repository`. |
