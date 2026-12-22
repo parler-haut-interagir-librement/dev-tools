@@ -33,6 +33,9 @@ return new Configuration()
     ->ignoreErrorsOnPath(__DIR__.'/src/Rector', [ErrorType::SHADOW_DEPENDENCY])
     ->ignoreUnknownClassesRegex('~^Rector\\\\~')
 
+    // Its tests run on the parser PHPUnit brings, for its code coverage.
+    ->ignoreErrorsOnPath(__DIR__.'/tests/Unit/Rector', [ErrorType::SHADOW_DEPENDENCY])
+
     // The tools of `Mate` run inside Symfony AI Mate, which the project installs in development and which brings the
     // attribute and the container of `resources/mate/services.php`; it is required here in development only.
     ->ignoreErrorsOnPath(__DIR__.'/src/Mate', [ErrorType::DEV_DEPENDENCY_IN_PROD])
