@@ -64,7 +64,7 @@ final readonly class UtcConversion
 
         foreach ($this->distinctValues($table, $column) as [$value, $count]) {
             $wall = substr($value, 0, self::FORMAT_LENGTH);
-            $asUtc = DateTimeImmutable::createFromFormat('!'.self::FORMAT, $wall, $this->utc);
+            $asUtc = DateTimeImmutable::createFromFormat(self::FORMAT, $wall, $this->utc);
 
             if (false === $asUtc || $asUtc->format(self::FORMAT) !== $wall) {
                 throw new UtcConversionRefused(\sprintf('%s.%s holds "%s", which is no wall time of the form %s.', $table, $column, $value, self::FORMAT));
@@ -123,7 +123,7 @@ final readonly class UtcConversion
             $instant = $asUtc - $transition['offset'];
 
             if (new DateTimeImmutable('@'.$instant)->setTimezone($this->from)->format(self::FORMAT) === $wall) {
-                $instants[$instant] = true;
+                $instants[$instant] = $instant;
             }
         }
 
@@ -146,7 +146,7 @@ final readonly class UtcConversion
             throw new UtcConversionRefused(\sprintf('%s.%s holds values that would move both later and earlier: no order converts them in place.', $table, $column));
         }
 
-        $values = array_map(strval(...), array_keys($changes));
+        $values = array_keys($changes);
         [] === $later ? sort($values, \SORT_STRING) : rsort($values, \SORT_STRING);
 
         return array_combine($values, array_map(static fn (string $value): string => $changes[$value], $values));

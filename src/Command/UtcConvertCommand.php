@@ -14,6 +14,7 @@ use Phil\DevTools\Doctrine\UtcConversionReport;
 use Phil\DevTools\Exception\UtcConversionRefused;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -107,12 +108,13 @@ final class UtcConvertCommand extends Command
         $conversion = new UtcConversion($connection, $from);
 
         foreach ($columns as $name) {
-            [$table, $column] = array_pad(explode('.', $name, 2), 2, '');
+            [$table, $column] = explode('.', $name, 2) + [1 => ''];
 
             try {
                 $output->writeln($this->describe($conversion->convert($table, $column, $write), $write));
             } catch (UtcConversionRefused|PDOException $refused) {
-                $output->writeln('<error>'.$refused->getMessage().'</error>');
+                // The message quotes the names given, which may hold what the console would read as a style.
+                $output->writeln(\sprintf('<error>%s</error>', OutputFormatter::escape($refused->getMessage())));
 
                 return self::FAILURE;
             }
@@ -153,10 +155,8 @@ final class UtcConvertCommand extends Command
         $user = null === $parts['user'] ? null : rawurldecode($parts['user']);
         $password = null === $parts['password'] ? null : rawurldecode($parts['password']);
 
-        $connection = ($this->connect)($dsn, $user, $password);
-        $connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-        return $connection;
+        // PDO throws on an error by default since PHP 8: the conversion relies on it to roll back.
+        return ($this->connect)($dsn, $user, $password);
     }
 
     private function describe(UtcConversionReport $report, bool $written): string

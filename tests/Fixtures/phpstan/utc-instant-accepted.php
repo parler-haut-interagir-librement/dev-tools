@@ -11,6 +11,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 final class UtcInstants
 {
+    private const string NAME = 'utc';
+
     #[ORM\Column(type: Types::DATETIME_UTC_IMMUTABLE)]
     private DateTimeImmutable $createdAt;
 
@@ -38,6 +40,7 @@ final class UtcInstants
     private ?DateTimeImmutable $idOnly = null;
 
     public function __construct(
+        #[ORM\Column]
         DateTimeImmutable $notPromoted,
         #[ORM\Column(type: 'string')]
         private string $label,

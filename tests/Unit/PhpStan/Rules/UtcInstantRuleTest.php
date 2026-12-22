@@ -42,6 +42,11 @@ final class UtcInstantRuleTest extends RuleTestCase
             [$this->message('datetimetz_immutable'), 48, self::TIP],
             [$this->message('datetime_immutable'), 50, self::TIP],
             [$this->message('datetimetz_immutable'), 50, self::TIP],
+            [$this->message('datetime_immutable'), 59, self::TIP],
+            [$this->message('datetime_immutable'), 67, self::TIP],
+            [$this->message('datetimetz_immutable'), 67, self::TIP],
+            [$this->message('datetime_immutable'), 69, self::TIP],
+            [$this->message('datetimetz_immutable'), 69, self::TIP],
         ]);
     }
 

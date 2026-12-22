@@ -50,3 +50,22 @@ final class LocalParameters
         return ['fieldName' => 'published', 'type' => 'datetime_immutable', 'list' => ['datetimetz_immutable']];
     }
 }
+
+#[ORM\Entity]
+final class LaterInstants
+{
+    private string $notMapped = '';
+
+    #[ORM\Column]
+    private null|DateTimeImmutable $nullFirst = null;
+
+    /**
+     * @return array<mixed>
+     */
+    public function twice(object $schema): array
+    {
+        $schema->addColumn('datetime_immutable', 'datetimetz_immutable');
+
+        return ['datetime_immutable', 'datetimetz_immutable'];
+    }
+}

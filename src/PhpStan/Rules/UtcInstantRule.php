@@ -15,7 +15,6 @@ use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
-use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\NullableType;
@@ -235,7 +234,7 @@ final class UtcInstantRule implements Rule
 
     private function isPromoted(Param $param): bool
     {
-        return $param->var instanceof Variable && (0 !== $param->flags || [] !== $param->hooks);
+        return 0 !== $param->flags || [] !== $param->hooks;
     }
 
     /**

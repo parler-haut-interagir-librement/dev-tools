@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(UtcConvertCommand::class)]
@@ -137,6 +138,39 @@ final class UtcConvertCommandTest extends TestCase
         self::assertSame(Command::FAILURE, $tester->execute(['columns' => ['events.ends_at x', 'events.starts_at'], '--from' => 'America/Toronto', '--url' => 'sqlite:///'.$this->database, '--force' => true]));
         self::assertSame("\"ends_at x\" is no plain table or column name.\n", $tester->getDisplay());
         self::assertSame('2026-07-01 12:00:00', $this->rows()[0][0]);
+    }
+
+    public function testANameWithTwoDotsKeepsTheSecondInTheColumn(): void
+    {
+        $tester = $this->tester();
+
+        self::assertSame(Command::FAILURE, $tester->execute(['columns' => ['events.starts_at.extra'], '--from' => 'UTC', '--url' => 'sqlite:///'.$this->database]));
+        self::assertSame("\"starts_at.extra\" is no plain table or column name.\n", $tester->getDisplay());
+    }
+
+    public function testTheRefusalIsWrittenAsAnError(): void
+    {
+        $tester = $this->tester();
+
+        $tester->execute(['columns' => ['events.a b'], '--from' => 'UTC', '--url' => 'sqlite:///'.$this->database], ['decorated' => true]);
+
+        self::assertSame("\e[37;41m\"a b\" is no plain table or column name.\e[39;49m\n", $tester->getDisplay());
+    }
+
+    public function testANameIsShownAsGiven(): void
+    {
+        $tester = $this->tester();
+
+        $tester->execute(['columns' => ['events.<info>x'], '--from' => 'UTC', '--url' => 'sqlite:///'.$this->database]);
+
+        self::assertSame("\"<info>x\" is no plain table or column name.\n", $tester->getDisplay());
+    }
+
+    public function testAColumnIsRequired(): void
+    {
+        $this->expectException(RuntimeException::class);
+
+        $this->tester()->execute(['--from' => 'UTC', '--url' => 'sqlite:///'.$this->database]);
     }
 
     public function testAColumnWithoutItsTableIsRefused(): void

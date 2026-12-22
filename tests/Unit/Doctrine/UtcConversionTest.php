@@ -69,22 +69,23 @@ final class UtcConversionTest extends TestCase
 
     public function testTheRepeatedHourIsReadAsItsFirstOccurrence(): void
     {
-        $this->rows(['2026-11-01 01:30:00', '2026-11-01 01:30:00', '2026-11-01 00:30:00']);
+        $this->rows(['2026-11-01 01:30:00', '2026-11-01 01:30:00', '2026-11-01 00:30:00', '2026-11-01 01:45:00']);
 
         $report = $this->conversion('America/Toronto')->convert('events', 'at', true);
 
-        self::assertSame(['2026-11-01 04:30:00', '2026-11-01 05:30:00', '2026-11-01 05:30:00'], $this->values());
-        self::assertSame([2, 0], [$report->ambiguous, $report->skipped]);
+        self::assertSame(['2026-11-01 04:30:00', '2026-11-01 05:30:00', '2026-11-01 05:30:00', '2026-11-01 05:45:00'], $this->values());
+        self::assertSame([3, 0], [$report->ambiguous, $report->skipped]);
     }
 
     public function testTheSkippedHourMovesForward(): void
     {
-        $this->rows(['2026-03-08 02:30:00', '2026-03-08 01:30:00']);
+        $this->rows(['2026-03-08 02:30:00', '2026-03-08 01:30:00', '2026-03-08 02:15:00', '2026-03-08 02:15:00']);
 
         $report = $this->conversion('America/Toronto')->convert('events', 'at', true);
 
-        self::assertSame(['2026-03-08 06:30:00', '2026-03-08 07:30:00'], $this->values());
-        self::assertSame([0, 1], [$report->ambiguous, $report->skipped]);
+        self::assertSame(['2026-03-08 06:30:00', '2026-03-08 07:15:00', '2026-03-08 07:15:00', '2026-03-08 07:30:00'], $this->values());
+        self::assertSame([0, 3], [$report->ambiguous, $report->skipped]);
+        self::assertFalse($this->connection->inTransaction());
     }
 
     public function testWithoutWritingTheRowsStayAsTheyAre(): void
@@ -130,6 +131,7 @@ final class UtcConversionTest extends TestCase
         yield 'text' => ['soon'];
         yield 'day out of the month' => ['2026-02-30 08:00:00'];
         yield 'date alone' => ['2026-02-03'];
+        yield 'digits, which PDO gives back as an integer key' => ['20260115'];
     }
 
     #[DataProvider('notWallTimes')]
