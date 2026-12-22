@@ -1,10 +1,15 @@
-<!-- phil-dev source-sha256=f13c3adf69f48fa57c96d523bcab150d81248f9d61c0357614e750488dc63250 -->
+<!-- phil-dev source-sha256=b27fcd68dbf1e68cf0bcc115eceff322ab697b2713c6b8104edf6f56b256b84a -->
 # Les bancs d'essai
 
-PHPBench mesure les sujets des fichiers `*Bench.php`, avec la configuration commune de `config/phpbench.json` : cinq
-itérations de cent révolutions, après un échauffement, avec le rapport `phil`. Dans un monodépôt, `PHIL_DEV_PACKAGES`
-restreint l'exécution aux répertoires `tests/` des membres qu'elle nomme, et une exécution dont les membres n'en ont
-aucun ne mesure rien.
+`phil-dev bench` mesure les sujets des fichiers `*Bench.php` avec phil/bench, que la racine requiert ou garde à part dans
+`vendor-bin/bench` : `vendor/bin/phil-bench` passe en premier. La commande cherche dans le répertoire `tests/` du
+paquet, ou de chaque membre d'un monodépôt. `PHIL_DEV_PACKAGES` restreint les membres, un chemin après `--` les
+remplace, et les options après `--` sont celles de `phil-bench run` :
+`composer bench -- --format=json tests/Benchmark`.
+
+phil/bench lit des attributs et refuse les annotations de PHPBench. Un projet dont les bancs d'essai en ont encore ne
+l'installe pas : sans phil/bench, `phil-dev bench` exécute PHPBench, depuis `vendor-bin/phpbench`, avec la configuration
+commune de `config/phpbench.json` : cinq itérations de cent révolutions, après un échauffement, avec le rapport `phil`.
 
 | Script | Ce qu'il exécute |
 |---|---|
@@ -17,13 +22,16 @@ Aucun d'eux n'est une porte : une mesure de temps dépend de la machine et de ce
 
 ## Les régressions par rapport à une référence
 
-`phil-dev bench --baseline` conserve l'exécution sous l'étiquette `phil_baseline` dans `var/phpbench/`. Une mesure de
-temps appartient à la machine qui l'a prise, si bien que la référence reste sur celle-ci, faite sur le commit d'où part
-la comparaison, comme la base d'une branche.
+`phil-dev bench --baseline` conserve l'exécution dans `var/bench/`. Une mesure de temps appartient à la machine qui l'a
+prise, si bien que la référence reste sur celle-ci, faite sur le commit d'où part la comparaison, comme la base d'une
+branche. Une exécution de quelques paquets remplace leurs sujets et garde les autres.
 
-`phil-dev bench --compare` s'exécute de nouveau contre cette référence et échoue quand le mode du temps d'un sujet est
-plus lent que celui de la référence de plus que le seuil : `--threshold`, sinon le `bench.threshold` de la racine,
-sinon 10 %.
+`phil-dev bench --compare` s'exécute de nouveau contre cette référence. Elle échoue quand un sujet envoie plus de
+requêtes SQL, ou quand ses temps réunissent deux conditions : le test de Mann-Whitney les distingue du bruit, et leur
+mode est plus lent que celui de la référence de plus que le seuil : `--threshold`, sinon le `bench.threshold` de la
+racine, sinon 10 %. La documentation de phil/bench dit ce que le test prouve.
+
+Avec PHPBench, l'exécution va sous l'étiquette `phil_baseline` dans `var/phpbench/`, et le seuil sur le mode décide seul.
 
 ```php
 'bench' => ['threshold' => 15],

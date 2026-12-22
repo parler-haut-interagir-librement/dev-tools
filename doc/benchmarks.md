@@ -1,9 +1,14 @@
 # Benchmarks
 
-PHPBench measures the subjects of the `*Bench.php` files, with the shared configuration of `config/phpbench.json`:
-five iterations of a hundred revolutions, after a warm-up, with the `phil` report. In a monorepo, `PHIL_DEV_PACKAGES`
-narrows the run to the `tests/` directories of the members it names, and a run whose members have none measures
-nothing.
+`phil-dev bench` measures the subjects of the `*Bench.php` files with phil/bench, which the root requires, or keeps
+apart in `vendor-bin/bench`: `vendor/bin/phil-bench` is taken first. It searches the `tests/` directory of the package,
+or of each member of a monorepo. `PHIL_DEV_PACKAGES` narrows the members, a path after `--` replaces them, and the
+options after `--` are those of `phil-bench run`: `composer bench -- --format=json tests/Benchmark`.
+
+phil/bench reads attributes and refuses the annotations of PHPBench. A project whose benchmarks still have them does not
+install it: without phil/bench, `phil-dev bench` runs PHPBench, from `vendor-bin/phpbench`, with the shared
+configuration of `config/phpbench.json`: five iterations of a hundred revolutions, after a warm-up, with the `phil`
+report.
 
 | Script | What it runs |
 |---|---|
@@ -16,12 +21,17 @@ None of them is a gate: a timing depends on the machine and on what else runs on
 
 ## Regressions against a baseline
 
-`phil-dev bench --baseline` stores the run under the tag `phil_baseline` in `var/phpbench/`. A timing belongs to the
-machine that measured it, so the baseline stays on it, made on the commit the comparison starts from, such as the
-base of a branch.
+`phil-dev bench --baseline` stores the run in `var/bench/`. A timing belongs to the machine that measured it, so the
+baseline stays on it, made on the commit the comparison starts from, such as the base of a branch. A run of some
+packages replaces their subjects and keeps the others.
 
-`phil-dev bench --compare` runs again against that baseline and fails when the mode of a subject's time is slower
-than the baseline's by more than the threshold: `--threshold`, else the root's `bench.threshold`, else 10 %.
+`phil-dev bench --compare` runs again against that baseline. It fails when a subject sends more SQL queries, or when
+both are true of its times: the Mann-Whitney test tells them from the noise, and their mode is slower than the
+baseline's by more than the threshold: `--threshold`, else the root's `bench.threshold`, else 10 %. The documentation
+of phil/bench says what the test proves.
+
+With PHPBench, the run goes under the tag `phil_baseline` in `var/phpbench/`, and the threshold on the mode decides
+alone.
 
 ```php
 'bench' => ['threshold' => 15],
