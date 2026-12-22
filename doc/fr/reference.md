@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=0d1913189aebb32316df688e8d69d6d095f3135dced134884601c7335cf8ad02 -->
+<!-- phil-dev source-sha256=6849c507c816a2874eca209315d34c11eeeb48288605b5e72553e8d498e966a6 -->
 # Référence
 
 | Type | Rôle |
@@ -37,6 +37,7 @@
 | `PhpStan\Rules\SqlLiteralRule` | La règle PHPStan sur le SQL et le DQL donnés à Doctrine, derrière l'interrupteur `phil.sqlLiteral` ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\UtcInstantRule` | La règle PHPStan qui stocke chaque instant en `datetime_utc_immutable`, derrière l'interrupteur `phil.utcInstants` ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\SprintfLiteralStringExtension` | Le type de `sprintf()` d'arguments littéraux : un `literal-string`. |
+| `Rector\BenchAnnotationToAttributeRector`, `BenchAnnotations` | La règle Rector qui écrit les annotations de PHPBench en attributs de phil/bench ; voir [Les bancs d'essai](benchmarks.md#depuis-phpbench). |
 | `PhpStan\DbalStubFiles` | Le stub `literal-string` de DBAL, derrière l'interrupteur `phil.sqlLiteral`. |
 | `Doctrine\UtcConversion`, `UtcConversionReport` | Les rangées d'une colonne passées de l'heure murale d'un fuseau à UTC, pour `utc:convert`. |
 | `Conventions\ConfigurationConventions`, `ConfigurationTreeReader`, `RecipeReader`, `ConfigurationOption`, `TreeFrame`, `TreeFrameKind` | Les conventions de la configuration d'un bundle que signale `check-config`. |
@@ -65,7 +66,6 @@
 | `config/phpstan.neon`, `phpstan-disallowed.neon` et `.php`, `phpstan-symplify.php`, `phpstan-symfony-ux.php`, `phpstan-workspace.php` | La configuration commune de PHPStan. |
 | `config/twig-loader.php` | L'environnement Twig avec lequel TwigStan compile, quand aucun paquet ne nomme le sien. |
 | `config/phpstan-witnesses.neon` et `.php` | L'analyse des témoins. |
-| `config/phpbench.json` | La configuration commune de PHPBench. |
 | `config/matrix.json` | La matrice des versions. |
 | `resources/init/`, `resources/skeleton/` | Les gabarits de `init` et de `new`, le miroir français de la documentation compris. |
 | `doc/fr-glossary.md` | Les mots et le ton de la documentation française. |

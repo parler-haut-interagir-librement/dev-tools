@@ -5,10 +5,8 @@ apart in `vendor-bin/bench`: `vendor/bin/phil-bench` is taken first. It searches
 or of each member of a monorepo. `PHIL_DEV_PACKAGES` narrows the members, a path after `--` replaces them, and the
 options after `--` are those of `phil-bench run`: `composer bench -- --format=json tests/Benchmark`.
 
-phil/bench reads attributes and refuses the annotations of PHPBench. A project whose benchmarks still have them does not
-install it: without phil/bench, `phil-dev bench` runs PHPBench, from `vendor-bin/phpbench`, with the shared
-configuration of `config/phpbench.json`: five iterations of a hundred revolutions, after a warm-up, with the `phil`
-report.
+The root requires it, `composer require --dev phil/bench`, so that PHPStan knows the attributes of the benchmarks; the
+command fails where it is missing.
 
 | Script | What it runs |
 |---|---|
@@ -27,15 +25,21 @@ packages replaces their subjects and keeps the others.
 
 `phil-dev bench --compare` runs again against that baseline. It fails when a subject sends more SQL queries, or when
 both are true of its times: the Mann-Whitney test tells them from the noise, and their mode is slower than the
-baseline's by more than the threshold: `--threshold`, else the root's `bench.threshold`, else 10 %. The documentation
-of phil/bench says what the test proves.
-
-With PHPBench, the run goes under the tag `phil_baseline` in `var/phpbench/`, and the threshold on the mode decides
-alone.
+baseline's by more than the threshold: `--threshold`, else the root's `bench.threshold`, else 5 %, the tolerance
+of phil/bench itself. Its documentation says what the test proves.
 
 ```php
 'bench' => ['threshold' => 15],
 ```
+
+## From PHPBench
+
+phil/bench refuses the annotations of PHPBench. `BenchAnnotationToAttributeRector`, in the shared Rector configuration,
+writes them as attributes in the classes named `*Bench`: `composer rector:fix` turns `@Revs(1000)` into `#[Revs(1000)]`
+and `@Groups({"ddd", "doctrine"})` into `#[Groups('ddd', 'doctrine')]`. An annotation without an equal stays for you to
+decide: a list of revolutions, `@OutputTimeUnit`, `@Assert`. Then remove `phpbench.json` and `vendor-bin/phpbench`, and
+make a new baseline: the two tools do not measure the same memory, and phil/bench turns Xdebug off, which PHPBench leaves
+on. Without Xdebug, their times agree; with it, those of PHPBench can be three times longer.
 
 ## Worker mode
 

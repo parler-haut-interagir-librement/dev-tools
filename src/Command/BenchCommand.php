@@ -21,16 +21,14 @@ use Symfony\Component\Console\Output\OutputInterface;
     stays on it, made on the commit the comparison starts from.
     --compare runs again against that baseline, and fails when a subject sends more SQL queries, or when the
     Mann-Whitney test finds it slower and the mode of its time grew by more than the threshold: --threshold,
-    else the root's bench.threshold, else 10 %.
-
-    Without phil/bench, runs PHPBench, installed in vendor-bin/phpbench, with the phpbench.json of the root: a
-    monorepo keeps it until its benchmarks are set by attributes. --compare then looks at the mode only.
+    else the root's bench.threshold, else 5 %.
     TXT)]
 final class BenchCommand extends WorkspaceCommand
 {
-    public const string BASELINE = 'phil_baseline';
-
-    public const int DEFAULT_THRESHOLD = 10;
+    /**
+     * The tolerance of phil/bench itself.
+     */
+    public const int DEFAULT_THRESHOLD = 5;
 
     #[Override]
     protected function configure(): void
@@ -53,13 +51,7 @@ final class BenchCommand extends WorkspaceCommand
 
         /** @var list<string> $arguments */
         $arguments = $input->getArgument('arguments');
-        $bench = $this->bench();
-        $command = null === $bench ? $this->phpbench($baseline, $threshold) : [$bench, 'run', ...match (true) {
-            $baseline => ['--baseline'],
-            null !== $threshold => ['--compare', '--tolerance='.$threshold],
-            default => [],
-        }];
-        $paths = null === $bench ? $this->narrowedPaths() : $this->pathsBesides($arguments);
+        $paths = $this->pathsBesides($arguments);
 
         if ([] === $paths) {
             $output->writeln($this->workspace()->isNarrowed() ? 'No benchmark in the packages PHIL_DEV_PACKAGES names: nothing to run.' : 'No tests directory: nothing to run.');
@@ -67,7 +59,21 @@ final class BenchCommand extends WorkspaceCommand
             return self::SUCCESS;
         }
 
-        return $this->runner->run([...$command, ...$arguments, ...($paths ?? [])], $root->dir)->exitCode;
+        $bench = $this->bench();
+
+        if (null === $bench) {
+            $output->writeln('<error>phil/bench is not installed: composer require --dev phil/bench.</error>');
+
+            return self::FAILURE;
+        }
+
+        $options = match (true) {
+            $baseline => ['--baseline'],
+            null !== $threshold => ['--compare', '--tolerance='.$threshold],
+            default => [],
+        };
+
+        return $this->runner->run([$bench, 'run', ...$options, ...$arguments, ...($paths ?? [])], $root->dir)->exitCode;
     }
 
     /**
@@ -76,18 +82,6 @@ final class BenchCommand extends WorkspaceCommand
     private function bench(): ?string
     {
         return array_find([$this->workspace()->root->path('vendor/bin/phil-bench'), $this->tool('bench', 'phil-bench')], static fn (string $file): bool => is_file($file));
-    }
-
-    /**
-     * @return non-empty-list<string>
-     */
-    private function phpbench(bool $baseline, ?int $threshold): array
-    {
-        return [$this->tool('phpbench', 'phpbench'), 'run', '--report=phil', ...match (true) {
-            $baseline => ['--tag='.self::BASELINE, '--store'],
-            null !== $threshold => ['--ref='.self::BASELINE, \sprintf('--assert=mode(variant.time.avg) <= mode(baseline.time.avg) +/- %d%%', $threshold)],
-            default => [],
-        }];
     }
 
     /**
@@ -107,31 +101,6 @@ final class BenchCommand extends WorkspaceCommand
             }
         }
 
-        return $this->testDirectories();
-    }
-
-    /**
-     * The directories PHPBench reads when PHIL_DEV_PACKAGES narrows a monorepo: the tests/ of each member it names that
-     * has one. Null otherwise, for the runner.path of phpbench.json.
-     *
-     * @return list<string>|null
-     */
-    private function narrowedPaths(): ?array
-    {
-        $workspace = $this->workspace();
-
-        if (!$workspace->isMonorepo() || !$workspace->isNarrowed()) {
-            return null;
-        }
-
-        return $this->testDirectories();
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function testDirectories(): array
-    {
         $paths = [];
 
         foreach ($this->workspace()->targets() as $package) {

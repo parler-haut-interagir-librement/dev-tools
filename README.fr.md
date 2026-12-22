@@ -1,12 +1,12 @@
-<!-- phil-dev source-sha256=4a08adb1556e566cfa36ffc0d116f741a4fc6ecd70d15f6aaad31c0fd58fbf7e -->
+<!-- phil-dev source-sha256=229c01bb1eba690565b6db3dfe93921605a6eadc6165e892c3d739f4426b3277 -->
 # phil/dev-tools
 
 **Shared development tooling for PHIL and Tilttek packages: quality-tool configurations, Composer scripts,
 documentation checks and the package skeleton.**
 
 phil/dev-tools réunit, une seule fois, ce avec quoi chaque paquet PHIL et Tilttek se vérifie : les configurations de
-PHP-CS-Fixer, de PHPStan et de ses extensions, de Rector, de Deptrac, d'Arkitect, d'Infection, de PHPUnit avec ParaTest
-et de PHPBench, les portes des dépendances, des gabarits Twig et des scripts, les vérifications de sécurité — l'analyse
+PHP-CS-Fixer, de PHPStan et de ses extensions, de Rector, de Deptrac, d'Arkitect, d'Infection et de PHPUnit avec
+ParaTest, les portes des dépendances, des gabarits Twig et des scripts, les vérifications de sécurité — l'analyse
 de propagation (*taint*), le *fuzzing*, les avis de sécurité et la nomenclature logicielle —, la vérification de la
 compatibilité ascendante, les scripts Composer qui les lancent, les vérifications de la documentation, la vérification
 autonome de chaque paquet, les vrais serveurs des tests d'intégration, les enregistrements HTTP qui les rejouent hors
@@ -54,7 +54,7 @@ dans son *worktree*.
 | [Configuration](doc/fr/configuration.md) | L'empilement des configurations, et chaque section de `phil-dev.php`. |
 | [Les portes de qualité](doc/fr/quality-gates.md) | Ce que vérifie chaque porte, les vérifications qui ont leur propre script, les témoins de PHPStan, les modes d'Infection, le miroir français. |
 | [Les vérifications de sécurité](doc/fr/security.md) | Les avis de sécurité, l'analyse de propagation de Psalm, le *fuzzing*, la nomenclature logicielle. |
-| [Les bancs d'essai](doc/fr/benchmarks.md) | phil/bench, ou PHPBench en attendant, les régressions par rapport à une référence, le mode *worker* de FrankenPHP. |
+| [Les bancs d'essai](doc/fr/benchmarks.md) | Les bancs d'essai de phil/bench, les régressions par rapport à une référence, le mode *worker* de FrankenPHP. |
 | [Le travail dans un monodépôt](doc/fr/workflow.md) | Les hooks, la fusion d'un lot, la scission des paquets finis et leurs fichiers de sécurité, ceux d'un monodépôt, la prose de la documentation, les points chauds. |
 | [Les dépendances](doc/fr/dependencies.md) | Ce que chaque bibliothèque peut utiliser par défaut, et ce qui est permis à chaque paquet. |
 | [Vrais serveurs](doc/fr/services.md) | MySQL, PostgreSQL et Gotenberg dans Docker, et leurs variables. |

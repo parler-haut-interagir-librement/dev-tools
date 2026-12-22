@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=b27fcd68dbf1e68cf0bcc115eceff322ab697b2713c6b8104edf6f56b256b84a -->
+<!-- phil-dev source-sha256=0e19dd1e4d8340b0b0eb76b5ec1d7153cae841381d19b433dab6bfecf8361a6f -->
 # Les bancs d'essai
 
 `phil-dev bench` mesure les sujets des fichiers `*Bench.php` avec phil/bench, que la racine requiert ou garde à part dans
@@ -7,9 +7,8 @@ paquet, ou de chaque membre d'un monodépôt. `PHIL_DEV_PACKAGES` restreint les 
 remplace, et les options après `--` sont celles de `phil-bench run` :
 `composer bench -- --format=json tests/Benchmark`.
 
-phil/bench lit des attributs et refuse les annotations de PHPBench. Un projet dont les bancs d'essai en ont encore ne
-l'installe pas : sans phil/bench, `phil-dev bench` exécute PHPBench, depuis `vendor-bin/phpbench`, avec la configuration
-commune de `config/phpbench.json` : cinq itérations de cent révolutions, après un échauffement, avec le rapport `phil`.
+La racine le requiert, `composer require --dev phil/bench`, pour que PHPStan connaisse les attributs des bancs
+d'essai ; la commande échoue là où il manque.
 
 | Script | Ce qu'il exécute |
 |---|---|
@@ -29,13 +28,21 @@ branche. Une exécution de quelques paquets remplace leurs sujets et garde les a
 `phil-dev bench --compare` s'exécute de nouveau contre cette référence. Elle échoue quand un sujet envoie plus de
 requêtes SQL, ou quand ses temps réunissent deux conditions : le test de Mann-Whitney les distingue du bruit, et leur
 mode est plus lent que celui de la référence de plus que le seuil : `--threshold`, sinon le `bench.threshold` de la
-racine, sinon 10 %. La documentation de phil/bench dit ce que le test prouve.
-
-Avec PHPBench, l'exécution va sous l'étiquette `phil_baseline` dans `var/phpbench/`, et le seuil sur le mode décide seul.
+racine, sinon 5 %, la tolérance de phil/bench lui-même. Sa documentation dit ce que le test prouve.
 
 ```php
 'bench' => ['threshold' => 15],
 ```
+
+## Depuis PHPBench
+
+phil/bench refuse les annotations de PHPBench. `BenchAnnotationToAttributeRector`, dans la configuration commune de
+Rector, les écrit en attributs dans les classes nommées `*Bench` : `composer rector:fix` change `@Revs(1000)` en
+`#[Revs(1000)]` et `@Groups({"ddd", "doctrine"})` en `#[Groups('ddd', 'doctrine')]`. Une annotation sans équivalent
+reste, à vous de décider : une liste de révolutions, `@OutputTimeUnit`, `@Assert`. Retirez ensuite `phpbench.json` et
+`vendor-bin/phpbench`, et faites une nouvelle référence : les deux outils ne mesurent pas la même
+mémoire, et phil/bench éteint Xdebug, que PHPBench laisse allumé. Sans Xdebug, leurs temps concordent ; avec lui, ceux
+de PHPBench peuvent être trois fois plus longs.
 
 ## Le mode *worker*
 

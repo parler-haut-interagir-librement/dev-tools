@@ -7,6 +7,7 @@ use Phil\DevTools\Command\WorkspaceCommand;
 use Phil\DevTools\Config\PhpUnitConfig;
 use Phil\DevTools\Matrix\Version;
 use Phil\DevTools\Process\LocalProcessRunner;
+use Phil\DevTools\Rector\BenchAnnotations;
 use Phil\DevTools\Testing\FreePort;
 use Phil\DevTools\Translation\PluralCategories;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
@@ -34,12 +35,12 @@ return [
     'deptrac' => [
         // The recorder of HttpRecording is the PHPUnit bridge's: the helper only exists for the tests of packages.
         // The member autoloader adds its prefixes to Composer's ClassLoader, which every Composer project holds.
-        // The PHPStan rules of this package run inside PHPStan, on the classes of its parser. The rule on logger calls
-        // names the PSR-3 interface by its `::class`, a string that loads nothing. The route smoke test is a trait of the
-        // test cases of packages, which name its data provider with the attribute of PHPUnit. The Mate tools carry the
-        // attribute of Symfony AI Mate, which loads them in its own process. The query log of the budget tests is a DBAL
-        // middleware, which the test kernel of a package that has Doctrine loads.
-        'allow' => ['^Doctrine\\\\DBAL\\\\Driver.*', '^Symfony\\\\AI\\\\Mate\\\\Attribute\\\\.*', '^Symfony\\\\Bridge\\\\PhpUnit\\\\.*', '^PHPUnit\\\\Framework\\\\Attributes\\\\.*', '^Composer\\\\Autoload\\\\ClassLoader$', '^PHPStan\\\\.*', '^PhpParser\\\\.*', '^Psr\\\\Log\\\\LoggerInterface$'],
+        // The PHPStan rules of this package run inside PHPStan, on the classes of its parser, and its Rector rule inside
+        // Rector. The rule on logger calls names the PSR-3 interface by its `::class`, a string that loads nothing. The
+        // route smoke test is a trait of the test cases of packages, which name its data provider with the attribute of
+        // PHPUnit. The Mate tools carry the attribute of Symfony AI Mate, which loads them in its own process. The query
+        // log of the budget tests is a DBAL middleware, which the test kernel of a package that has Doctrine loads.
+        'allow' => ['^Doctrine\\\\DBAL\\\\Driver.*', '^Symfony\\\\AI\\\\Mate\\\\Attribute\\\\.*', '^Symfony\\\\Bridge\\\\PhpUnit\\\\.*', '^PHPUnit\\\\Framework\\\\Attributes\\\\.*', '^Composer\\\\Autoload\\\\ClassLoader$', '^PHPStan\\\\.*', '^PhpParser\\\\.*', '^Rector\\\\.*', '^Psr\\\\Log\\\\LoggerInterface$'],
     ],
     // The loader of YAML catalogs of symfony/translation parses them with symfony/yaml, which no class names here.
     'unused' => ['ignore' => ['symfony/yaml']],
@@ -52,6 +53,9 @@ return [
         'targets' => ['test-kernels' => 'tests/Fuzz/test-kernels.php', 'archive-rules' => 'tests/Fuzz/archive-rules.php', 'regex-generator' => 'tests/Fuzz/regex-generator.php', 'merge-lock' => 'tests/Fuzz/merge-lock.php', 'icu-arguments' => 'tests/Fuzz/icu-arguments.php', 'staged-hygiene' => 'tests/Fuzz/staged-hygiene.php'],
     ],
     'infection' => [
+        // Infection reflects the classes it mutates, and only the vendor-bin of Rector has the parent of this one: what it
+        // decides is in `BenchAnnotations`.
+        'excludes' => ['Rector/BenchAnnotationToAttributeRector.php'],
         'mutators' => [
             // The two numbers of a version, matched as digits when the matrix is read, multiply the same as strings.
             // A port read from the variable, matched as one to five digits, is compared with 65535 as a number either way.
@@ -62,7 +66,8 @@ return [
             // The root a command runs on exists, so realpath() never returns false for it; a document DOM has loaded
             // always saves.
             // The name of a socket that has just been bound is a string: it is false only for a socket already closed.
-            'CastString' => ['ignore' => [WorkspaceCommand::class.'::testEnvironment', PhpUnitConfig::class.'::generated'], 'ignoreSourceCodeByRegex' => ['.*\$name = \(string\) stream_socket_get_name.*']],
+            // The patterns of the benchmark annotations are constants, whose replacement never fails: no null to cast.
+            'CastString' => ['ignore' => [BenchAnnotations::class.'::convertDoc', BenchAnnotations::class.'::replaceDoc', WorkspaceCommand::class.'::testEnvironment', PhpUnitConfig::class.'::generated'], 'ignoreSourceCodeByRegex' => ['.*\$name = \(string\) stream_socket_get_name.*']],
             // The elements of a document are read into a list whose keys are 0, 1, 2… either way: preserving them changes nothing.
             'FalseValue' => ['ignore' => [PhpUnitConfig::class.'::expand']],
             // A timeout a nanosecond longer or shorter, reached at its instant or the one after, cannot be told apart.
