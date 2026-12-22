@@ -33,7 +33,7 @@ use PHPStan\Rules\RuleErrorBuilder;
  * Doctrine tells a change by comparing the value it loaded with the value it finds: a `\DateTime` changed in place is
  * the same object, so the change is never written — and an entity that shares one instance changes another behind its
  * back. A `decimal` column comes back as a string, which the first arithmetic turns into a float. The rule refuses a
- * `#[Column]` typed `date`, `datetime`, `datetimetz`, `time` (the `Types::*_MUTABLE` constants) or `decimal`
+ * `#[Column]` typed `date`, `datetime`, `datetimetz`, `datetime_utc`, `time` (the `Types::*_MUTABLE` constants) or `decimal`
  * (`Types::DECIMAL`), and a mapped property whose native type is `\DateTime`: the immutable types and
  * `\DateTimeImmutable`, an integer of minor units or a string column, are the forms that hold.
  *
@@ -69,6 +69,7 @@ final class DoctrineMappingTypeRule implements Rule
         'date' => 'Types::DATE_IMMUTABLE',
         'datetime' => 'Types::DATETIME_IMMUTABLE',
         'datetimetz' => 'Types::DATETIMETZ_IMMUTABLE',
+        'datetime_utc' => 'Types::DATETIME_UTC_IMMUTABLE',
         'time' => 'Types::TIME_IMMUTABLE',
     ];
 
@@ -79,6 +80,7 @@ final class DoctrineMappingTypeRule implements Rule
         'DATE_MUTABLE' => 'date',
         'DATETIME_MUTABLE' => 'datetime',
         'DATETIMETZ_MUTABLE' => 'datetimetz',
+        'DATETIME_UTC_MUTABLE' => 'datetime_utc',
         'TIME_MUTABLE' => 'time',
         'DECIMAL' => 'decimal',
     ];

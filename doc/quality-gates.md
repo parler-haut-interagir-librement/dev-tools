@@ -231,7 +231,7 @@ loads the rule.
 
 | Identifier | Reported |
 |---|---|
-| `phil.doctrineMutableDate` | A `#[Column]` typed `date`, `datetime`, `datetimetz` or `time`, by name or by `Types::DATE_MUTABLE`, `DATETIME_MUTABLE`, `DATETIMETZ_MUTABLE` or `TIME_MUTABLE`; a property typed `\DateTime`, declared or promoted, of an entity, an embeddable or a mapped superclass, or carrying a mapping attribute. |
+| `phil.doctrineMutableDate` | A `#[Column]` typed `date`, `datetime`, `datetimetz`, `datetime_utc` or `time`, by name or by `Types::DATE_MUTABLE`, `DATETIME_MUTABLE`, `DATETIMETZ_MUTABLE`, `DATETIME_UTC_MUTABLE` or `TIME_MUTABLE`; a property typed `\DateTime`, declared or promoted, of an entity, an embeddable or a mapped superclass, or carrying a mapping attribute. |
 | `phil.doctrineDecimal` | A `#[Column]` typed `decimal`, by name or by `Types::DECIMAL`. |
 
 Doctrine tells a change by comparing the value it loaded with the value it finds: a `\DateTime` changed in place is
@@ -239,6 +239,36 @@ the same object, the change is never written, and an entity that shares the inst
 A `decimal` column comes back as a string, which the first arithmetic turns into a float and its rounding. The forms
 that hold are the immutable date types with `\DateTimeImmutable`, and an integer of minor units or a string column the
 domain parses. The witnesses are `DoctrineMutableDate.php` and `DoctrineDecimal.php`.
+
+### An instant is stored in UTC
+
+`datetime_immutable` writes the wall time of the object's own timezone and drops the timezone: the same instant
+written from two servers, or before and after a change of `date.timezone`, reads back as two moments.
+`datetime_utc_immutable` writes and reads every value in UTC. `UtcInstantRule` reports `phil.utcInstant` wherever
+Doctrine is told `datetime_immutable` or `datetimetz_immutable`:
+
+- the constants `Types::DATETIME_IMMUTABLE` and `Types::DATETIMETZ_IMMUTABLE`, in a mapping, a schema or the types of
+  the parameters of a query;
+- the name, in lowercase as Doctrine registers it, given to `setParameter()`, `createNamedParameter()`,
+  `createPositionalParameter()`, `bindValue()`, `setTypeName()`, `addColumn()` or `getType()`, or held in an array,
+  except under the key `input` of a Symfony form, which names a PHP class;
+- a `#[Column]` that names it;
+- a `#[Column]` without a type on a property typed `\DateTimeImmutable` or `\DateTimeInterface`, nullable or not, which
+  Doctrine maps as `datetime_immutable`.
+
+A wall time kept next to its timezone, such as the start of an event in the timezone of its place, is no instant: its
+line carries `@phpstan-ignore phil.utcInstant` with the reason. The rule waits behind the switch `phil.utcInstants`,
+off in `config/phpstan.neon`; a project turns it on once its columns are converted, with no baseline:
+
+```neon
+parameters:
+    phil:
+        utcInstants: true
+```
+
+The rows a package wrote before its columns moved to `datetime_utc_immutable` hold the wall time of the timezone PHP
+ran in. `phil-dev utc:convert` rewrites them as the same instants in UTC (see
+[Commands](commands.md#utcconvert)). This package keeps the rule on for itself. The witness is `UtcInstant.php`.
 
 ### The application secret is never an HMAC key as it is
 

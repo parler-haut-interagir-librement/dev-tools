@@ -16,6 +16,7 @@ rules:
     - Phil\DevTools\PhpStan\Rules\InheritedPropertyRedeclarationRule
     - Phil\DevTools\PhpStan\Rules\ArrayMergeInLoopRule
     - Phil\DevTools\PhpStan\Rules\SqlLiteralRule
+    - Phil\DevTools\PhpStan\Rules\UtcInstantRule
 
 parameters:
     level: 0

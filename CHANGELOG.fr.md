@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=c7a5cc0082e58fd0a34cd31fff6cb9f9d4023cd74066ebc93781d6518da76235 -->
+<!-- phil-dev source-sha256=64cae692b7b49d54ac5f98978b202360ca01c894e20667369d4dabd53cf877b9 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -7,6 +7,27 @@ Tous les changements notables de `phil/dev-tools` sont consignés dans ce fichie
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/), et les versions suivent le
 [versionnage sémantique](https://semver.org/).
+
+## Non publié
+
+### Ajouté
+
+- `UtcInstantRule` (`phil.utcInstant`) : un instant va en base en `datetime_utc_immutable`. La règle signale
+  `Types::DATETIME_IMMUTABLE` et `Types::DATETIMETZ_IMMUTABLE`, les noms `datetime_immutable` et `datetimetz_immutable`
+  passés aux méthodes de DBAL qui prennent un type ou rangés dans un tableau (sauf l'option `input` d'un formulaire
+  Symfony), une `#[Column]` qui les nomme, et une `#[Column]` sans type sur une propriété `\DateTimeImmutable` ou
+  `\DateTimeInterface`. Derrière l'interrupteur `phil.utcInstants`, éteint dans `config/phpstan.neon`, allumé dans ce
+  paquet ; témoin `UtcInstant.php`. Voir `doc/fr/quality-gates.md`.
+- `phil-dev utc:convert <table.colonne…> --from=<fuseau>` réécrit les rangées qu'une colonne a écrites comme l'heure
+  murale d'un fuseau en mêmes instants en UTC, pour les paquets qui passent à `datetime_utc_immutable` : une URL Doctrine
+  de MySQL, MariaDB, PostgreSQL ou SQLite par `--url` ou `DATABASE_URL`, rien d'écrit sans `--force`, une transaction
+  par colonne, aucune clé primaire requise, heures murales répétées et sautées comptées. Exige `ext-pdo`. Voir
+  `doc/fr/commands.md`.
+
+### Modifié
+
+- `phil.doctrineMutableDate` signale aussi `datetime_utc` (`Types::DATETIME_UTC_MUTABLE`), le type UTC mutable, et
+  propose `Types::DATETIME_UTC_IMMUTABLE`.
 
 ## 0.8.0-alpha - 2026-12-18
 

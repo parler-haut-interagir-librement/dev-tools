@@ -7,6 +7,27 @@ All notable changes to `phil/dev-tools` will be documented in this file.
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- `UtcInstantRule` (`phil.utcInstant`): an instant goes to the database as `datetime_utc_immutable`. The rule reports
+  `Types::DATETIME_IMMUTABLE` and `Types::DATETIMETZ_IMMUTABLE`, the names `datetime_immutable` and
+  `datetimetz_immutable` given to the methods of DBAL that take a type or held in an array (the `input` option of a
+  Symfony form excepted), a `#[Column]` that names them, and a `#[Column]` without a type on a `\DateTimeImmutable` or
+  `\DateTimeInterface` property. Behind the switch `phil.utcInstants`, off in `config/phpstan.neon`, on in this package;
+  witness `UtcInstant.php`. See `doc/quality-gates.md`.
+- `phil-dev utc:convert <table.column…> --from=<timezone>` rewrites the rows a column wrote as the wall time of a
+  timezone as the same instants in UTC, for the packages that move to `datetime_utc_immutable`: a Doctrine URL of
+  MySQL, MariaDB, PostgreSQL or SQLite from `--url` or `DATABASE_URL`, nothing written without `--force`, one
+  transaction per column, no primary key needed, repeated and skipped wall times counted. Requires `ext-pdo`. See
+  `doc/commands.md`.
+
+### Changed
+
+- `phil.doctrineMutableDate` also reports `datetime_utc` (`Types::DATETIME_UTC_MUTABLE`), the mutable UTC type, and
+  proposes `Types::DATETIME_UTC_IMMUTABLE`.
+
 ## 0.8.0-alpha - 2026-12-18
 
 ### Added

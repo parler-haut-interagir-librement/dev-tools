@@ -40,6 +40,7 @@ use Phil\DevTools\Command\TestCommand;
 use Phil\DevTools\Command\TwigCommand;
 use Phil\DevTools\Command\TwigStanCommand;
 use Phil\DevTools\Command\UnusedCommand;
+use Phil\DevTools\Command\UtcConvertCommand;
 use Phil\DevTools\Command\WitnessesCommand;
 use Phil\DevTools\Command\WorkerBenchCommand;
 use Phil\DevTools\DevTools;
@@ -95,6 +96,7 @@ final class Application extends Console
             new LintAppsCommand($root, $runner),
             new DoctrineAuditCommand($root, $runner),
             new HotspotsCommand($root, $runner),
+            new UtcConvertCommand(),
         ]);
     }
 }

@@ -32,22 +32,31 @@ rules:
 # The rule on the SQL and DQL of Doctrine, and the literal-string stubs of phpstan-doctrine it completes, behind one
 # switch: `phil.sqlLiteral`, off here. A project turns it on in its own phpstan.neon once each validator of names it
 # keeps declares `@return literal-string`, with no baseline. See doc/quality-gates.md.
+#
+# The rule that stores each instant as `datetime_utc_immutable`, behind `phil.utcInstants`, off here: a project turns it
+# on once its columns are converted (`phil-dev utc:convert` moves the rows written in another timezone).
 parametersSchema:
     phil: structure([
         sqlLiteral: bool()
+        utcInstants: bool()
     ])
 
 conditionalTags:
     Phil\DevTools\PhpStan\Rules\SqlLiteralRule:
         phpstan.rules.rule: %phil.sqlLiteral%
+    Phil\DevTools\PhpStan\Rules\UtcInstantRule:
+        phpstan.rules.rule: %phil.utcInstants%
 
 services:
     -
         class: Phil\DevTools\PhpStan\Rules\SqlLiteralRule
+    -
+        class: Phil\DevTools\PhpStan\Rules\UtcInstantRule
 
 parameters:
     phil:
         sqlLiteral: false
+        utcInstants: false
 
     doctrine:
         literalString: %phil.sqlLiteral%

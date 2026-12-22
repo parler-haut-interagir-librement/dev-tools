@@ -56,7 +56,8 @@ return [
             // A port read from the variable, matched as one to five digits, is compared with 65535 as a number either way.
             // The first line of a hunk, matched as digits, numbers the added lines the same as a string: `++` and `%d`
             // read it as a number, and no added line follows a hunk that starts at 0.
-            'CastInt' => ['ignore' => [Version::class.'::id'], 'ignoreSourceCodeByRegex' => ['.*\(int\) \$value > self::HIGHEST.*', '.*\$number = \(int\) \$hunk\[1\];']],
+            // The count of COUNT(*) always validates as an integer, so filter_var() never gives false to cast.
+            'CastInt' => ['ignore' => [Version::class.'::id'], 'ignoreSourceCodeByRegex' => ['.*\(int\) \$value > self::HIGHEST.*', '.*\$number = \(int\) \$hunk\[1\];', '.*\(int\) filter_var\(\$count, .*']],
             // The root a command runs on exists, so realpath() never returns false for it; a document DOM has loaded
             // always saves.
             // The name of a socket that has just been bound is a string: it is false only for a socket already closed.
@@ -83,6 +84,8 @@ return [
             'TrueValue' => ['ignoreSourceCodeByRegex' => ['.*\$reported\[\$name\] = true;.*']],
             'AssignCoalesce' => ['ignore' => [PluralCategories::class.'::of']],
             'GreaterThanOrEqualTo' => ['ignore' => [LocalProcessRunner::class.'::run']],
+            // A value equal to its conversion is no change: the changes `utc:convert` orders never hold one.
+            'GreaterThan' => ['ignoreSourceCodeByRegex' => ['.*=> \$converted > \$value, .*']],
             // A type that is all objects is never an array too: before the arrays of a context are read, nothing has been
             // found, so keeping it or not changes nothing.
             'ArrayItemRemoval' => ['ignoreSourceCodeByRegex' => ['.*\$found = \[\.\.\.\$found, \.\.\.\$this->objectsIn\(\$array->getIterableValueType\(\).*']],
