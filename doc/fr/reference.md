@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=71880affb54b0869b69dcb8026a73999f30cfedfa0201159e42c96496efdea5b -->
+<!-- phil-dev source-sha256=df967c7f159bd6a990539c1ba6e3b6a5350c28868ec1d40c0fb44522caf6be1d -->
 # Référence
 
 | Type | Rôle |
@@ -35,6 +35,8 @@
 | `PhpStan\Rules\DoctrineMappingTypeRule`, `HmacSecretKeyRule`, `ChainedAssignmentRule`, `InheritedPropertyRedeclarationRule`, `ArrayMergeInLoopRule`, `LoopAssignmentFinder` | Les règles PHPStan sur les mappings Doctrine, les clés HMAC, les affectations en chaîne, les propriétés déclarées de nouveau et les fusions dans les boucles ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\SqlLiteralRule` | La règle PHPStan sur le SQL et le DQL donnés à Doctrine, derrière l'interrupteur `phil.sqlLiteral` ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\UtcInstantRule` | La règle PHPStan qui stocke chaque instant en `datetime_utc_immutable`, derrière l'interrupteur `phil.utcInstants` ; voir [plus bas](#les-règles-phpstan). |
+| `PhpStan\SprintfLiteralStringExtension` | Le type de `sprintf()` d'arguments littéraux : un `literal-string`. |
+| `PhpStan\DbalStubFiles` | Le stub `literal-string` de DBAL, derrière l'interrupteur `phil.sqlLiteral`. |
 | `Doctrine\UtcConversion`, `UtcConversionReport` | Les rangées d'une colonne passées de l'heure murale d'un fuseau à UTC, pour `utc:convert`. |
 | `Conventions\ConfigurationConventions`, `ConfigurationTreeReader`, `RecipeReader`, `ConfigurationOption`, `TreeFrame`, `TreeFrameKind` | Les conventions de la configuration d'un bundle que signale `check-config`. |
 | `Fuzz\RegexGenerator`, `Fuzz\Regex\*` | Les chaînes qu'une expression régulière accepte, tirées avec un germe fixe, pour les cibles de fuzzing et les tests ; voir [Les vérifications de sécurité](security.md#des-chaînes-tirées-dune-expression-régulière). |

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=0dff3f8685fb7ab3524843c8ac3bbb106440226e818eb9a1fa58a99ea68dcc65 -->
+<!-- phil-dev source-sha256=52c16fbf609bfd86f7276448dca251c16585e6b20a086888c0bbf42811941cd7 -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -396,6 +396,14 @@ parameters:
 
 `doctrine.literalString` suit l'interrupteur. Ce paquet le garde allumé pour lui-même. Le témoin est `SqlLiteral.php`.
 
+L'interrupteur charge aussi `resources/phpstan/dbal.stub` : les paramètres substituables de `createNamedParameter()` et
+de `createPositionalParameter()`, un identifiant entre guillemets et le SQL qu'une plateforme écrit autour de fragments
+littéraux sont des `literal-string`, pour passer par une variable ou un assistant. Un projet ne garde aucune copie de ce
+stub.
+
+Quel que soit l'interrupteur, `sprintf()` d'un format littéral et de chaînes littérales ou d'entiers est un
+`literal-string`, comme leur concaténation : PHPStan l'oublie sauf si chaque argument est une constante.
+
 ### Les règles de `kocal/phpstan-symfony-ux`
 
 | Sur | Les règles vérifient |
@@ -443,6 +451,9 @@ dérivée par `hash_hkdf()` ; il échoue quand PHPStan y signale quoi que ce soi
 de ce paquet ont leurs jeux de données d'essai acceptés et refusés sous `tests/Fixtures/phpstan`, lus par leurs tests
 unitaires.
 
+Un espace de travail sans dossier `tests/Witnesses/PhpStan` vérifie les témoins de ce paquet, qui prouvent les règles
+partagées dans sa propre installation de PHPStan. Un dossier sans fichier PHP échoue : rien ne serait vérifié.
+
 ## Rector
 
 Les ensembles PHP lus dans `composer.json`, les ensembles Symfony, Doctrine et PHPUnit des versions installées, et les
@@ -452,6 +463,10 @@ la règle qui rendrait une entité `readonly`, et trois règles dont les paquets
 couche `Domain`. Rector signale, à la fin de l'exécution, chaque exclusion qui n'a rien trouvé
 (`reportUnusedSkips()`) : le `rector.skip` d'un paquet se défait des exceptions dont il n'a plus besoin. Le rapport ne
 fait rien échouer.
+
+Les classes qui portent `#[AsCommandHandler]` ou `#[AsQueryHandler]`, les gestionnaires de `phil/ddd-bundle`, échappent à
+`RemoveEmptyClassMethodRector` et à `RemoveUnusedPublicMethodParameterRector` : le bus passe le message, que le
+gestionnaire le lise ou non. Le rapport peut nommer ces fichiers comme des exclusions dont les règles n'avaient pas besoin.
 
 ## Deptrac et Arkitect
 

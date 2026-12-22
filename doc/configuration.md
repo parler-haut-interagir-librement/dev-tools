@@ -95,6 +95,7 @@ return [
 | | `memoryLimit` | The memory limit of Infection and of its initial test run, read from the root only: a `php.ini` limit such as `4G`, `512M` or `-1`; `4G` by default. |
 | | `timeout` | The seconds a mutant's tests may take, a positive integer; Infection's 10 by default. The longest of the packages analysed wins; see [Quality gates](quality-gates.md#infection). |
 | | `testFrameworkOptions` | Root only: the PHPUnit options; `--testsuite=Unit` by default. |
+| `hygiene` | `maxFileSize` | Root only: the size over which `staged hygiene` refuses a file, such as `500K` or `2M`; none by default. |
 | `deptrac` | `allow` | The dependencies the package is allowed besides the default; see [Dependencies](dependencies.md). |
 | | `layers`, `ruleset` | Layers of the package's own, and rules replacing the defaults of a layer. |
 | | `integrations` | Whether a bundle has its `Integration` layer, or the list of directories that layer gathers (`['Infrastructure/Doctrine']`), relative to its namespace; by default, whether it has an `Integration` directory. See [Dependencies](dependencies.md#optional-integrations). |

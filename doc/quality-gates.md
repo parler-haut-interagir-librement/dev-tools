@@ -381,6 +381,13 @@ parameters:
 
 `doctrine.literalString` follows the switch. This package keeps it on for itself. The witness is `SqlLiteral.php`.
 
+The switch also loads `resources/phpstan/dbal.stub`: the placeholders of `createNamedParameter()` and
+`createPositionalParameter()`, a quoted identifier and the SQL a platform writes around literal fragments are
+`literal-string`, so that they can travel through a variable or a helper. A project keeps no copy of that stub.
+
+Whatever the switch, `sprintf()` of a literal format and of literal strings or integers is a `literal-string`, as their
+concatenation is: PHPStan forgets it unless every argument is a constant.
+
 ### The rules of `kocal/phpstan-symfony-ux`
 
 | On | The rules check |
@@ -426,6 +433,9 @@ are allowed by name (`tests/Unit`, `tests/Integration`, `tests/Functional`, `tes
 they stay under every rule. The rules of this package have their accepted and refused fixtures under
 `tests/Fixtures/phpstan`, read by their unit tests.
 
+A workspace without a `tests/Witnesses/PhpStan` directory checks the witnesses of this package, which prove the shared
+rules in its own installation of PHPStan. A directory without a PHP file fails: nothing would be checked.
+
 ## Rector
 
 The PHP sets read from `composer.json`, the Symfony, Doctrine and PHPUnit sets of the installed versions, and the
@@ -434,6 +444,10 @@ an entity `readonly`, and three rules whose choice the packages make the other w
 the rules that would bring Doctrine collections or DBAL constants into a `Domain` layer. Rector reports, at the end of
 the run, each skip that matched nothing
 (`reportUnusedSkips()`): a package's `rector.skip` sheds the exceptions it no longer needs. The report fails nothing.
+
+The classes with `#[AsCommandHandler]` or `#[AsQueryHandler]`, the handlers of `phil/ddd-bundle`, are kept from
+`RemoveEmptyClassMethodRector` and `RemoveUnusedPublicMethodParameterRector`: the bus passes the message, whether the
+handler reads it or not. The report may name those files as skips the rules would not have needed.
 
 ## Deptrac and Arkitect
 

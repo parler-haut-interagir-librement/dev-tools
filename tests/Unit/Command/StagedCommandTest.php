@@ -6,6 +6,7 @@ namespace Phil\DevTools\Tests\Unit\Command;
 
 use Phil\DevTools\Command\StagedCommand;
 use Phil\DevTools\Console\Application;
+use Phil\DevTools\Exception\InvalidManifest;
 use Phil\DevTools\Process\LocalProcessRunner;
 use Phil\DevTools\Process\ProcessResult;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -268,6 +269,64 @@ final class StagedCommandTest extends CommandTestCase
 
         self::assertSame(Command::SUCCESS, $tester->execute(['tool' => 'hygiene']));
         self::assertSame("2 staged files: no conflict marker, file of secrets or key.\n", $tester->getDisplay());
+    }
+
+    public function testHygieneRefusesAFileOverTheSizeOfTheManifest(): void
+    {
+        $root = $this->package(['hygiene' => ['maxFileSize' => '1K']]);
+        $git = static fn (string ...$arguments): ProcessResult => new LocalProcessRunner()->capture(['git', ...array_values($arguments)], $root);
+        $git('init', '--quiet');
+        $this->put($root.'/at.txt', str_repeat('a', 1024));
+        $this->put($root.'/over [1].txt', str_repeat('a', 1025));
+        $git('add', '--all');
+        // The index counts, not the working tree.
+        $this->put($root.'/at.txt', str_repeat('a', 2000));
+        $tester = new CommandTester(new Application($root)->find('staged'));
+
+        self::assertSame(Command::FAILURE, $tester->execute(['tool' => 'hygiene']));
+        self::assertStringStartsWith("over [1].txt: 1025 bytes, over the 1K of hygiene.maxFileSize.\nTake these out", $tester->getDisplay());
+    }
+
+    public function testHygieneListsTheSizesInBatches(): void
+    {
+        $files = array_map(static fn (int $number): string => $number.'.txt', range(1, 501));
+        $tester = $this->tester($this->package(['hygiene' => ['maxFileSize' => '10']]), 'staged', [new ProcessResult(0, implode("\0", $files)."\0"), new ProcessResult(0), new ProcessResult(0), new ProcessResult(0, "11 1.txt\0"), new ProcessResult(0, "12 501.txt\0")]);
+
+        self::assertSame(Command::FAILURE, $tester->execute(['tool' => 'hygiene']));
+        self::assertStringStartsWith("1.txt: 11 bytes, over the 10 of hygiene.maxFileSize.\n501.txt: 12 bytes, over the 10 of hygiene.maxFileSize.\n", $tester->getDisplay());
+        self::assertStringEndsWith(' 499.txt 500.txt', $this->runner->commands()[3]);
+        self::assertSame('git --literal-pathspecs ls-files -z --format=%(objectsize) %(path) -- 501.txt', $this->runner->commands()[4]);
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function badSizes(): iterable
+    {
+        yield 'a number' => [1024];
+        yield 'zero' => ['0'];
+        yield 'another unit' => ['1T'];
+        yield 'something before' => ['x1K'];
+        yield 'a line feed' => ["1K\n"];
+    }
+
+    #[DataProvider('badSizes')]
+    public function testABadMaximumSize(mixed $size): void
+    {
+        $tester = $this->tester($this->package(['hygiene' => ['maxFileSize' => $size]]), 'staged', [new ProcessResult(0, "a.txt\0")]);
+
+        $this->expectException(InvalidManifest::class);
+        $this->expectExceptionMessageIsOrContains('hygiene.maxFileSize is a size such as 500K, 2M or 1G.');
+        $tester->execute(['tool' => 'hygiene']);
+    }
+
+    public function testAGitThatListsNoSizeStopsTheHygiene(): void
+    {
+        $tester = $this->tester($this->package(['hygiene' => ['maxFileSize' => '1K']]), 'staged', [new ProcessResult(0, "a.txt\0"), new ProcessResult(0), new ProcessResult(0), new ProcessResult(129)]);
+
+        $this->expectException(InvalidManifest::class);
+        $this->expectExceptionMessageIsOrContains('hygiene.maxFileSize needs git 2.38 or later');
+        $tester->execute(['tool' => 'hygiene']);
     }
 
     /**

@@ -36,9 +36,20 @@ final readonly class InfectionConfig
 
     /**
      * @param string|null $phpUnitDirectory the directory of the PHPUnit configuration Infection reads; the root's by default
+     * @param bool        $loadXdebug       whether the initial test run loads Xdebug, which this PHP has but does not load
      */
-    public function __construct(private Workspace $workspace, private ?string $phpUnitDirectory = null)
+    public function __construct(private Workspace $workspace, private ?string $phpUnitDirectory = null, private bool $loadXdebug = false)
     {
+    }
+
+    /**
+     * Whether the initial test run has to load Xdebug itself: PHP loads no coverage driver, and Xdebug is installed.
+     *
+     * @param list<string> $loaded the extensions PHP loads, as get_loaded_extensions() names them
+     */
+    public static function needsXdebug(array $loaded, string $extensionDirectory): bool
+    {
+        return [] === array_intersect(['pcov', 'xdebug'], $loaded) && is_file($extensionDirectory.'/xdebug.so');
     }
 
     /**
@@ -69,7 +80,7 @@ final readonly class InfectionConfig
             ], static fn (array $value, string $key): bool => 'directories' === $key || [] !== $value, \ARRAY_FILTER_USE_BOTH),
             'phpUnit' => ['configDir' => $this->phpUnitDirectory ?? $root->dir],
             'testFrameworkOptions' => \is_string($options) ? $options : '--testsuite=Unit',
-            'initialTestsPhpOptions' => '-d memory_limit='.$this->memoryLimit(),
+            'initialTestsPhpOptions' => '-d memory_limit='.$this->memoryLimit().($this->loadXdebug ? ' -d zend_extension=xdebug.so' : ''),
             'minMsi' => self::MINIMUM_MSI,
             'minCoveredMsi' => self::MINIMUM_MSI,
             'timeout' => $timeout,

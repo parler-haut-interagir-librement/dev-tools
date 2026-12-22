@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Phil\DevTools\Tests\Unit\Config;
 
 use Phil\DevTools\Config\Tooling;
+use Phil\DevTools\DevTools;
 use Phil\DevTools\Exception\InvalidManifest;
 use Phil\DevTools\Matrix\Matrix;
 use Phil\DevTools\Tests\Unit\Support\TemporaryDirectory;
@@ -101,6 +102,28 @@ final class ToolingTest extends TestCase
         self::assertSame([$root.'/packages/slug/tests/Witnesses/PhpStan', $root.'/packages/tilttek-dice/tests/Witnesses/PhpStan'], $tooling->witnessDirectories());
         self::assertSame([$root.'/Legacy.php', 'Rule' => [$root.'/a.php', $root.'/b.php'], 'Some\\Rule', $root.'/packages/slug-bundle/src/Skipped', 'Other\\Rule' => [$root.'/packages/slug-bundle/src/One.php']], $tooling->rectorSkips());
         self::assertSame([$root.'/src', $root.'/packages/slug/src', $root.'/packages/slug/tests', $root.'/packages/slug-bundle/src', $root.'/packages/slug-bundle/tests', $root.'/packages/tilttek-dice/src', $root.'/packages/tilttek-dice/tests', $root.'/one.php', $root.'/two.php', $root.'/packages/slug-bundle/bin/console'], $tooling->phpstan()['parameters']['paths']);
+    }
+
+    public function testTheWitnessesOfThisPackageStandInForNone(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/x"}');
+
+        self::assertSame([DevTools::directory().'/tests/Witnesses/PhpStan'], new Tooling(Workspace::load($root))->witnessDirectories());
+    }
+
+    public function testTheFilesWithAnAttribute(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/x", "autoload": {"psr-4": {"X\\\\": "src/"}}}');
+        $this->put($root.'/src/Z.php', "<?php\n#[AsCommandHandler]\nfinal class Z {}");
+        $this->put($root.'/src/A/Query.php', "<?php\n#[Other, Bus\\AsQueryHandler(priority: 1)]\nfinal class Query {}");
+        $this->put($root.'/src/Longer.php', "<?php\n#[AsCommandHandlers]\nfinal class Longer {}");
+        $this->put($root.'/src/Named.php', "<?php\n// AsCommandHandler\nfinal class Named {}");
+        $this->put($root.'/src/notes.md', '#[AsCommandHandler]');
+        $this->put($root.'/src/vendor/V.php', "<?php\n#[AsCommandHandler]\nfinal class V {}");
+
+        self::assertSame([$root.'/src/A/Query.php', $root.'/src/Z.php'], new Tooling(Workspace::load($root))->filesWithAttribute(['AsCommandHandler', 'AsQueryHandler']));
     }
 
     public function testRectorSkipsAccumulate(): void

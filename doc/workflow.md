@@ -90,7 +90,7 @@ run from the checkout of main, merges it in one go and stops at the first step t
 |---|---|---|
 | Lock | Creates `.git/fusion-lot.lock` in the common git directory, with the PID, the start time, the lot and the branch. | 3 |
 | Clean | Checks that no tracked file is modified and no rebase is in progress, in the checkout of main and in the worktree, and that no merge is in progress in main. | 4 |
-| Rebase | `git rebase <main>` in the worktree, then `composer install` there when a `composer.lock` changed. | 5, 6 |
+| Rebase | `git rebase <main>` in the worktree; when it moved the branch, the caches the test kernels compiled before it are removed, `var/tmp/` of the worktree and `/tmp/<worktree>-<crc32b of its path>` with its `-<number>` per process; then `composer install` there when a `composer.lock` changed. | 5, 6 |
 | Gates | Each script of the worktree's `gates` script, in order, Infection left out; the full PHPStan is among them, or runs last when the gates do not name it. | 7 |
 | Merge | `git merge --no-ff` of the rebased tip, with the message below. | 8 |
 | Check | The merge commit: its parents are main before the merge and the tip of the branch, its subject is « Fusion du lot `<lot>` ». | 9 |

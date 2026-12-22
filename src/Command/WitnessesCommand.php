@@ -16,7 +16,7 @@ use Symfony\Component\Console\Output\OutputInterface;
     Runs PHPStan on the tests/Witnesses/PhpStan directory of each package with the forbidden calls and the rules
     of phil/dev-tools only, and passes when each witness is stopped by the rule its docblock announces
     ("Expected identifier: `…`"), and when nothing is reported in a witness that announces `none`. A workspace
-    without witnesses passes.
+    without witnesses runs those of phil/dev-tools.
     TXT)]
 final class WitnessesCommand extends WorkspaceCommand
 {
@@ -33,9 +33,9 @@ final class WitnessesCommand extends WorkspaceCommand
         }
 
         if ([] === $witnesses) {
-            $output->writeln('No witnesses to check.');
+            $output->writeln('<error>The witness directories hold no PHP file: nothing was checked.</error>');
 
-            return self::SUCCESS;
+            return self::FAILURE;
         }
 
         $result = $this->runner->capture([

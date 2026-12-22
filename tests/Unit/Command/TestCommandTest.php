@@ -15,6 +15,11 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class TestCommandTest extends CommandTestCase
 {
     /**
+     * Written out: the limit is a decision, 3 GB, not whatever the constant holds.
+     */
+    private const string PHP = \PHP_BINARY.' -d memory_limit=3G ';
+
+    /**
      * The number of processes the tests run with, when merge-lot --processes runs this suite.
      */
     private string|false $processes = false;
@@ -39,7 +44,7 @@ final class TestCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'test');
 
         self::assertSame(0, $this->withEnvironment(TestCommand::PROCESSES_VARIABLE, '1', static fn (): int => $tester->execute(['--suite' => 'Unit', 'arguments' => ['--processes=3']])));
-        self::assertSame([$root.'/vendor/bin/paratest --processes=1 --testsuite=Unit --processes=3'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/paratest --processes=1 --testsuite=Unit --processes=3'], $this->runner->commands());
     }
 
     public function testAnEmptyVariableKeepsOneProcessPerCore(): void
@@ -49,7 +54,7 @@ final class TestCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'test');
 
         self::assertSame(0, $this->withEnvironment(TestCommand::PROCESSES_VARIABLE, '', static fn (): int => $tester->execute([])));
-        self::assertSame([$root.'/vendor/bin/paratest'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/paratest'], $this->runner->commands());
     }
 
     public function testPhpUnitIgnoresTheVariable(): void
@@ -58,7 +63,7 @@ final class TestCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'test');
 
         self::assertSame(0, $this->withEnvironment(TestCommand::PROCESSES_VARIABLE, 'none', static fn (): int => $tester->execute([])));
-        self::assertSame([$root.'/vendor/bin/phpunit'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit'], $this->runner->commands());
     }
 
     /**
@@ -94,7 +99,7 @@ final class TestCommandTest extends CommandTestCase
 
         $this->withEnvironment('SHELL_VERBOSITY', '-1', static fn (): int => $tester->execute(['arguments' => ['--filter=X']], ['verbosity' => OutputInterface::VERBOSITY_QUIET]));
 
-        self::assertSame([$root.'/vendor/bin/paratest --no-progress --filter=X'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/paratest --no-progress --filter=X'], $this->runner->commands());
         self::assertSame('0', $this->runner->runs[0]['environment']['SHELL_VERBOSITY']);
     }
 
@@ -105,7 +110,7 @@ final class TestCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'test', [new ProcessResult(2)]);
 
         self::assertSame(2, $tester->execute(['--suite' => 'Unit', 'arguments' => ['--filter=X']]));
-        self::assertSame([$root.'/vendor/bin/paratest --testsuite=Unit --filter=X'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/paratest --testsuite=Unit --filter=X'], $this->runner->commands());
         self::assertSame($root, $this->runner->runs[0]['directory']);
         self::assertSame(['TMPDIR' => realpath($root).'/var/tmp', 'SHELL_VERBOSITY' => '0'], $this->runner->runs[0]['environment']);
         self::assertDirectoryExists($root.'/var/tmp');
@@ -187,7 +192,7 @@ final class TestCommandTest extends CommandTestCase
         $root = $this->package();
 
         self::assertSame(0, $this->tester($root, 'test')->execute(['--suite' => '']));
-        self::assertSame([$root.'/vendor/bin/phpunit'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit'], $this->runner->commands());
     }
 
     public function testPhpUnitWhenTheManifestTurnsParallelismOff(): void
@@ -197,7 +202,7 @@ final class TestCommandTest extends CommandTestCase
 
         $this->tester($root, 'test')->execute([]);
 
-        self::assertSame([$root.'/vendor/bin/phpunit'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit'], $this->runner->commands());
     }
 
     public function testTheSkippedPlannedPackagesAreLeftOutOfTheSuites(): void
@@ -210,7 +215,7 @@ final class TestCommandTest extends CommandTestCase
 
         $this->withEnvironment('PHIL_DEV_SKIP_PLANNED', '1', static fn (): int => $tester->execute([]));
 
-        self::assertSame([$root.'/vendor/bin/phpunit --configuration='.$root.'/var/phil-dev/phpunit/phpunit.xml'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit --configuration='.$root.'/var/phil-dev/phpunit/phpunit.xml'], $this->runner->commands());
         self::assertStringContainsString('<exclude>'.$root.'/packages/later</exclude>', (string) file_get_contents($root.'/var/phil-dev/phpunit/phpunit.xml'));
     }
 
@@ -223,7 +228,7 @@ final class TestCommandTest extends CommandTestCase
 
         $this->withEnvironment('PHIL_DEV_SKIP_PLANNED', null, fn (): int => $this->tester($root, 'test')->execute([]));
 
-        self::assertSame([$root.'/vendor/bin/phpunit'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit'], $this->runner->commands());
         self::assertFileDoesNotExist($root.'/var/phil-dev/phpunit/phpunit.xml');
     }
 
@@ -236,7 +241,7 @@ final class TestCommandTest extends CommandTestCase
 
         $this->withEnvironment('PHIL_DEV_SKIP_PLANNED', null, fn (): int => $this->tester($root, 'test')->execute([]));
 
-        self::assertSame([$root.'/vendor/bin/phpunit --configuration='.$root.'/var/phil-dev/phpunit/phpunit.xml'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit --configuration='.$root.'/var/phil-dev/phpunit/phpunit.xml'], $this->runner->commands());
         self::assertStringContainsString('<directory>'.$root.'/packages/a/tests</directory>', (string) file_get_contents($root.'/var/phil-dev/phpunit/phpunit.xml'));
     }
 
@@ -282,7 +287,7 @@ final class TestCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'test', [new ProcessResult(0)]);
 
         self::assertSame(0, $tester->execute(['--suite' => 'Unit', '--random' => '42', 'arguments' => ['--filter=X']]));
-        self::assertSame([$root.'/vendor/bin/phpunit --testsuite=Unit --order-by=random --random-order-seed=42 --filter=X'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit --testsuite=Unit --order-by=random --random-order-seed=42 --filter=X'], $this->runner->commands());
         self::assertSame("Random order, seed 42: replay it with --random=42.\n", $tester->getDisplay());
     }
 
@@ -299,7 +304,7 @@ final class TestCommandTest extends CommandTestCase
 
         self::assertGreaterThanOrEqual(1, (int) $seed[1]);
         self::assertLessThanOrEqual(TestCommand::MAX_SEED, (int) $seed[1]);
-        self::assertSame([$root.'/vendor/bin/phpunit --order-by=random --random-order-seed='.$seed[1]], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit --order-by=random --random-order-seed='.$seed[1]], $this->runner->commands());
     }
 
     public function testTheSmallestSeedIsAccepted(): void
@@ -308,7 +313,7 @@ final class TestCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'test', [new ProcessResult(0)]);
 
         self::assertSame(0, $tester->execute(['--random' => '1']));
-        self::assertSame([$root.'/vendor/bin/phpunit --order-by=random --random-order-seed=1'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit --order-by=random --random-order-seed=1'], $this->runner->commands());
     }
 
     public function testTheLargestSeedIsAccepted(): void
@@ -317,7 +322,7 @@ final class TestCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'test', [new ProcessResult(0)]);
 
         self::assertSame(0, $tester->execute(['--random' => '2147483647']));
-        self::assertSame([$root.'/vendor/bin/phpunit --order-by=random --random-order-seed=2147483647'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit --order-by=random --random-order-seed=2147483647'], $this->runner->commands());
     }
 
     /**
@@ -361,10 +366,10 @@ final class TestCommandTest extends CommandTestCase
 
         self::assertSame(0, $tester->execute(['--suite' => 'Unit', '--timezone' => ['UTC', 'Pacific/Chatham'], '--timezones' => true, 'arguments' => ['--filter=X']]));
         self::assertSame([
-            $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=UTC' --testsuite=Unit --filter=X",
-            $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=Pacific/Chatham' --testsuite=Unit --filter=X",
-            $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=America/Toronto' --testsuite=Unit --filter=X",
-            $root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=Asia/Kathmandu' --testsuite=Unit --filter=X",
+            self::PHP.$root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=UTC' --testsuite=Unit --filter=X",
+            self::PHP.$root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=Pacific/Chatham' --testsuite=Unit --filter=X",
+            self::PHP.$root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=America/Toronto' --testsuite=Unit --filter=X",
+            self::PHP.$root."/vendor/bin/paratest --passthru-php='-d' 'date.timezone=Asia/Kathmandu' --testsuite=Unit --filter=X",
         ], $this->runner->commands());
         self::assertSame(['TMPDIR' => realpath($root).'/var/tmp', 'SHELL_VERBOSITY' => '0'], $this->runner->runs[3]['environment']);
         self::assertSame("Timezone UTC\nTimezone Pacific/Chatham\nTimezone America/Toronto\nTimezone Asia/Kathmandu\n", $tester->getDisplay());
@@ -377,9 +382,9 @@ final class TestCommandTest extends CommandTestCase
 
         self::assertSame(1, $tester->execute(['--timezone' => ['Asia/Kathmandu', 'UTC', 'America/Toronto', 'UTC']]));
         self::assertSame([
-            $root.'/vendor/bin/phpunit -d date.timezone=Asia/Kathmandu',
-            $root.'/vendor/bin/phpunit -d date.timezone=UTC',
-            $root.'/vendor/bin/phpunit -d date.timezone=America/Toronto',
+            self::PHP.$root.'/vendor/bin/phpunit -d date.timezone=Asia/Kathmandu',
+            self::PHP.$root.'/vendor/bin/phpunit -d date.timezone=UTC',
+            self::PHP.$root.'/vendor/bin/phpunit -d date.timezone=America/Toronto',
         ], $this->runner->commands());
         self::assertSame("Timezone Asia/Kathmandu\nTimezone UTC\nTimezone America/Toronto\nThe tests fail in Asia/Kathmandu, America/Toronto.\n", $tester->getDisplay());
     }
@@ -390,7 +395,7 @@ final class TestCommandTest extends CommandTestCase
         $tester = $this->tester($root, 'test', [new ProcessResult(0)]);
 
         self::assertSame(0, $tester->execute(['--timezone' => ['Pacific/Chatham'], '--random' => '7']));
-        self::assertSame([$root.'/vendor/bin/phpunit -d date.timezone=Pacific/Chatham --order-by=random --random-order-seed=7'], $this->runner->commands());
+        self::assertSame([self::PHP.$root.'/vendor/bin/phpunit -d date.timezone=Pacific/Chatham --order-by=random --random-order-seed=7'], $this->runner->commands());
     }
 
     public function testAnUnknownTimezoneIsRefused(): void

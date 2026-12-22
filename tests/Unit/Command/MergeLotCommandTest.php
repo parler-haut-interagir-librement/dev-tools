@@ -8,6 +8,7 @@ use Ergebnis\PHPUnit\SlowTestDetector\Attribute\MaximumDuration;
 use Override;
 use Phil\DevTools\Command\MergeLotCommand;
 use Phil\DevTools\Console\Application;
+use Phil\DevTools\Files;
 use Phil\DevTools\Merge\LockHolder;
 use Phil\DevTools\Merge\MergeFailure;
 use Phil\DevTools\Process\LocalProcessRunner;
@@ -92,9 +93,78 @@ final class MergeLotCommandTest extends TestCase
         self::assertSame($advanced, $this->repositoryGit($this->main, 'rev-parse', 'HEAD^1'));
         self::assertSame($advanced, $this->repositoryGit($this->main, 'rev-parse', 'HEAD^2^'));
         self::assertSame('Fusion du lot autre-nom', $this->repositoryGit($this->main, 'log', '-1', '--format=%s'));
+        self::assertStringNotContainsString('Removed the caches', $display);
     }
 
     #[MaximumDuration(5000)]
+    public function testTheCachesOfTheTestKernelsAreRemovedAfterARebase(): void
+    {
+        $this->lotRepository();
+        [$caches, $kept] = $this->testCaches();
+        $this->put($this->main.'/main.txt', "Main\n");
+        $this->commitIn($this->main, 'Avance de main');
+
+        try {
+            // The gate fails, so that the worktree stays.
+            [, $display] = $this->mergeLot(['branch' => 'b/r1-lot'], 'run-script cs');
+
+            self::assertStringContainsString("Removed the caches of the test kernels, older than the rebase.\n", $display);
+            self::assertFileDoesNotExist($this->worktree.'/var/tmp/kernel/container.php');
+
+            foreach ($caches as $cache) {
+                self::assertDirectoryDoesNotExist($cache);
+            }
+
+            self::assertDirectoryExists($kept);
+        } finally {
+            $this->removeDirectories([...$caches, $kept]);
+        }
+    }
+
+    public function testTheCachesStayWhenTheBranchIsAlreadyOnMain(): void
+    {
+        $this->lotRepository();
+        [$caches, $kept] = $this->testCaches();
+
+        try {
+            [, $display] = $this->mergeLot(['branch' => 'b/r1-lot'], 'run-script cs');
+
+            self::assertStringNotContainsString('Removed the caches', $display);
+            self::assertFileExists($this->worktree.'/var/tmp/kernel/container.php');
+
+            foreach ($caches as $cache) {
+                self::assertDirectoryExists($cache);
+            }
+        } finally {
+            $this->removeDirectories([...$caches, $kept]);
+        }
+    }
+
+    /**
+     * @return array{non-empty-list<string>, string} the caches of the worktree under /tmp, then one of another checkout
+     */
+    private function testCaches(): array
+    {
+        $prefix = '/tmp/'.basename($this->worktree).'-'.hash('crc32b', (string) realpath($this->worktree));
+        $caches = [$prefix, $prefix.'-1', $prefix.'-12'];
+
+        foreach ([...$caches, $prefix.'-other', $this->worktree.'/var/tmp/kernel'] as $directory) {
+            $this->put($directory.'/container.php', '');
+        }
+
+        return [$caches, $prefix.'-other'];
+    }
+
+    /**
+     * @param list<string> $directories
+     */
+    private function removeDirectories(array $directories): void
+    {
+        foreach (array_filter($directories, is_dir(...)) as $directory) {
+            Files::removeDirectory($directory);
+        }
+    }
+
     public function testPhpstanIsAddedWhenTheGatesDoNotNameIt(): void
     {
         $this->lotRepository(['@cs', 'echo', '@infection:changed']);

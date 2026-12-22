@@ -267,7 +267,34 @@ final class MergeLotCommand extends WorkspaceCommand
             return $this->stop($report, MergeFailure::Rebase, 'The rebase failed; it was aborted.');
         }
 
+        if ($before !== $this->revision('HEAD', $worktree)) {
+            $this->removeTestCaches($report, $worktree);
+        }
+
         return $this->install($report, $lock, $worktree, $before, 'HEAD');
+    }
+
+    /**
+     * The containers and templates the test kernels compiled before the rebase name files the new main may have moved or
+     * removed. They lie in the TMPDIR of the gates, or in the directory the test bootstrap of our monorepos derives from
+     * the path of the checkout, one per ParaTest process: `/tmp/<name>-<crc32b of the path>`, then `-<number>`.
+     */
+    private function removeTestCaches(Report $report, string $worktree): void
+    {
+        $prefix = '/tmp/'.basename($worktree).'-'.hash('crc32b', $worktree);
+        $numbered = glob($prefix.'-[0-9]*', \GLOB_ONLYDIR);
+        $removed = false;
+
+        foreach ([$worktree.'/var/tmp', $prefix, ...(false === $numbered ? [] : $numbered)] as $directory) {
+            if (is_dir($directory) && !is_link($directory)) {
+                Files::removeDirectory($directory);
+                $removed = true;
+            }
+        }
+
+        if ($removed) {
+            $report->text->writeln('Removed the caches of the test kernels, older than the rebase.');
+        }
     }
 
     /**

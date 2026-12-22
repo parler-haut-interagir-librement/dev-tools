@@ -1,0 +1,87 @@
+<?php
+
+namespace Doctrine\DBAL\Query;
+
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Types\Type;
+
+/**
+ * The placeholders a query builder writes for a bound value are literal strings: `?`, or `:dcValue` and a counter, or
+ * the name the caller gives, itself asked to be literal. phil.sqlLiteral and the literal-string stubs of
+ * phpstan-doctrine then accept a fragment such as `'member = '.$query->createNamedParameter($member)`.
+ */
+class QueryBuilder
+{
+    /**
+     * @param literal-string|null $placeHolder
+     *
+     * @return literal-string
+     */
+    public function createNamedParameter(mixed $value, string|ParameterType|Type|ArrayParameterType $type = ParameterType::STRING, ?string $placeHolder = null): string
+    {
+    }
+
+    /**
+     * @return literal-string
+     */
+    public function createPositionalParameter(mixed $value, string|ParameterType|Type|ArrayParameterType $type = ParameterType::STRING): string
+    {
+    }
+}
+
+namespace Doctrine\DBAL\Platforms;
+
+/**
+ * The SQL a platform writes around the fragments it is given is literal when they are: phil.sqlLiteral accepts these
+ * calls inline, and these declarations let their result travel through a variable or a helper.
+ */
+abstract class AbstractPlatform
+{
+    /**
+     * @param literal-string $query
+     *
+     * @return literal-string
+     */
+    final public function modifyLimitQuery(string $query, ?int $limit, int $offset = 0): string
+    {
+    }
+
+    /**
+     * @param literal-string $string
+     * @param literal-string|numeric-string $start
+     * @param literal-string|numeric-string|null $length
+     *
+     * @return literal-string
+     */
+    public function getSubstringExpression(string $string, string $start, ?string $length = null): string
+    {
+    }
+
+    /**
+     * @param literal-string ...$string
+     *
+     * @return literal-string
+     */
+    public function getConcatExpression(string ...$string): string
+    {
+    }
+
+    /**
+     * @param literal-string $expression
+     *
+     * @return literal-string
+     */
+    public function getDummySelectSQL(string $expression = '1'): string
+    {
+    }
+
+    /**
+     * A quoted identifier is safe whatever it quotes: the platform doubles the quote inside, so nothing ends it.
+     *
+     * @return literal-string
+     */
+    public function quoteSingleIdentifier(string $str): string
+    {
+    }
+}

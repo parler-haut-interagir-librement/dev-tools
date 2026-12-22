@@ -283,6 +283,11 @@ option whose value is optional, such as `--ignore-msi-with-no-mutations`, would 
 value. An argument that is not a readable path, such as `Differ::diff`, is a source symbol selector of Infection: it
 narrows the mutants to that class or method.
 
+With `--changed`, a file or a directory of source code among the arguments keeps only the changed files it holds:
+`phil-dev infection --changed -- packages/slug`. A path of tests stays an argument of Infection. When PHP loads neither
+PCOV nor Xdebug but Xdebug is installed, the initial test run loads it, `-d zend_extension=xdebug.so`; the mutants run
+without it.
+
 Infection shows no mutant itself, `--show-mutations=0`: its colouring of a diff placed its tags by bytes where it
 counted characters, and a line with a character of more than one byte and a tag such as `<error>` stopped the run on
 `Incorrectly nested style tag found`. When the run fails, `phil-dev` prints the text log instead,
@@ -338,6 +343,9 @@ runs every suite in the timezones of the matrix, once a night.
 normal verbosity, `SHELL_VERBOSITY=0`. ParaTest, a Symfony console application, read the `-1` that `phil-dev -q` exports
 and left with code 2 without a word, so `composer -q test` failed with nothing to read.
 
+The process of ParaTest, or of PHPUnit without it, runs with a `memory_limit` of 3 GB, whatever `php.ini` says: it holds
+the results of every test, over 1 GB on a monorepo of 80,000 tests. The workers of ParaTest keep the limit of `php.ini`.
+
 `PHIL_DEV_TEST_PROCESSES=<n>` runs ParaTest with `--processes=<n>` instead of one process per core, to leave the machine
 to its user; `merge-lot --processes` sets it for its gates. A `--processes` among the arguments after `--` wins; PHPUnit,
 in one process, ignores the variable. A value that is not a whole number from 1 is refused.
@@ -377,6 +385,7 @@ conversion, so what was committed before is not read again:
 | A file of secrets by its name: `.env.local`, `.env.<env>.local`, `.env.local.php`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa`, `id_dsa`, `id_ecdsa`, `id_ed25519`. | Outside `tests/`. |
 | A new `.env`. A Symfony application commits its defaults to `.env`, so a modified one is kept; its secrets go in `.env.local`, which git ignores. | Outside `tests/`. |
 | A line with a private key (`-----BEGIN … PRIVATE KEY-----`) or a token in a published format: AWS access keys, GitHub and GitLab tokens, Slack tokens and webhooks, Stripe live keys, Google API keys, npm tokens, OpenAI and Anthropic keys. | Outside `tests/`, where the fixtures keep keys made for the tests. |
+| A file whose size in the index is over the root's `'hygiene' => ['maxFileSize' => '2M']`; without that setting, no size is refused. Needs git 2.38 or later. | Everywhere. |
 
 Each finding names the file, the line and the kind of secret, never the secret itself, which would reach the logs of
 the hook; the command then fails. A key that reached a commit is to be revoked, not only removed. What it reads of the

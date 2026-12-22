@@ -41,6 +41,8 @@ use Symfony\Component\Console\Output\OutputInterface;
     -q hides the progress of the tests, not their failures: ParaTest and PHPUnit run at the normal verbosity,
     with --no-progress.
 
+    The process of ParaTest, or of PHPUnit, runs with a memory limit of 3G; ParaTest's workers keep php.ini's.
+
     PHIL_DEV_TEST_PROCESSES=<n> runs ParaTest with --processes=<n> instead of one process per core, to leave the
     machine to its user; merge-lot --processes sets it for its gates. A --processes among the arguments wins.
     TXT)]
@@ -59,6 +61,12 @@ final class TestCommand extends WorkspaceCommand
      * The number of ParaTest's processes, when it is set: merge-lot hands it down to the test script of the gates.
      */
     public const string PROCESSES_VARIABLE = 'PHIL_DEV_TEST_PROCESSES';
+
+    /**
+     * The memory limit of the process phil-dev starts: ParaTest's own holds the results of every test, over 1 GB on a
+     * monorepo of 80,000 tests. ParaTest does not hand it to its workers, which keep the one of php.ini.
+     */
+    public const string MEMORY_LIMIT = '3G';
 
     #[Override]
     protected function configure(): void
@@ -96,6 +104,7 @@ final class TestCommand extends WorkspaceCommand
             return self::INVALID;
         }
 
+        $php = [\PHP_BINARY, '-d', 'memory_limit='.self::MEMORY_LIMIT];
         $command = [$parallel ? $paratest : $root->path('vendor/bin/phpunit'), ...$processes];
         $configuration = new PhpUnitConfig($workspace, narrowed: $workspace->isNarrowed())->generated();
 
@@ -130,7 +139,7 @@ final class TestCommand extends WorkspaceCommand
         $environment = [...$this->testEnvironment(), self::VERBOSITY_VARIABLE => '0'];
 
         if ([] === $timezones) {
-            return $this->runner->run([...$command, ...$arguments], $root->dir, $environment)->exitCode;
+            return $this->runner->run([...$php, ...$command, ...$arguments], $root->dir, $environment)->exitCode;
         }
 
         $failed = [];
@@ -141,7 +150,7 @@ final class TestCommand extends WorkspaceCommand
             // ParaTest hands the setting to the PHP of each of its workers; PHPUnit sets it for itself.
             $setting = $parallel ? ["--passthru-php='-d' 'date.timezone=".$timezone."'"] : ['-d', 'date.timezone='.$timezone];
 
-            if (!$this->runner->run([$command[0], ...$setting, ...\array_slice($command, 1), ...$arguments], $root->dir, $environment)->successful()) {
+            if (!$this->runner->run([...$php, $command[0], ...$setting, ...\array_slice($command, 1), ...$arguments], $root->dir, $environment)->successful()) {
                 $failed[] = $timezone;
             }
         }

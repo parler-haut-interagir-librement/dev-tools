@@ -31,7 +31,7 @@ final readonly class Manifest
     public const array SECTIONS = [
         'paths', 'packages', 'phpstan', 'rector', 'cs', 'infection', 'deptrac', 'arkitect', 'docs', 'phpunit',
         'gates', 'psalm', 'fuzz', 'bench', 'bc', 'split', 'twig', 'js', 'unused', 'quiet', 'hotspots', 'status', 'apps',
-        'doctrine',
+        'doctrine', 'hygiene',
     ];
 
     /**

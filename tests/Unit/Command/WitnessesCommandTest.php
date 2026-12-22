@@ -12,15 +12,27 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(WitnessesCommand::class)]
 final class WitnessesCommandTest extends CommandTestCase
 {
-    public function testNoWitnesses(): void
+    public function testAnEmptyDirectoryOfWitnessesFails(): void
     {
         $root = $this->temporaryDirectory();
         $this->put($root.'/composer.json', '{"name": "phil/x"}');
+        $this->put($root.'/tests/Witnesses/PhpStan/README.md', '');
         $tester = $this->tester($root, 'witnesses');
 
-        self::assertSame(0, $tester->execute([]));
-        self::assertSame("No witnesses to check.\n", $tester->getDisplay());
+        self::assertSame(1, $tester->execute([]));
+        self::assertSame("The witness directories hold no PHP file: nothing was checked.\n", $tester->getDisplay());
         self::assertSame([], $this->runner->runs);
+    }
+
+    public function testAWorkspaceWithoutWitnessesChecksThoseOfThisPackage(): void
+    {
+        $root = $this->temporaryDirectory();
+        $this->put($root.'/composer.json', '{"name": "phil/x"}');
+        $tester = $this->tester($root, 'witnesses', [new ProcessResult(0, '{"files": []}')]);
+
+        self::assertSame(1, $tester->execute([]));
+        self::assertStringContainsString('SqlLiteral.php', $tester->getDisplay());
+        self::assertCount(1, $this->runner->runs);
     }
 
     public function testEveryWitnessIsStopped(): void

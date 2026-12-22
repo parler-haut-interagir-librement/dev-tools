@@ -218,6 +218,55 @@ final class InfectionCommandTest extends CommandTestCase
         self::assertSame([$root, $root, $root, $root], array_column($this->runner->runs, 'directory'));
     }
 
+    /**
+     * @return iterable<string, array{list<string>, non-empty-string}>
+     */
+    public static function narrowingPaths(): iterable
+    {
+        yield 'a member, the options kept' => [['--mutators=Plus', 'packages/slug'], ' --ignore-msi-with-no-mutations --mutators=Plus -- {root}/packages/slug/src/B.php'];
+        yield 'an absolute source directory' => [['{root}/packages/slug/src'], ' --ignore-msi-with-no-mutations -- {root}/packages/slug/src/B.php'];
+        yield 'two paths' => [['src', 'packages/slug/src'], ' --ignore-msi-with-no-mutations -- {root}/packages/slug/src/B.php {root}/src/A.php'];
+        yield 'a directory of tests stays an argument of Infection' => [['packages/slug/tests'], ' --ignore-msi-with-no-mutations packages/slug/tests -- {root}/packages/slug/src/B.php {root}/src/A.php'];
+        yield 'a directory beside the sources, of the same prefix, too' => [['packages/slug/src-other'], ' --ignore-msi-with-no-mutations packages/slug/src-other -- {root}/packages/slug/src/B.php {root}/src/A.php'];
+        yield 'a directory whose name starts that of a member, too' => [['packages/slu'], ' --ignore-msi-with-no-mutations packages/slu -- {root}/packages/slug/src/B.php {root}/src/A.php'];
+        yield 'a source symbol stays one too' => [['Differ::diff'], ' --ignore-msi-with-no-mutations Differ::diff -- {root}/packages/slug/src/B.php {root}/src/A.php'];
+    }
+
+    /**
+     * @param list<string>     $arguments
+     * @param non-empty-string $expected
+     */
+    #[DataProvider('narrowingPaths')]
+    public function testAPathNarrowsTheChangedFiles(array $arguments, string $expected): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/packages/slug/src-other/a.txt', '');
+        $this->put($root.'/packages/slu/a.txt', '');
+        $tester = $this->tester($root, 'infection', [new ProcessResult(0, "abc123\n"), new ProcessResult(0, "src/A.php\npackages/slug/src/B.php\n"), new ProcessResult(0), new ProcessResult(0)]);
+
+        self::assertSame(0, $tester->execute(['--changed' => 'main', 'arguments' => str_replace('{root}', $root, $arguments)]));
+        self::assertStringEndsWith($expected, str_replace($root, '{root}', $this->runner->commands()[3]));
+    }
+
+    public function testAPathOfOneFileKeepsThatFileOnly(): void
+    {
+        $root = $this->fixture('monorepo');
+        $this->put($root.'/src/A.php', '<?php');
+        $tester = $this->tester($root, 'infection', [new ProcessResult(0, "abc123\n"), new ProcessResult(0, "src/A.php\nsrc/A.phpt.php\n"), new ProcessResult(0), new ProcessResult(0)]);
+
+        self::assertSame(0, $tester->execute(['--changed' => 'main', 'arguments' => ['src/A.php']]));
+        self::assertStringEndsWith(' -- '.$root.'/src/A.php', $this->runner->commands()[3]);
+    }
+
+    public function testAPathWithoutAChangeMutatesNothing(): void
+    {
+        $root = $this->fixture('monorepo');
+        $tester = $this->tester($root, 'infection', [new ProcessResult(0, "abc123\n"), new ProcessResult(0, "src/A.php\n"), new ProcessResult(0)]);
+
+        self::assertSame(0, $tester->execute(['--changed' => 'main', 'arguments' => ['packages/slug']]));
+        self::assertSame("No source file changed since main: nothing to mutate.\n", $tester->getDisplay());
+    }
+
     public function testAnUntrackedFileAlone(): void
     {
         $root = $this->fixture('monorepo');
@@ -361,7 +410,8 @@ final class InfectionCommandTest extends CommandTestCase
         self::assertIsArray($config);
         self::assertSame(['directories' => [$root.'/packages/slug/src']], $config['source']);
         self::assertSame(['configDir' => $root.'/var/phil-dev/phpunit'], $config['phpUnit']);
-        self::assertSame('-d memory_limit=6G', $config['initialTestsPhpOptions']);
+        self::assertIsString($config['initialTestsPhpOptions']);
+        self::assertStringStartsWith('-d memory_limit=6G', $config['initialTestsPhpOptions']);
         $phpUnit = (string) file_get_contents($root.'/var/phil-dev/phpunit/phpunit.xml');
         self::assertStringContainsString('<directory>'.$root.'/packages/slug/tests</directory>', $phpUnit);
         self::assertStringNotContainsString($root.'/packages/slug-bundle/tests', $phpUnit);
