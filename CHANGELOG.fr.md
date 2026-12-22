@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=2dfe02c891ee1bf49e4a32946dfbe16435dfa4ccc5ccc19330fb7541e5defec3 -->
+<!-- phil-dev source-sha256=8f6fd8d2b20c2763ea1c1f20da0e63a319ca6f8934305999241e132a6da0b937 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -39,6 +39,13 @@ La prochaine version est la 0.9.0-alpha.
   de requêtes que son budget, et les donne par forme, la plus répétée d'abord. `QueryCountingMiddleware::register()`
   ajoute à un noyau de test le middleware DBAL qui compte. `doc/fr/testing.md` donne aussi les règles pour lire une liste
   avec Doctrine : une collection par jointure au plus, aucune sous `setMaxResults()`, et l'indication de lecture seule.
+- `ElapsedTimeRule` (`phil.elapsedTime`) : des heures, des minutes ou des secondes passées à `modify()` ou à
+  `DateInterval::createFromDateString()` sont fausses d'une heure autour d'un changement d'heure ; `add()` et `sub()`
+  avec un intervalle du constructeur ne le sont pas. Active pour tous les projets, sauf dans les tests ; témoin
+  `ElapsedTime.php`. Voir `doc/fr/quality-gates.md`.
+- `RegexEndAnchorRule` (`phil.regexEndAnchor`) : un motif ancré de `^` à `$` sans le modificateur `D` accepte un saut de
+  ligne final. Derrière l'interrupteur `phil.regexEndAnchors`, éteint dans `config/phpstan.neon`, allumé dans ce
+  paquet ; témoin `RegexEndAnchor.php`. Voir `doc/fr/quality-gates.md`.
 
 ### Modifié
 
@@ -58,6 +65,8 @@ La prochaine version est la 0.9.0-alpha.
 - `phil-dev merge-lot` efface les caches des noyaux de test du *worktree* après un rebasage qui a déplacé la branche : un
   conteneur compilé avant lui nommait des gabarits et des classes que le nouveau `main` avait retirés, et les tests
   échouaient.
+- Les noms, les versions, les URL et les options que lit ce paquet refusent un saut de ligne final, et une clé YAML qui
+  finit par un saut de ligne est mise entre guillemets.
 
 ## 0.8.0-alpha - 2026-12-18
 

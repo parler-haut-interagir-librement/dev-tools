@@ -11,7 +11,7 @@ namespace Phil\DevTools\Report;
  */
 final class ToolOutput
 {
-    private const string LINE = '{^(?<file>[^\s:][^:]*):(?<line>\d+)(?::\d+)?(?:\s+-\s+|\s+|:)(?<message>\S.*)$}';
+    private const string LINE = '{^(?<file>[^\s:][^:]*):(?<line>\d+)(?::\d+)?(?:\s+-\s+|\s+|:)(?<message>\S.*)$}D';
 
     /**
      * @return list<array{file: string, line: int, message: string}>

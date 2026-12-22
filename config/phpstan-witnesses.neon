@@ -17,6 +17,8 @@ rules:
     - Phil\DevTools\PhpStan\Rules\ArrayMergeInLoopRule
     - Phil\DevTools\PhpStan\Rules\SqlLiteralRule
     - Phil\DevTools\PhpStan\Rules\UtcInstantRule
+    - Phil\DevTools\PhpStan\Rules\ElapsedTimeRule
+    - Phil\DevTools\PhpStan\Rules\RegexEndAnchorRule
 
 parameters:
     level: 0

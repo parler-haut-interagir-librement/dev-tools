@@ -23,7 +23,7 @@ final class RecipeReader
         $lines = preg_split('/\R/', $yaml);
 
         foreach (false === $lines ? [] : $lines as $line) {
-            if (1 !== preg_match('/^( *)([A-Za-z0-9_.-]+):(?:[ \t]+(.*?))?[ \t]*$/', $line, $match)) {
+            if (1 !== preg_match('/^( *)([A-Za-z0-9_.-]+):(?:[ \t]+(.*?))?[ \t]*\z/', $line, $match)) {
                 continue;
             }
 

@@ -99,7 +99,7 @@ final class MergeLotCommand extends WorkspaceCommand
         $report->summarize('gates', []);
         $report->summarize('merge_commit', null);
 
-        if (!\is_string($branch) || !\is_string($main) || !$this->isBranchName($branch) || !$this->isBranchName($main) || 1 !== preg_match('/^[^\x00-\x1f\x7f]+$/', $lot)) {
+        if (!\is_string($branch) || !\is_string($main) || !$this->isBranchName($branch) || !$this->isBranchName($main) || 1 !== preg_match('/^[^\x00-\x1f\x7f]+$/D', $lot)) {
             return $this->fail($report, MergeFailure::Usage, 'The branch, the main branch and the lot must be plain names.');
         }
 
@@ -467,12 +467,12 @@ final class MergeLotCommand extends WorkspaceCommand
         $result = $this->git(['rev-parse', '--verify', '--quiet', $reference.'^{commit}'], $directory);
         $sha = trim($result->output);
 
-        return $result->successful() && 1 === preg_match('/^[0-9a-f]{40,64}$/', $sha) ? $sha : null;
+        return $result->successful() && 1 === preg_match('/^[0-9a-f]{40,64}$/D', $sha) ? $sha : null;
     }
 
     private function isBranchName(string $name): bool
     {
-        return 1 === preg_match('#^[A-Za-z0-9_][A-Za-z0-9._/-]*$#', $name) && !str_contains($name, '..') && !str_ends_with($name, '/') && !str_ends_with($name, '.lock');
+        return 1 === preg_match('#^[A-Za-z0-9_][A-Za-z0-9._/-]*$#D', $name) && !str_contains($name, '..') && !str_ends_with($name, '/') && !str_ends_with($name, '.lock');
     }
 
     private function stop(Report $report, MergeFailure $failure, string $message): MergeFailure

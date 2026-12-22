@@ -226,6 +226,7 @@ final class SkeletonWriterTest extends TestCase
         yield 'capitals' => ['Phil/Geo'];
         yield 'something before' => ['-phil/geo'];
         yield 'something after' => ['phil/geo extra'];
+        yield 'a final line feed' => ["phil/geo\n"];
     }
 
     #[DataProvider('wrongRequires')]

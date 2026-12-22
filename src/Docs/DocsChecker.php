@@ -212,7 +212,7 @@ final readonly class DocsChecker
                 continue;
             }
 
-            if (null === $width && null !== $previous && 1 === preg_match('/^\s*\|[-:| ]+\|?\s*$/', $line)) {
+            if (null === $width && null !== $previous && 1 === preg_match('/^\s*\|[-:| ]+\|?\s*\z/', $line)) {
                 $width = $this->cells($previous);
             }
 
@@ -384,7 +384,7 @@ final readonly class DocsChecker
         $added = false;
 
         foreach ($lines as $number => $line) {
-            if (1 !== preg_match('/^###\s+(.+?)\s*$/', $line, $heading)) {
+            if (1 !== preg_match('/^###\s+(.+?)\s*\z/', $line, $heading)) {
                 continue;
             }
 

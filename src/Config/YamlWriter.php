@@ -64,7 +64,7 @@ final class YamlWriter
 
     private static function key(string $key): string
     {
-        return 1 === preg_match('/^[A-Za-z_][A-Za-z0-9_.-]*$/', $key) ? $key : self::quote($key);
+        return 1 === preg_match('/^[A-Za-z_][A-Za-z0-9_.-]*$/D', $key) ? $key : self::quote($key);
     }
 
     private static function scalar(mixed $value): string

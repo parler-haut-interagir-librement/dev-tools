@@ -36,7 +36,7 @@ final readonly class StagedHygiene
     /**
      * The names of files that hold secrets: the local values of Symfony's `.env` and their dump, certificates and keys.
      */
-    private const string SECRET_FILE = '/^(?:\.env(?:\.[^.]+)?\.local(?:\.php)?|id_(?:rsa|dsa|ecdsa|ed25519)|.+\.(?:pem|key|p12|pfx))$/i';
+    private const string SECRET_FILE = '/^(?:\.env(?:\.[^.]+)?\.local(?:\.php)?|id_(?:rsa|dsa|ecdsa|ed25519)|.+\.(?:pem|key|p12|pfx))$/iD';
 
     /**
      * A marker git leaves in a file whose merge conflicts, at the start of a line: `<<<<<<< ours`, `>>>>>>> theirs`.

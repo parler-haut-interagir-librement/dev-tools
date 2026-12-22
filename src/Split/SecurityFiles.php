@@ -84,7 +84,7 @@ final class SecurityFiles
      */
     public static function gitHubRepository(string $url): ?array
     {
-        if (1 !== preg_match('#^(?:git@github\.com:|ssh://git@github\.com/|https://github\.com/)([A-Za-z0-9-]+)/([A-Za-z0-9._-]+?)(?:\.git)?/?$#', $url, $parts)) {
+        if (1 !== preg_match('#^(?:git@github\.com:|ssh://git@github\.com/|https://github\.com/)([A-Za-z0-9-]+)/([A-Za-z0-9._-]+?)(?:\.git)?/?$#D', $url, $parts)) {
             return null;
         }
 

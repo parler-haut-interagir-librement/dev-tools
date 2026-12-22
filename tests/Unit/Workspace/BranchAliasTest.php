@@ -22,6 +22,7 @@ final class BranchAliasTest extends TestCase
         yield 'a major only' => ['1.x-dev'];
         yield 'text around it' => [' 0.9.x-dev'];
         yield 'text after it' => ['0.9.x-dev '];
+        yield 'a final line feed' => ["0.9.x-dev\n"];
         yield 'empty' => [''];
     }
 

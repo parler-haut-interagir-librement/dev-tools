@@ -32,6 +32,7 @@
 | `PhpStan\Rules\ClassNameMustEndWithComponentRule` | The PHPStan rule on the names of Twig and Live Components; see [below](#phpstan-rules). |
 | `PhpStan\Rules\PsrLogContextRule` | The PHPStan rule on the message and context of PSR-3 logger calls; see [below](#phpstan-rules). |
 | `PhpStan\Rules\DoctrineMappingTypeRule`, `HmacSecretKeyRule`, `ChainedAssignmentRule`, `InheritedPropertyRedeclarationRule`, `ArrayMergeInLoopRule`, `LoopAssignmentFinder` | The PHPStan rules on Doctrine mappings, HMAC keys, chained assignments, properties declared again and merges in loops; see [below](#phpstan-rules). |
+| `PhpStan\Rules\ElapsedTimeRule`, `RegexEndAnchorRule` | The PHPStan rules on the hours, minutes and seconds added to a date, and on the patterns that accept a final line feed, the second behind the `phil.regexEndAnchors` switch; see [below](#phpstan-rules). |
 | `PhpStan\Rules\SqlLiteralRule` | The PHPStan rule on the SQL and DQL given to Doctrine, behind the `phil.sqlLiteral` switch; see [below](#phpstan-rules). |
 | `PhpStan\Rules\UtcInstantRule` | The PHPStan rule that stores each instant as `datetime_utc_immutable`, behind the `phil.utcInstants` switch; see [below](#phpstan-rules). |
 | `PhpStan\SprintfLiteralStringExtension` | The type of `sprintf()` of literal arguments: a `literal-string`. |
@@ -99,6 +100,8 @@ else at run time, and read attributes and names as written, without loading thei
 | `ChainedAssignmentRule` | `phil.chainedAssignment` | A chained assignment neither gives one new object to several targets nor passes on the value written to a property with a `set` hook. |
 | `InheritedPropertyRedeclarationRule` | `phil.propertyRedeclaration` | A class does not declare again a property a parent declares `private` or `static`. |
 | `ArrayMergeInLoopRule` | `phil.arrayMergeInLoop` | A loop does not merge an array into itself with `array_merge()` or `array_merge_recursive()`. |
+| `ElapsedTimeRule` | `phil.elapsedTime` | Hours, minutes and seconds are added to a date with `add()` or `sub()` and an interval of the constructor, never with `modify()` or `DateInterval::createFromDateString()`. |
+| `RegexEndAnchorRule` | `phil.regexEndAnchor` | A pattern anchored from `^` to `$` carries the modifier `D`, or ends with `\z`; off until a project sets `phil.regexEndAnchors`. |
 | `UtcInstantRule` | `phil.utcInstant` | Doctrine is never told `datetime_immutable` or `datetimetz_immutable`, by constant, by name or by a `#[Column]` without a type on a `\DateTimeImmutable`: an instant is `datetime_utc_immutable`; off until a project sets `phil.utcInstants`. |
 | `SqlLiteralRule` | `phil.sqlLiteral` | The SQL or DQL given to a connection, an entity manager or a query builder of Doctrine is a literal string, an integer, a class string, null, an expression object or a case of `SortDirection`, or a string put together from those and from the SQL Doctrine writes (`getSQL()`, a quoted identifier, a name of the mapping, the SQL of a platform), by concatenation, `sprintf()` or `implode()`; off until a project sets `phil.sqlLiteral`. |
 

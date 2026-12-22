@@ -42,7 +42,7 @@ final readonly class FrenchDictionary
         $dependencies = \is_array($data) ? $data['devDependencies'] ?? null : null;
         $version = \is_array($dependencies) ? $dependencies[self::PACKAGE] ?? null : null;
 
-        if (!\is_string($version) || 1 !== preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+        if (!\is_string($version) || 1 !== preg_match('/^\d+\.\d+\.\d+$/D', $version)) {
             throw new InvalidManifest(\sprintf('%s pins %s at an exact version in its devDependencies.', $manifest, self::PACKAGE));
         }
 

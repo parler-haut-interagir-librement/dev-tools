@@ -148,7 +148,7 @@ final class SplitCommand extends WorkspaceCommand
         $lines = array_values(array_filter(array_map(trim(...), explode("\n", $result->output)), static fn (string $line): bool => '' !== $line));
         $sha = [] === $lines ? '' : $lines[\count($lines) - 1];
 
-        return $result->successful() && 1 === preg_match('/^[0-9a-f]{40}$/', $sha) ? $sha : null;
+        return $result->successful() && 1 === preg_match('/^[0-9a-f]{40}\z/', $sha) ? $sha : null;
     }
 
     /**

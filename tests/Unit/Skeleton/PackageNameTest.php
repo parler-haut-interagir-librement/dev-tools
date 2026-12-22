@@ -53,6 +53,7 @@ final class PackageNameTest extends TestCase
         yield 'capitals' => ['phil/Slug', false, 'is not a package name'];
         yield 'leading text' => ['x/phil/slug', false, 'is not a package name'];
         yield 'trailing dash' => ['phil/slug-', false, 'is not a package name'];
+        yield 'a final line feed' => ["phil/slug\n", false, 'is not a package name'];
         yield 'other vendor' => ['acme/slug', false, 'The vendor "acme" is not one of phil, tilttek.'];
         yield 'bundle alone' => ['phil/bundle', false, 'A bundle needs a name before "-bundle".'];
         yield 'bundle alone, with the option' => ['phil/bundle', true, 'A bundle needs a name before "-bundle".'];

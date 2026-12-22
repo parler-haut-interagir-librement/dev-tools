@@ -49,6 +49,11 @@ final class YamlWriterTest extends TestCase
             YAML, $yaml);
     }
 
+    public function testAKeyWithAFinalLineFeedIsQuoted(): void
+    {
+        self::assertStringContainsString("'key\n': true", YamlWriter::write(["key\n" => true], "One\n"));
+    }
+
     public function testWithoutAHeader(): void
     {
         self::assertSame("a: 'b'\n", YamlWriter::write(['a' => 'b']));

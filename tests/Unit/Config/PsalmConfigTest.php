@@ -136,6 +136,7 @@ final class PsalmConfigTest extends TestCase
         yield 'a list' => ["['src/X.php']", 'psalm.suppress of phil/x maps an issue type, such as TaintedHtml, to a list of paths.'];
         yield 'an issue type in lower case' => ["['taintedHtml' => ['src/X.php']]", 'psalm.suppress of phil/x maps an issue type, such as TaintedHtml, to a list of paths.'];
         yield 'an issue type that is not a word' => ["['Tainted Html' => ['src/X.php']]", 'psalm.suppress of phil/x maps an issue type, such as TaintedHtml, to a list of paths.'];
+        yield 'an issue type with a line feed' => ['["TaintedHtml\\n" => [\'src/X.php\']]', 'psalm.suppress of phil/x maps an issue type, such as TaintedHtml, to a list of paths.'];
         yield 'a path alone' => ["['TaintedHtml' => 'src/X.php']", 'psalm.suppress of phil/x maps an issue type, such as TaintedHtml, to a list of paths.'];
         yield 'something else than a path' => ["['TaintedHtml' => [1]]", 'psalm.suppress.TaintedHtml of phil/x must list paths.'];
     }

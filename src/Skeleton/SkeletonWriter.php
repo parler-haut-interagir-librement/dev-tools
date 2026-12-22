@@ -178,7 +178,7 @@ final readonly class SkeletonWriter
         $constraints = [];
 
         foreach ($requires as $require) {
-            if (1 !== preg_match('#^([a-z0-9][a-z0-9_.-]*/[a-z0-9][a-z0-9_.-]*)(?::(\S+))?$#', $require, $parts)) {
+            if (1 !== preg_match('#^([a-z0-9][a-z0-9_.-]*/[a-z0-9][a-z0-9_.-]*)(?::(\S+))?$#D', $require, $parts)) {
                 throw new InvalidPackageName(\sprintf('"%s" is not a package to require, such as phil/geo or symfony/uid:^8.2.', $require));
             }
 

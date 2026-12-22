@@ -402,7 +402,7 @@ final class CheckPackagesCommand extends WorkspaceCommand
         $idle = [];
 
         foreach (\is_array($requires) ? array_keys($requires) : [] as $name) {
-            if (\is_string($name) && 1 === preg_match('{^symfony/polyfill-php([1-9])(\d)$}', $name, $match) && $match[1] * 10000 + $match[2] * 100 <= $versionId) {
+            if (\is_string($name) && 1 === preg_match('{^symfony/polyfill-php([1-9])(\d)$}D', $name, $match) && $match[1] * 10000 + $match[2] * 100 <= $versionId) {
                 $idle[] = $name;
             }
         }

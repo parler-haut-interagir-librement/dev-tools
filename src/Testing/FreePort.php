@@ -96,7 +96,7 @@ final class FreePort
 
         $value = trim($value);
 
-        if (1 !== preg_match('/^[1-9]\d{0,4}$/', $value) || (int) $value > self::HIGHEST) {
+        if (1 !== preg_match('/^[1-9]\d{0,4}\z/', $value) || (int) $value > self::HIGHEST) {
             throw new InvalidPort(\sprintf('%s must be a port from 1 to %d, not "%s".', $variable, self::HIGHEST, $value));
         }
 

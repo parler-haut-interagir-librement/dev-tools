@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=db1d9a4ddf0ae8e766a20644b3ec9c6d292aa30b437e5ad4ae9fe56ab2afc323 -->
+<!-- phil-dev source-sha256=0d1913189aebb32316df688e8d69d6d095f3135dced134884601c7335cf8ad02 -->
 # Référence
 
 | Type | Rôle |
@@ -33,6 +33,7 @@
 | `PhpStan\Rules\ClassNameMustEndWithComponentRule` | La règle PHPStan sur les noms des Twig Components et des Live Components ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\PsrLogContextRule` | La règle PHPStan sur le message et le contexte des appels à un journaliseur PSR-3 ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\DoctrineMappingTypeRule`, `HmacSecretKeyRule`, `ChainedAssignmentRule`, `InheritedPropertyRedeclarationRule`, `ArrayMergeInLoopRule`, `LoopAssignmentFinder` | Les règles PHPStan sur les mappings Doctrine, les clés HMAC, les affectations en chaîne, les propriétés déclarées de nouveau et les fusions dans les boucles ; voir [plus bas](#les-règles-phpstan). |
+| `PhpStan\Rules\ElapsedTimeRule`, `RegexEndAnchorRule` | Les règles PHPStan sur les heures, les minutes et les secondes ajoutées à une date, et sur les motifs qui acceptent un saut de ligne final, la seconde derrière l'interrupteur `phil.regexEndAnchors` ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\SqlLiteralRule` | La règle PHPStan sur le SQL et le DQL donnés à Doctrine, derrière l'interrupteur `phil.sqlLiteral` ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\Rules\UtcInstantRule` | La règle PHPStan qui stocke chaque instant en `datetime_utc_immutable`, derrière l'interrupteur `phil.utcInstants` ; voir [plus bas](#les-règles-phpstan). |
 | `PhpStan\SprintfLiteralStringExtension` | Le type de `sprintf()` d'arguments littéraux : un `literal-string`. |
@@ -101,6 +102,8 @@ leurs classes.
 | `ChainedAssignmentRule` | `phil.chainedAssignment` | Une affectation en chaîne ne donne pas un même nouvel objet à plusieurs cibles et ne transmet pas la valeur écrite dans une propriété dotée d'un hook `set`. |
 | `InheritedPropertyRedeclarationRule` | `phil.propertyRedeclaration` | Une classe ne déclare pas de nouveau une propriété qu'un parent déclare `private` ou `static`. |
 | `ArrayMergeInLoopRule` | `phil.arrayMergeInLoop` | Une boucle ne fusionne pas un tableau dans lui-même avec `array_merge()` ou `array_merge_recursive()`. |
+| `ElapsedTimeRule` | `phil.elapsedTime` | Des heures, des minutes et des secondes s'ajoutent à une date avec `add()` ou `sub()` et un intervalle du constructeur, jamais avec `modify()` ni `DateInterval::createFromDateString()`. |
+| `RegexEndAnchorRule` | `phil.regexEndAnchor` | Un motif ancré de `^` à `$` porte le modificateur `D`, ou finit par `\z` ; éteinte tant qu'un projet n'allume pas `phil.regexEndAnchors`. |
 | `UtcInstantRule` | `phil.utcInstant` | On ne donne jamais à Doctrine `datetime_immutable` ni `datetimetz_immutable`, par constante, par nom ou par une `#[Column]` sans type sur un `\DateTimeImmutable` : un instant est `datetime_utc_immutable` ; éteinte tant qu'un projet ne règle pas `phil.utcInstants`. |
 | `SqlLiteralRule` | `phil.sqlLiteral` | Le SQL ou le DQL donné à une connexion, un gestionnaire d'entités ou un constructeur de requêtes de Doctrine est une chaîne littérale, un entier, une *class-string*, null, un objet d'expression ou un cas de `SortDirection`, ou une chaîne assemblée de ceux-là et du SQL qu'écrit Doctrine (`getSQL()`, un identifiant entre guillemets, un nom de la correspondance, le SQL d'une plateforme), par concaténation, `sprintf()` ou `implode()` ; éteinte tant qu'un projet ne règle pas `phil.sqlLiteral`. |
 

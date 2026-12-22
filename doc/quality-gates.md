@@ -313,6 +313,39 @@ n² copies. The parts are collected and merged once after the loop, `array_merge
 closure or a function inside the loop is not looked at, since the loop does not run it. The witness is
 `ArrayMergeInLoop.php`.
 
+### Elapsed time is added with an interval
+
+In a timezone that changes its clocks, `modify()` moves the hands and reads the timezone again. `+30 minutes` from
+1:30 on the night the clocks go back lasts an hour and a half, `-1 second` from the second 1:00 goes back an hour and a
+second, and `+2 hours` across the spring change lasts one: a deadline, a lease or the life of a token is an hour off.
+A clock in UTC hides it, and an application sets `date.timezone`.
+
+`ElapsedTimeRule` reports `phil.elapsedTime` on hours, minutes or seconds given to the `modify()` of a date, or to
+`DateInterval::createFromDateString()`, whose intervals behave the same. It reads a constant, a concatenation, an
+interpolated string, the format of a `sprintf()` and the two sides of a ternary. An interval of the constructor lasts
+what it says:
+
+```php
+$expiresAt = $now->add(new DateInterval(\sprintf('PT%dS', $seconds)));
+$since = $now->sub(new DateInterval('PT24H'));
+```
+
+`PT-5S` is refused: a number of seconds that may be negative goes through `setTimestamp()`, which drops the fraction of
+a second, or picks `add()` or `sub()` by its sign. Days, weeks and months move on the calendar and stay with `modify()`;
+a time of day is set with `setTime()`. The shared configuration leaves the tests out: they move a clock they set
+themselves. The witness is `ElapsedTime.php`.
+
+### A pattern anchored to the end refuses a final line feed
+
+Without the modifier `D`, `$` also matches before a final line feed: `/^[a-z]+$/` accepts `"abc\n"`, which then goes
+into an identifier, a header or a file name. `RegexEndAnchorRule` reports `phil.regexEndAnchor` on a pattern that starts
+with `^` and ends with `$` without `D`: given to a `preg_*()` function or to the `Regex` constraint of Symfony, alone or
+in an array, or held by a class constant. A pattern put together by concatenation is read from its two ends. `\z` is
+accepted, and so is the modifier `m`, with which `$` is the end of a line.
+
+The rule waits behind the switch `phil.regexEndAnchors`, off in `config/phpstan.neon`; a project turns it on once its
+patterns carry `D`, with no baseline. This package keeps it on for itself. The witness is `RegexEndAnchor.php`.
+
 ### A query is built from literal strings
 
 `SqlLiteralRule` reports `phil.sqlLiteral` on SQL or DQL given to Doctrine that is not a literal string. It looks at
