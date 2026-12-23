@@ -9,7 +9,25 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ## Unreleased
 
-The next version is 0.9.0-alpha.
+The next version is 0.10.0-alpha.
+
+### Added
+
+- `BenchAnnotationToAttributeRector`, in the shared Rector configuration: the annotations of PHPBench in the classes named
+  `*Bench` become attributes of phil/bench, which refuses them. See `doc/benchmarks.md`.
+
+### Changed
+
+- **Break.** `phil-dev bench` runs phil/bench, in `vendor/` or in `vendor-bin/bench`, and no longer PHPBench: without
+  phil/bench, the command fails and says what to install. The threshold of `--compare` is 5 % by default, it was 10. See
+  `doc/benchmarks.md`.
+
+### Removed
+
+- `config/phpbench.json`, and the `phpbench.json` and `vendor-bin/phpbench` that `phil-dev init` wrote: PHPBench requires
+  `doctrine/annotations`, which is abandoned.
+
+## 0.9.0-alpha - 2026-12-22
 
 ### Added
 
@@ -44,26 +62,19 @@ The next version is 0.9.0-alpha.
 - `RegexEndAnchorRule` (`phil.regexEndAnchor`): a pattern anchored from `^` to `$` without the modifier `D` accepts a
   final line feed. Behind the switch `phil.regexEndAnchors`, off in `config/phpstan.neon`, on in this package; witness
   `RegexEndAnchor.php`. See `doc/quality-gates.md`.
-- `BenchAnnotationToAttributeRector`, in the shared Rector configuration: the annotations of PHPBench in the classes named
-  `*Bench` become attributes of phil/bench, which refuses them. See `doc/benchmarks.md`.
 
 ### Changed
 
-- `phil-dev bench` runs phil/bench, in `vendor/` or in `vendor-bin/bench`, in place of PHPBench, and keeps its options:
+- `phil-dev bench` runs phil/bench where it is installed, in `vendor/` or in `vendor-bin/bench`, and keeps its options:
   the baseline goes to `var/bench`, and `--compare` fails on more SQL queries, or on a slowdown above the threshold that
-  the Mann-Whitney test tells from the noise. The threshold is 5 % by default, it was 10. A path after `--` replaces the
-  `tests/` directories. Without phil/bench, the command fails and says what to install. See `doc/benchmarks.md`.
+  the Mann-Whitney test tells from the noise. A path after `--` replaces the `tests/` directories. Without phil/bench,
+  PHPBench runs as before. See `doc/benchmarks.md`.
 - `phil-dev test` starts ParaTest, or PHPUnit without it, with a `memory_limit` of 3 GB; the workers of ParaTest keep the
   one of `php.ini`. The suite of a monorepo of 80,000 tests ran out of 1 GB after its last test.
 - `phil-dev witnesses` checks the witnesses of this package in a workspace that has none, instead of passing without
   checking anything, and fails when a witness directory holds no PHP file.
 - `phil.doctrineMutableDate` also reports `datetime_utc` (`Types::DATETIME_UTC_MUTABLE`), the mutable UTC type, and
   proposes `Types::DATETIME_UTC_IMMUTABLE`.
-
-### Removed
-
-- `config/phpbench.json`, and the `phpbench.json` and `vendor-bin/phpbench` that `phil-dev init` wrote: PHPBench requires
-  `doctrine/annotations`, which is abandoned.
 
 ### Fixed
 
