@@ -3,6 +3,9 @@
         "php": ">=8.5",
         "icanhazstring/composer-unused": "^0.9.8"
     },
+    "conflict": {
+        "symfony/serializer": "<8.2.2"
+    },
     "config": {
         "sort-packages": true
     }

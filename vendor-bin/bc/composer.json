@@ -3,6 +3,9 @@
         "php": ">=8.5",
         "roave/backward-compatibility-check": "^8.27"
     },
+    "conflict": {
+        "composer/composer": "<2.11.4"
+    },
     "config": {
         "sort-packages": true
     }
