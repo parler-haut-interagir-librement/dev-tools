@@ -4,6 +4,9 @@
         "twigstan/twigstan": "^0.2.3",
         "vincentlanglet/twig-cs-fixer": "^4.1"
     },
+    "conflict": {
+        "nette/php-generator": "<4.2.5"
+    },
     "config": {
         "sort-packages": true
     }
