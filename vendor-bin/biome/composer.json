@@ -3,6 +3,9 @@
         "php": ">=8.5",
         "kocal/biome-js-bundle": "^2.1"
     },
+    "conflict": {
+        "symfony/http-client": "<8.2.2"
+    },
     "config": {
         "sort-packages": true
     }
