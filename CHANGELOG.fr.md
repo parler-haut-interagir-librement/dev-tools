@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=a37b69fb0ec02b4e42f6e730885138bce7e7aa9a0ed2aa9db65910c89fc3d707 -->
+<!-- phil-dev source-sha256=10d65440e13c03294bafadccbdec6d5feea9570b162b6668db5dd5dbf9883e9d -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -8,9 +8,7 @@ Tous les changements notables de `phil/dev-tools` sont consignés dans ce fichie
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/), et les versions suivent le
 [versionnage sémantique](https://semver.org/).
 
-## Non publié
-
-La prochaine version est la 0.10.0-alpha.
+## 0.10.0-alpha - 2026-12-26
 
 ### Ajouté
 
