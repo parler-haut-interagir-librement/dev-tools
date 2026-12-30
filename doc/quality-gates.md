@@ -482,6 +482,9 @@ The classes with `#[AsCommandHandler]` or `#[AsQueryHandler]`, the handlers of `
 `RemoveEmptyClassMethodRector` and `RemoveUnusedPublicMethodParameterRector`: the bus passes the message, whether the
 handler reads it or not. The report may name those files as skips the rules would not have needed.
 
+Once the project requires [`phil/rector`](https://github.com/parler-haut-interagir-librement/rector), the configuration
+takes its rules: after an update of a PHIL package, `composer rector:fix` renames what the new version renamed.
+
 One rule is this package's own: `BenchAnnotationToAttributeRector` writes the annotations of PHPBench as attributes of
 phil/bench; see [Benchmarks](benchmarks.md#from-phpbench).
 
