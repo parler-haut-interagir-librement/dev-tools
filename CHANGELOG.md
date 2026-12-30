@@ -7,6 +7,13 @@ All notable changes to `phil/dev-tools` will be documented in this file.
 Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- The shared Rector configuration takes the rules of `phil/rector`, which upgrade a project from one version of a PHIL
+  package to the next, once the project requires it. See `doc/quality-gates.md`.
+
 ## 0.10.0-alpha - 2026-12-26
 
 ### Added

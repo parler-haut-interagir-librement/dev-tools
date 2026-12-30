@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Phil\DevTools\Config\Tooling;
 use Phil\DevTools\Rector\BenchAnnotationToAttributeRector;
+use Phil\Rector\PhilSetList;
 use Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector;
 use Rector\Config\RectorConfig;
 use Rector\Configuration\RectorConfigBuilder;
@@ -60,6 +61,8 @@ return static function (string $root): RectorConfigBuilder {
             symfonyCodeQuality: true,
         )
         ->withAttributesSets(symfony: true)
+        // The renames of the PHIL packages, each from the installed version it is for, once the project has phil/rector.
+        ->withSets(class_exists(PhilSetList::class) ? [PhilSetList::COMPOSER_BASED] : [])
         ->withRules([BenchAnnotationToAttributeRector::class])
         ->withImportNames(importShortClasses: false)
         ->withCache($root.'/var/rector')

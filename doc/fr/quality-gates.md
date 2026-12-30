@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=8b3e0e93afb5ab082a10a799e4e253c4afaa10277bc1948499974557aa1a5ac0 -->
+<!-- phil-dev source-sha256=0341cf68258bd170276fc57b514890d0ebee142de315ed06c1113ef08325230d -->
 # Les portes de qualité
 
 `composer gates` les exécute dans cet ordre, celui d'une tâche d'intégration continue : l'analyse des dépendances, les
@@ -501,6 +501,10 @@ fait rien échouer.
 Les classes qui portent `#[AsCommandHandler]` ou `#[AsQueryHandler]`, les gestionnaires de `phil/ddd-bundle`, échappent à
 `RemoveEmptyClassMethodRector` et à `RemoveUnusedPublicMethodParameterRector` : le bus passe le message, que le
 gestionnaire le lise ou non. Le rapport peut nommer ces fichiers comme des exclusions dont les règles n'avaient pas besoin.
+
+Dès que le projet exige [`phil/rector`](https://github.com/parler-haut-interagir-librement/rector), la configuration
+prend ses règles : après la mise à jour d'un paquet PHIL, `composer rector:fix` renomme ce que la nouvelle version a
+renommé.
 
 Une règle est propre à ce paquet : `BenchAnnotationToAttributeRector` écrit les annotations de PHPBench en attributs de
 phil/bench ; voir [Les bancs d'essai](benchmarks.md#depuis-phpbench).
