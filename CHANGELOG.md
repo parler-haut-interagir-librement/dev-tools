@@ -14,6 +14,13 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 - The shared Rector configuration takes the rules of `phil/rector`, which upgrade a project from one version of a PHIL
   package to the next, once the project requires it. See `doc/quality-gates.md`.
 
+### Fixed
+
+- `phil-dev merge-lot` also removes the temporary directories the tests of the worktree left under `/tmp`, once the
+  worktree is removed. See `doc/workflow.md`.
+- `phil-dev check-packages` removes the copy of a package when a step throws, and the copies left by a run that was
+  killed. See `doc/commands.md`.
+
 ## 0.10.0-alpha - 2026-12-26
 
 ### Added

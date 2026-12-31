@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=85d8ed72fab529c08075a982e6196fc3b5f368a78677e660ba54c5e1f32e30c7 -->
+<!-- phil-dev source-sha256=bea56f0fcb640892824969cbac37e7fa719b9c9a9d8c278c61f95a503ea413d0 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -14,6 +14,13 @@ Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachang
 
 - La configuration Rector partagée prend les règles de `phil/rector`, qui font passer un projet d'une version d'un paquet
   PHIL à la suivante, dès que le projet l'exige. Voir `doc/fr/quality-gates.md`.
+
+### Corrigé
+
+- `phil-dev merge-lot` retire aussi les dossiers temporaires que les tests du *worktree* ont laissés sous `/tmp`, une
+  fois le *worktree* retiré. Voir `doc/fr/workflow.md`.
+- `phil-dev check-packages` retire la copie d'un paquet quand une étape lance une exception, et les copies laissées par
+  une exécution tuée. Voir `doc/fr/commands.md`.
 
 ## 0.10.0-alpha - 2026-12-26
 

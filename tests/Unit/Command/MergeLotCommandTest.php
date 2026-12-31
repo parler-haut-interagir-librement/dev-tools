@@ -140,6 +140,35 @@ final class MergeLotCommandTest extends TestCase
         }
     }
 
+    #[MaximumDuration(5000)]
+    public function testTheTemporaryDirectoriesOfTheTestsGoWithTheWorktree(): void
+    {
+        $this->lotRepository();
+        [$caches, $kept] = $this->testCaches();
+        $lock = $caches[0].'.lock';
+        $this->put($lock, $this->worktree);
+
+        try {
+            [$status, $display] = $this->mergeLot(['branch' => 'b/r1-lot']);
+
+            self::assertSame(0, $status, $display);
+            self::assertDirectoryDoesNotExist($this->worktree);
+            self::assertFileDoesNotExist($lock);
+
+            foreach ($caches as $cache) {
+                self::assertDirectoryDoesNotExist($cache);
+            }
+
+            self::assertDirectoryExists($kept);
+        } finally {
+            $this->removeDirectories([...$caches, $kept]);
+
+            if (is_file($lock)) {
+                unlink($lock);
+            }
+        }
+    }
+
     /**
      * @return array{non-empty-list<string>, string} the caches of the worktree under /tmp, then one of another checkout
      */

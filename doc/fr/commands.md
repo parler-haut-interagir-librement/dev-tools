@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=7c165d0d226ae678bfd6e4fcd1ba2ba33ee68b281ccb3a07bb23774559740e67 -->
+<!-- phil-dev source-sha256=b98c3beebea5a544f697cd7e6fe50664b8fb27c74c1d9b2b7f79da835622169d -->
 # Les commandes
 
 `phil-dev` s'exécute depuis la racine d'un paquet ou d'un monodépôt ; `PHIL_DEV_ROOT` nomme une autre racine. Chaque
@@ -187,13 +187,14 @@ racine et sur chaque autre dépôt de chemin du `composer.json` de la racine —
 exigent les paquets —, son URL rendue absolue, tous copiés, pas liés ; l'installe, exécute
 `composer-dependency-analyser` avec la propre configuration du paquet, puis PHPUnit avec la propre configuration du
 paquet quand il en a une, sinon `phpunit --no-configuration tests`. Un échec est signalé et le paquet suivant est
-vérifié. `--keep` garde les copies. Les tests de chaque copie s'exécutent avec `TMPDIR` dans la copie, et avec
-`PHIL_DEV_BROWSER_PORT` et `PHIL_DEV_DRIVER_PORT` fixés à deux ports trouvés libres, qu'une suite navigateur lit par
-`FreePort` (voir [Les tests](testing.md#les-ports-libres)) pour son serveur web et son pilote : deux paquets vérifiés en
-même temps ne se disputent jamais un port fixe. `COMPOSER_ROOT_VERSION` est l'alias de branche du paquet
-(`0.1.x-dev`) : la copie n'a pas de git pour dire sa version, et un paquet frère qu'exigent ses tests peut l'exiger en
-retour. Une `PHIL_TEST_MYSQL_URL` ou une `PHIL_TEST_POSTGRESQL_URL` permanente donne à chaque copie une base à
-elle : voir [Vrais serveurs](services.md#une-base-par-paquet).
+vérifié. La copie est ensuite retirée, et celles qu'a laissées une exécution tuée le sont par la suivante ; `--keep`
+garde les copies. Les tests de chaque copie s'exécutent avec `TMPDIR` dans la copie, et avec `PHIL_DEV_BROWSER_PORT` et
+`PHIL_DEV_DRIVER_PORT` fixés à deux ports trouvés libres, qu'une suite navigateur lit par `FreePort` (voir [Les
+tests](testing.md#les-ports-libres)) pour son serveur web et son pilote : deux paquets vérifiés en même temps ne se
+disputent jamais un port fixe. `COMPOSER_ROOT_VERSION` est l'alias de branche du paquet (`0.1.x-dev`) : la copie n'a pas
+de git pour dire sa version, et un paquet frère qu'exigent ses tests peut l'exiger en retour. Une `PHIL_TEST_MYSQL_URL`
+ou une `PHIL_TEST_POSTGRESQL_URL` permanente donne à chaque copie une base à elle : voir [Vrais
+serveurs](services.md#une-base-par-paquet).
 
 Dans un monodépôt, chaque contrainte que le `require` ou le `require-dev` de la racine pose sur un membre doit accepter
 l'alias de branche du membre : la racine qui demande `^0.8@dev` de `phil/ux-kit` quand son alias est `0.9.x-dev` fait

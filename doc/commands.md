@@ -182,13 +182,14 @@ and `composer.lock`, gives the copy a path repository on each glob of the root's
 repository of the root's `composer.json` — a neighbouring monorepo whose packages the members require —, its URL made
 absolute, all copied, not linked; installs it, runs `composer-dependency-analyser` with the package's own configuration,
 then PHPUnit with the package's own configuration when it has one, else `phpunit --no-configuration tests`. A failure is
-reported and the next package is checked. `--keep` keeps the copies. The tests of each copy run with `TMPDIR` inside it,
-and with `PHIL_DEV_BROWSER_PORT` and `PHIL_DEV_DRIVER_PORT` set to two ports found free, which a browser suite reads
-through `FreePort` (see [Testing](testing.md#free-ports)) for its web server and its driver: two packages checked at
-once never fight over a fixed port. `COMPOSER_ROOT_VERSION` is the package's branch alias (`0.1.x-dev`): the copy has no
-git to tell its version, and a sibling it requires for its tests may require it back. A permanent
-`PHIL_TEST_MYSQL_URL` or `PHIL_TEST_POSTGRESQL_URL` gives each copy a database of its own: see
-[Real servers](services.md#one-database-per-package).
+reported and the next package is checked. The copy is then removed, and the copies a killed run left are removed by the
+next one; `--keep` keeps the copies. The tests of each copy run with `TMPDIR` inside it, and with
+`PHIL_DEV_BROWSER_PORT` and `PHIL_DEV_DRIVER_PORT` set to two ports found free, which a browser suite reads through
+`FreePort` (see [Testing](testing.md#free-ports)) for its web server and its driver: two packages checked at once never
+fight over a fixed port. `COMPOSER_ROOT_VERSION` is the package's branch alias (`0.1.x-dev`): the copy has no git to
+tell its version, and a sibling it requires for its tests may require it back. A permanent `PHIL_TEST_MYSQL_URL` or
+`PHIL_TEST_POSTGRESQL_URL` gives each copy a database of its own: see [Real
+servers](services.md#one-database-per-package).
 
 In a monorepo, each constraint the root's `require` or `require-dev` puts on a member must accept the member's branch
 alias: the root asking `^0.8@dev` of `phil/ux-kit` once its alias is `0.9.x-dev` fails the member, as a sibling

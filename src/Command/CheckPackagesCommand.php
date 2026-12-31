@@ -10,6 +10,7 @@ use Phil\DevTools\Conventions\ConfigurationConventions;
 use Phil\DevTools\Conventions\DoctrineMapping;
 use Phil\DevTools\Files;
 use Phil\DevTools\Matrix\Matrix;
+use Phil\DevTools\Process\WorkingCopy;
 use Phil\DevTools\Report\Report;
 use Phil\DevTools\Report\Severity;
 use Phil\DevTools\Services\TestDatabases;
@@ -23,7 +24,6 @@ use Phil\DevTools\Workspace\Workspace;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
-use RuntimeException;
 use SplFileInfo;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
@@ -125,49 +125,48 @@ final class CheckPackagesCommand extends WorkspaceCommand
 
             array_push($failures, ...$this->manifestFailures($package, $composer, $root));
 
-            $work = tempnam(sys_get_temp_dir(), 'phil-dev-');
+            $copy = WorkingCopy::reserve();
+            $work = $copy->directory;
+            $keep = true === $input->getOption('keep');
 
-            if (false === $work) {
-                throw new RuntimeException('Cannot make a temporary directory.');
+            try {
+                $this->copy($package, $work);
+
+                if (null !== $target) {
+                    $this->requireSymfony($work.'/composer.json', $floor, $target);
+                }
+
+                $steps = $repositories;
+                $steps[] = ['composer', 'install', '--no-interaction', '--no-progress', '--quiet'];
+                $steps[] = [\PHP_BINARY, $analyser, ...$this->analyserOptions($composer, $work)];
+                // A package's own PHPUnit configuration when it has one, else every test under tests/.
+                $steps[] = [] === array_filter(['phpunit.xml', 'phpunit.dist.xml', 'phpunit.xml.dist'], static fn (string $file): bool => is_file($work.'/'.$file))
+                    ? ['vendor/bin/phpunit', '--no-configuration', 'tests']
+                    : ['vendor/bin/phpunit'];
+                // The test kernels of the copy keep their cache in it, never beside those of another checkout; a browser suite
+                // starts its servers on ports found free, never on those of a suite running beside it.
+                [$serverPort, $driverPort] = FreePort::several(2);
+                $environment = [
+                    'TMPDIR' => $work.'/var/tmp',
+                    FreePort::SERVER_VARIABLE => (string) $serverPort,
+                    FreePort::DRIVER_VARIABLE => (string) $driverPort,
+                    ...$this->rootVersion($composer),
+                ];
+                mkdir($environment['TMPDIR'], recursive: true);
+                [$databases, $created] = $this->packageDatabases($workspace, $package);
+                $environment = [...$environment, ...$databases];
+                array_push($failures, ...array_map(static fn (string $failure): array => ['test-database', $package->name, $failure], $created));
+                $failed = [] === $created ? $this->firstFailedStep($steps, $work, $environment) : null;
+
+                if (null !== $failed) {
+                    $failures[] = ['step-failed', $package->name, $failed.' failed'];
+                }
+            } finally {
+                $keep ? $copy->keep() : $copy->remove();
             }
 
-            unlink($work);
-            $this->copy($package, $work);
-
-            if (null !== $target) {
-                $this->requireSymfony($work.'/composer.json', $floor, $target);
-            }
-
-            $steps = $repositories;
-            $steps[] = ['composer', 'install', '--no-interaction', '--no-progress', '--quiet'];
-            $steps[] = [\PHP_BINARY, $analyser, ...$this->analyserOptions($composer, $work)];
-            // A package's own PHPUnit configuration when it has one, else every test under tests/.
-            $steps[] = [] === array_filter(['phpunit.xml', 'phpunit.dist.xml', 'phpunit.xml.dist'], static fn (string $file): bool => is_file($work.'/'.$file))
-                ? ['vendor/bin/phpunit', '--no-configuration', 'tests']
-                : ['vendor/bin/phpunit'];
-            // The test kernels of the copy keep their cache in it, never beside those of another checkout; a browser suite
-            // starts its servers on ports found free, never on those of a suite running beside it.
-            [$serverPort, $driverPort] = FreePort::several(2);
-            $environment = [
-                'TMPDIR' => $work.'/var/tmp',
-                FreePort::SERVER_VARIABLE => (string) $serverPort,
-                FreePort::DRIVER_VARIABLE => (string) $driverPort,
-                ...$this->rootVersion($composer),
-            ];
-            mkdir($environment['TMPDIR'], recursive: true);
-            [$databases, $created] = $this->packageDatabases($workspace, $package);
-            $environment = [...$environment, ...$databases];
-            array_push($failures, ...array_map(static fn (string $failure): array => ['test-database', $package->name, $failure], $created));
-            $failed = [] === $created ? $this->firstFailedStep($steps, $work, $environment) : null;
-
-            if (null !== $failed) {
-                $failures[] = ['step-failed', $package->name, $failed.' failed'];
-            }
-
-            if (true === $input->getOption('keep')) {
+            if ($keep) {
                 $output->writeln('   kept in '.$work);
-            } else {
-                Files::removeDirectory($work);
             }
         }
 
