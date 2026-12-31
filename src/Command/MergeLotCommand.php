@@ -44,7 +44,7 @@ use Symfony\Component\Console\Output\OutputInterface;
       7. runs composer install in the checkout of main when the merge changed a composer.lock;
       8. empties the worktree of what installs and the Finder leave behind — vendor/, the vendor/ of each
          vendor-bin/ tool, every .DS_Store — then removes it with git worktree remove, and the branch with
-         git branch -d.
+         git branch -d; the temporary directories the tests of the worktree left under /tmp go with it.
 
     The first step that fails stops the merge, with its exit code: 2 nothing to merge, 3 locked, 4 tracked files
     modified, 5 rebase, 6 composer install, 7 gate, 8 merge, 9 merge commit, 10 cleanup. A failed rebase or
@@ -281,20 +281,35 @@ final class MergeLotCommand extends WorkspaceCommand
      */
     private function removeTestCaches(Report $report, string $worktree): void
     {
-        $prefix = '/tmp/'.basename($worktree).'-'.hash('crc32b', $worktree);
+        if ($this->removeRunDirectories($worktree, [$worktree.'/var/tmp'])) {
+            $report->text->writeln('Removed the caches of the test kernels, older than the rebase.');
+        }
+    }
+
+    /**
+     * @param list<string> $others directories removed with them
+     *
+     * @return bool whether there was one to remove
+     */
+    private function removeRunDirectories(string $worktree, array $others = []): bool
+    {
+        $prefix = $this->runDirectory($worktree);
         $numbered = glob($prefix.'-[0-9]*', \GLOB_ONLYDIR);
         $removed = false;
 
-        foreach ([$worktree.'/var/tmp', $prefix, ...(false === $numbered ? [] : $numbered)] as $directory) {
+        foreach ([...$others, $prefix, ...(false === $numbered ? [] : $numbered)] as $directory) {
             if (is_dir($directory) && !is_link($directory)) {
                 Files::removeDirectory($directory);
                 $removed = true;
             }
         }
 
-        if ($removed) {
-            $report->text->writeln('Removed the caches of the test kernels, older than the rebase.');
-        }
+        return $removed;
+    }
+
+    private function runDirectory(string $worktree): string
+    {
+        return '/tmp/'.basename($worktree).'-'.hash('crc32b', $worktree);
     }
 
     /**
@@ -443,6 +458,15 @@ final class MergeLotCommand extends WorkspaceCommand
 
         if (null !== $worktree && !$this->runner->run(['git', 'worktree', 'remove', $worktree], $top)->successful()) {
             return $this->stop($report, MergeFailure::Cleanup, \sprintf('git worktree remove %s failed; the branch %s is kept.', $worktree, $branch));
+        }
+
+        if (null !== $worktree) {
+            $this->removeRunDirectories($worktree);
+            $runLock = $this->runDirectory($worktree).'.lock';
+
+            if (is_file($runLock)) {
+                unlink($runLock);
+            }
         }
 
         if (!$this->runner->run(['git', 'branch', '-d', $branch], $top)->successful()) {

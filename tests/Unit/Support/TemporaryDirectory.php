@@ -74,7 +74,8 @@ trait TemporaryDirectory
 
             /** @var SplFileInfo $item */
             foreach ($iterator as $item) {
-                $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
+                // A link to a directory is a directory for isDir(), and rmdir() refuses it.
+                $item->isDir() && !$item->isLink() ? rmdir($item->getPathname()) : unlink($item->getPathname());
             }
 
             rmdir($directory);

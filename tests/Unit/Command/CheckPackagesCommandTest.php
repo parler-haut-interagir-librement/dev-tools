@@ -13,6 +13,7 @@ use Phil\DevTools\Split\SecurityFiles;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
+use RuntimeException;
 use ShipMonk\ComposerDependencyAnalyser\Config\Configuration;
 
 #[CoversClass(CheckPackagesCommand::class)]
@@ -41,7 +42,7 @@ final class CheckPackagesCommandTest extends CommandTestCase
         ], $this->runner->commands());
 
         $work = $this->runner->runs[0]['directory'];
-        self::assertStringStartsWith('phil-dev-', basename($work));
+        self::assertStringStartsWith('phil-dev-copy-', basename($work));
         $environment = $this->runner->runs[3]['environment'];
         self::assertSame(['TMPDIR', 'PHIL_DEV_BROWSER_PORT', 'PHIL_DEV_DRIVER_PORT'], array_keys($environment));
         self::assertSame($work.'/var/tmp', $environment['TMPDIR']);
@@ -284,6 +285,23 @@ final class CheckPackagesCommandTest extends CommandTestCase
         foreach (array_unique(array_column($this->runner->runs, 'directory')) as $directory) {
             $this->adopt($directory);
         }
+    }
+
+    public function testTheCopyIsRemovedWhenAStepThrows(): void
+    {
+        $tester = $this->tester($this->fixture('monorepo'), 'check-packages');
+        $this->runner->onRun = static fn (): never => throw new RuntimeException('Stopped.');
+
+        try {
+            $tester->execute(['packages' => ['slug']]);
+            self::fail('The exception of the step is passed on.');
+        } catch (RuntimeException $runtimeException) {
+            self::assertSame('Stopped.', $runtimeException->getMessage());
+        }
+
+        $work = $this->runner->runs[0]['directory'];
+        self::assertDirectoryDoesNotExist($work);
+        self::assertFileDoesNotExist($work.'.lock');
     }
 
     public function testAnotherSymfonyVersion(): void

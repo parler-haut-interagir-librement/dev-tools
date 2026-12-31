@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=65b7dfb11f41bb7119c3636227d553facda00b4230ecf3a53bcf671d2eabf74c -->
+<!-- phil-dev source-sha256=4b094524e9f82fff6aee944d68f3d3300786c26b6af6a8aee24216ebb9bf9424 -->
 # Le travail dans un monodépôt
 
 Cinq outils servent le travail autour du code : les hooks avant chaque commit, la fusion d'un lot dans main, la
@@ -102,7 +102,7 @@ première étape qui échoue :
 | Fusion | `git merge --no-ff` de la pointe passée par le rebase, avec le message ci-dessous. | 8 |
 | Vérification | Le commit de fusion : ses parents sont main avant la fusion et la pointe de la branche, son sujet est « Fusion du lot `<lot>` ». | 9 |
 | Installation | `composer install` dans la copie de travail de main quand la fusion a changé `composer.lock` ou un `vendor-bin/*/composer.lock`. | 6 |
-| Nettoyage | `vendor/`, le `vendor/` de chaque outil de `vendor-bin/` et chaque `.DS_Store` retirés du *worktree*, puis `git worktree remove` et `git branch -d`. | 10 |
+| Nettoyage | `vendor/`, le `vendor/` de chaque outil de `vendor-bin/` et chaque `.DS_Store` retirés du *worktree*, puis `git worktree remove`, les dossiers temporaires de ses tests, `/tmp/<worktree>-<crc32b de son chemin>` avec son `-<numéro>` par processus et son `.lock`, et `git branch -d`. | 10 |
 
 Le code de sortie 2 veut dire qu'il n'y a rien à fusionner : pas un dépôt git, la copie de travail n'est pas sur main,
 aucune telle branche, aucun *worktree* qui lui soit propre, ou une branche que main contient déjà sans son commit de
