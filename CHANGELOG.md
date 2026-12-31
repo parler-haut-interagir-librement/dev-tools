@@ -9,6 +9,8 @@ Updates follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles, a
 
 ## Unreleased
 
+The next version is 0.11.0-alpha.
+
 ### Added
 
 - The shared Rector configuration takes the rules of `phil/rector`, which upgrade a project from one version of a PHIL
